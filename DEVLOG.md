@@ -43,3 +43,23 @@
   connection.") and is not retried.
 - Known limit: `Retry-After` is only readable if MusicBrainz exposes it over
   CORS; otherwise the 2/4/8 s backoff is always used.
+- Caching in `MusicBrainzService`: successful responses are cached in memory by
+  full URL, with a TTL parameter on `get()` (searches 10 min via
+  `SEARCH_TTL_MS`; `DETAILS_TTL_MS` = 7 days is ready for the album/artist
+  methods that don't exist yet). The layers are cache -> in-flight sharing ->
+  retry -> queue -> HttpClient. The cache is outermost so a hit never enters the
+  queue and doesn't use up a 1.1 s slot, and it sits outside the retry so it only
+  sees the final result. `defer` does the cache lookup at subscribe time, `tap`
+  stores only successes (errors are never cached), and `share()` + `finalize`
+  make simultaneous identical requests share one HTTP call and one set of
+  retries. `searchAlbums` lowercases the query so "Discovery" and "discovery"
+  share one cache entry.
+- My mistake while testing the cache: the test "after all retries fail, nothing
+  is cached either" failed. The service was right and the test was wrong: the
+  last failed attempt had just been sent, so the new request was still waiting
+  out the 1.1 s queue gap. Fixed by advancing the timers by `MIN_GAP_MS` before
+  checking.
+- Known limits of the cache: expired entries are only removed when the same URL
+  is requested again (memory grows slowly with many different searches), cached
+  objects are shared rather than copied, and it is lost on reload (IndexedDB
+  comes later).

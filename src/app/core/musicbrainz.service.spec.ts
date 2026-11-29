@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { MusicBrainzError } from './musicbrainz.errors';
-import { MIN_GAP_MS, MusicBrainzService } from './musicbrainz.service';
+import { DETAILS_TTL_MS, MIN_GAP_MS, MusicBrainzService, SEARCH_TTL_MS } from './musicbrainz.service';
 import { ReleaseGroupSearchResponse } from './musicbrainz.models';
 
 const emptyResult = (count: number): ReleaseGroupSearchResponse => ({
@@ -101,6 +101,153 @@ describe('MusicBrainzService queue', () => {
     expect(sent.length).toBe(1); // the queue didn't die
     expect(sent[0].request.params.get('query')).toBe('good');
     sent[0].flush(emptyResult(0));
+  });
+
+  describe('cache', () => {
+    it('a cache hit makes no HTTP call and does not enter the queue', () => {
+      const received: number[] = [];
+      service.searchAlbums('a').subscribe();
+      takeSent()[0].flush(emptyResult(5));
+
+      // Right away (well inside the 1100 ms gap): answered at once, nothing sent.
+      service.searchAlbums('a').subscribe((res) => received.push(res.count));
+      expect(received).toEqual([5]);
+      expect(takeSent().length).toBe(0);
+
+      // The queue's gap was not used up by the hit: a different query goes out as soon as the gap ends.
+      service.searchAlbums('b').subscribe();
+      vi.advanceTimersByTime(MIN_GAP_MS - 1);
+      expect(takeSent().length).toBe(0);
+      vi.advanceTimersByTime(1);
+      expect(takeSent().length).toBe(1);
+    });
+
+    it('a search expires after 10 minutes', () => {
+      service.searchAlbums('a').subscribe();
+      takeSent()[0].flush(emptyResult(1));
+
+      vi.advanceTimersByTime(SEARCH_TTL_MS - 1);
+      service.searchAlbums('a').subscribe();
+      expect(takeSent().length).toBe(0); // 1 ms before expiry: still cached
+
+      vi.advanceTimersByTime(1);
+      service.searchAlbums('a').subscribe();
+      const sent = takeSent();
+      expect(sent.length).toBe(1); // expired: a new request
+      sent[0].flush(emptyResult(2));
+
+      // ...and the fresh answer is cached again.
+      let count = 0;
+      service.searchAlbums('a').subscribe((res) => (count = res.count));
+      expect(count).toBe(2);
+      expect(takeSent().length).toBe(0);
+    });
+
+    it('the TTL is a parameter of get(): details can be kept for 7 days', () => {
+      const getDetails = () => service['get']<ReleaseGroupSearchResponse>('/release-group/x', {}, DETAILS_TTL_MS);
+
+      getDetails().subscribe();
+      takeSent()[0].flush(emptyResult(1));
+
+      vi.advanceTimersByTime(DETAILS_TTL_MS - 1);
+      getDetails().subscribe();
+      expect(takeSent().length).toBe(0);
+
+      vi.advanceTimersByTime(1);
+      getDetails().subscribe();
+      expect(takeSent().length).toBe(1);
+    });
+
+    it('two simultaneous identical requests make one HTTP call and share the result', () => {
+      const received: string[] = [];
+      service.searchAlbums('a').subscribe((res) => received.push(`first:${res.count}`));
+      service.searchAlbums('a').subscribe((res) => received.push(`second:${res.count}`));
+
+      const sent = takeSent();
+      expect(sent.length).toBe(1);
+      sent[0].flush(emptyResult(9));
+      expect(received).toEqual(['first:9', 'second:9']);
+
+      vi.advanceTimersByTime(60_000);
+      expect(takeSent().length).toBe(0); // the second caller didn't queue a request either
+    });
+
+    it('callers sharing a request also share its retries', () => {
+      const received: number[] = [];
+      service.searchAlbums('a').subscribe((res) => received.push(res.count));
+      service.searchAlbums('a').subscribe((res) => received.push(res.count));
+
+      takeSent()[0].flush('', { status: 503, statusText: 'Service Unavailable' });
+      vi.advanceTimersByTime(2000);
+      const sent = takeSent();
+      expect(sent.length).toBe(1); // one retry for both callers, not one each
+      sent[0].flush(emptyResult(3));
+      expect(received).toEqual([3, 3]);
+    });
+
+    it('a shared request keeps going while at least one caller is still listening', () => {
+      const received: number[] = [];
+      const first = service.searchAlbums('a').subscribe();
+      service.searchAlbums('a').subscribe((res) => received.push(res.count));
+
+      first.unsubscribe();
+      takeSent()[0].flush(emptyResult(4));
+      expect(received).toEqual([4]);
+    });
+
+    it('queries differing only in case share one request and one cache entry', () => {
+      const received: number[] = [];
+      service.searchAlbums('Discovery').subscribe((res) => received.push(res.count));
+      service.searchAlbums('DISCOVERY').subscribe((res) => received.push(res.count)); // simultaneous
+
+      const sent = takeSent();
+      expect(sent.length).toBe(1);
+      expect(sent[0].request.params.get('query')).toBe('discovery'); // lowercased in the request
+      sent[0].flush(emptyResult(8));
+
+      service.searchAlbums('discovery').subscribe((res) => received.push(res.count)); // later: cache hit
+      expect(takeSent().length).toBe(0);
+      expect(received).toEqual([8, 8, 8]);
+    });
+
+    it('different queries are not mixed up', () => {
+      const received: number[] = [];
+      service.searchAlbums('a').subscribe((res) => received.push(res.count));
+      service.searchAlbums('b').subscribe((res) => received.push(res.count));
+
+      takeSent()[0].flush(emptyResult(1));
+      vi.advanceTimersByTime(MIN_GAP_MS);
+      takeSent()[0].flush(emptyResult(2));
+      expect(received).toEqual([1, 2]);
+    });
+
+    it('errors are never cached: the next call sends a new request', () => {
+      let error: unknown;
+      service.searchAlbums('a').subscribe({ error: (e) => (error = e) });
+      takeSent()[0].flush('', { status: 404, statusText: 'Not Found' });
+      expect(error).toBeInstanceOf(MusicBrainzError);
+
+      vi.advanceTimersByTime(MIN_GAP_MS);
+      let count = 0;
+      service.searchAlbums('a').subscribe((res) => (count = res.count));
+      const sent = takeSent();
+      expect(sent.length).toBe(1); // not answered from cache, not stuck as "in flight"
+      sent[0].flush(emptyResult(6));
+      expect(count).toBe(6);
+    });
+
+    it('after all retries fail, nothing is cached either', () => {
+      service.searchAlbums('a').subscribe({ error: () => undefined });
+      takeSent()[0].flush('', { status: 503, statusText: 'Service Unavailable' });
+      for (const wait of [2000, 4000, 8000]) {
+        vi.advanceTimersByTime(wait);
+        takeSent()[0].flush('', { status: 503, statusText: 'Service Unavailable' });
+      }
+
+      service.searchAlbums('a').subscribe({ error: () => undefined });
+      vi.advanceTimersByTime(MIN_GAP_MS); // the last attempt was just sent, so wait out the gap
+      expect(takeSent().length).toBe(1); // a fresh request, not a cached failure
+    });
   });
 
   describe('retries', () => {
@@ -223,14 +370,14 @@ describe('MusicBrainzService queue', () => {
       expect(takeSent().length).toBe(0);
       vi.advanceTimersByTime(1); // t = 1100: B goes first
       const [b] = takeSent();
-      expect(b.request.params.get('query')).toBe('B');
+      expect(b.request.params.get('query')).toBe('b'); // queries are lowercased
       b.flush(emptyResult(0));
 
       vi.advanceTimersByTime(MIN_GAP_MS - 1);
       expect(takeSent().length).toBe(0);
       vi.advanceTimersByTime(1); // t = 2200: A's retry
       const [a] = takeSent();
-      expect(a.request.params.get('query')).toBe('A');
+      expect(a.request.params.get('query')).toBe('a');
       a.flush(emptyResult(0));
 
       expect(received).toEqual(['B', 'A']);

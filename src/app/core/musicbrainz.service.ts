@@ -8,9 +8,13 @@ import {
   Subscriber,
   catchError,
   concatMap,
+  defer,
+  finalize,
   ignoreElements,
   merge,
+  of,
   retry,
+  share,
   tap,
   throwError,
   timer,
@@ -22,6 +26,17 @@ const BASE_URL = 'https://musicbrainz.org/ws/2';
 
 /** MusicBrainz allows 1 request/second; 1100 ms leaves a safety margin. */
 export const MIN_GAP_MS = 1100;
+
+/** How long a cached search result stays valid. Search results change often. */
+export const SEARCH_TTL_MS = 10 * 60 * 1000;
+/** How long cached album/artist details stay valid. Details rarely change. (No details methods yet.) */
+export const DETAILS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** A successful response kept in memory until `expiresAt` (ms since epoch). */
+interface CacheEntry {
+  value: unknown;
+  expiresAt: number;
+}
 
 /** How many times a "busy" request is retried (so up to 4 attempts in total). */
 export const MAX_RETRIES = 3;
@@ -60,6 +75,11 @@ export class MusicBrainzService {
   private readonly http = inject(HttpClient);
   private readonly queue = new Subject<QueuedRequest>();
 
+  /** Successful responses, by full URL. In memory only: gone when the page is reloaded. */
+  private readonly cache = new Map<string, CacheEntry>();
+  /** Requests currently on their way, by full URL, so identical ones can share a single call. */
+  private readonly inFlight = new Map<string, Observable<unknown>>();
+
   constructor() {
     this.queue
       .pipe(
@@ -87,12 +107,46 @@ export class MusicBrainzService {
 
   /** Search albums (release groups) by text, e.g. "discovery daft punk". */
   searchAlbums(query: string): Observable<ReleaseGroupSearchResponse> {
-    return this.get<ReleaseGroupSearchResponse>('/release-group', { query });
+    // Search is case-insensitive, so lowercase: "Discovery" and "discovery" share one cache entry.
+    return this.get<ReleaseGroupSearchResponse>('/release-group', { query: query.toLowerCase() }, SEARCH_TTL_MS);
   }
 
-  /** Builds a GET request to MusicBrainz and puts it in the queue. */
-  private get<T>(path: string, params: Record<string, string>): Observable<T> {
+  /**
+   * GET from MusicBrainz, with caching. Order of the layers, from the caller inwards:
+   *   cache -> in-flight sharing -> retry -> queue -> HttpClient
+   * `ttlMs` is how long a successful response may be reused.
+   */
+  private get<T>(path: string, params: Record<string, string>, ttlMs: number): Observable<T> {
     const httpParams = new HttpParams({ fromObject: { ...params, fmt: 'json' } });
+    const url = `${BASE_URL}${path}?${httpParams.toString()}`; // the cache key
+
+    // defer: look at the cache when someone SUBSCRIBES, not when get() is called,
+    // so a stored observable never serves an outdated answer.
+    return defer((): Observable<T> => {
+      const hit = this.cache.get(url);
+      if (hit) {
+        if (hit.expiresAt > Date.now()) return of(hit.value as T); // never touches the queue
+        this.cache.delete(url); // expired
+      }
+
+      const pending = this.inFlight.get(url);
+      if (pending) return pending as Observable<T>; // same request already running: share it
+
+      const request$ = this.requestWithRetry<T>(path, httpParams).pipe(
+        // tap only sees successful values, so errors are never cached.
+        tap((value) => this.cache.set(url, { value, expiresAt: Date.now() + ttlMs })),
+        // Runs when the request completes, fails, or everyone stops listening.
+        finalize(() => this.inFlight.delete(url)),
+        // One real request, any number of subscribers. It is cancelled only when ALL of them leave.
+        share(),
+      );
+      this.inFlight.set(url, request$);
+      return request$;
+    });
+  }
+
+  /** The queue + retry part: what happens on a cache miss. */
+  private requestWithRetry<T>(path: string, httpParams: HttpParams): Observable<T> {
     return this.enqueue(() => this.http.get<T>(BASE_URL + path, { params: httpParams })).pipe(
       // Retry sits OUTSIDE the queue: resubscribing to enqueue() creates a brand new job
       // that joins the back of the queue, so a retry obeys the same 1 request/second rule.
