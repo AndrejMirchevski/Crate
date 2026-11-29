@@ -1,0 +1,64 @@
+.album {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  align-items: flex-start;
+}
+
+.cover img,
+.cover-placeholder {
+  display: block;
+  width: 250px;
+  height: 250px;
+  object-fit: cover;
+  background: #eee;
+}
+
+.cover-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #888;
+}
+
+.meta,
+.genres,
+.edition {
+  color: #666;
+}
+
+.ratings-placeholder {
+  margin: 1.5rem 0;
+  padding: 1rem;
+  border: 1px dashed #bbb;
+}
+
+.tracks {
+  list-style: none;
+  padding: 0;
+  max-width: 36rem;
+
+  li {
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.25rem 0;
+  }
+
+  .number {
+    min-width: 2rem;
+    color: #888;
+  }
+
+  .title {
+    flex: 1;
+  }
+
+  .duration {
+    color: #666;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.error {
+  color: #b00020;
+}

@@ -15,7 +15,7 @@ const response = (title: string): ReleaseGroupSearchResponse => ({
       title,
       'first-release-date': '2001-03-12',
       'primary-type': 'Album',
-      'artist-credit': [{ name: 'Daft Punk' }],
+      'artist-credit': [{ name: 'Daft Punk', artist: { id: 'dp', name: 'Daft Punk' } }],
     },
   ],
 });

@@ -1,9 +1,129 @@
-import { Component } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Title } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
+import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
+import { MusicBrainzError } from '../../core/musicbrainz.errors';
+import { Release, ReleaseGroupDetails, ReleaseSummary } from '../../core/musicbrainz.models';
+import { MusicBrainzService } from '../../core/musicbrainz.service';
+import { formatDuration, isMbid, pickRelease } from '../../core/musicbrainz.utils';
+
+type AlbumState =
+  | { status: 'loading' }
+  | { status: 'not-found' }
+  | { status: 'error'; message: string }
+  | { status: 'done'; album: ReleaseGroupDetails };
+
+type TracklistState =
+  | { status: 'idle' } // the album itself isn't loaded yet
+  | { status: 'loading' }
+  | { status: 'none' } // the album has no releases to take a tracklist from
+  | { status: 'error'; message: string }
+  | { status: 'done'; release: Release; edition: ReleaseSummary };
+
+const errorMessage = (error: unknown): string =>
+  error instanceof MusicBrainzError ? error.message : 'Something went wrong. Please try again.';
 
 @Component({
-  imports: [],
+  imports: [RouterLink],
   selector: 'app-album',
   styleUrl: './album.scss',
   templateUrl: './album.html',
 })
-export class Album {}
+export class Album {
+  private readonly musicBrainz = inject(MusicBrainzService);
+
+  /**
+   * The release-group id from the URL /album/:mbid. Filled in by the router
+   * (withComponentInputBinding in app.config.ts). When you go from one album to another,
+   * Angular reuses this component and only this input changes, so everything below
+   * is derived from it rather than read once.
+   */
+  readonly mbid = input.required<string>();
+
+  /** Step 1: the album. switchMap drops the previous album's request when the mbid changes. */
+  protected readonly albumState = toSignal(
+    toObservable(this.mbid).pipe(switchMap((mbid) => this.loadAlbum(mbid))),
+    { initialValue: { status: 'loading' } as AlbumState },
+  );
+
+  protected readonly album = computed(() => {
+    const s = this.albumState();
+    return s.status === 'done' ? s.album : null;
+  });
+
+  /** Step 2: the tracklist, which needs the album first (to know which release to load). */
+  protected readonly tracklistState = toSignal(
+    toObservable(this.album).pipe(switchMap((album) => this.loadTracklist(album))),
+    { initialValue: { status: 'idle' } as TracklistState },
+  );
+
+  /** Genre names, most-voted first. */
+  protected readonly genres = computed(() =>
+    [...(this.album()?.genres ?? [])].sort((a, b) => b.count - a.count).map((g) => g.name),
+  );
+
+  protected readonly year = computed(() => this.album()?.['first-release-date']?.slice(0, 4) ?? '');
+
+  /** Cover Art Archive image. Loaded by the browser as a normal <img>, not through our queue. */
+  protected readonly coverUrl = computed(
+    () => `https://coverartarchive.org/release-group/${this.mbid()}/front-500`,
+  );
+  /** The cover URL that failed to load. Stored per URL so the next album tries its own cover. */
+  private readonly failedCoverUrl = signal<string | null>(null);
+  protected readonly showCover = computed(() => this.failedCoverUrl() !== this.coverUrl());
+
+  protected readonly formatDuration = formatDuration;
+
+  private readonly title = inject(Title);
+
+  constructor() {
+    // The route sets "Album · Crate" when you navigate here. Once the album is loaded,
+    // replace it with the real name. effect() re-runs whenever album() changes,
+    // so this also works when going from one album to another.
+    effect(() => {
+      const album = this.album();
+      if (album) {
+        this.title.setTitle(`${album.title} · Crate`);
+      }
+    });
+  }
+
+  protected onCoverError(): void {
+    this.failedCoverUrl.set(this.coverUrl());
+  }
+
+  private loadAlbum(mbid: string): Observable<AlbumState> {
+    // Not a valid id: don't bother MusicBrainz (it would answer 400).
+    if (!isMbid(mbid)) {
+      return of({ status: 'not-found' });
+    }
+    return this.musicBrainz.getAlbum(mbid).pipe(
+      map((album): AlbumState => ({ status: 'done', album })),
+      catchError((error) =>
+        of<AlbumState>(
+          error instanceof MusicBrainzError && error.kind === 'not-found'
+            ? { status: 'not-found' }
+            : { status: 'error', message: errorMessage(error) },
+        ),
+      ),
+      startWith<AlbumState>({ status: 'loading' }),
+    );
+  }
+
+  private loadTracklist(album: ReleaseGroupDetails | null): Observable<TracklistState> {
+    if (!album) {
+      return of({ status: 'idle' });
+    }
+    const edition = pickRelease(album.releases ?? []);
+    if (!edition) {
+      return of({ status: 'none' });
+    }
+    return this.musicBrainz.getRelease(edition.id).pipe(
+      map((release): TracklistState => ({ status: 'done', release, edition })),
+      // Only the tracklist shows the error; the rest of the album page stays.
+      catchError((error) => of<TracklistState>({ status: 'error', message: errorMessage(error) })),
+      startWith<TracklistState>({ status: 'loading' }),
+    );
+  }
+}

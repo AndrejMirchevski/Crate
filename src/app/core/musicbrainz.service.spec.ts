@@ -103,6 +103,40 @@ describe('MusicBrainzService queue', () => {
     sent[0].flush(emptyResult(0));
   });
 
+  describe('album lookups', () => {
+    const MBID = 'b1392450-e666-3926-a536-22c65f834433';
+
+    it('getAlbum asks for the release group with artist credits, genres and releases', () => {
+      service.getAlbum(MBID).subscribe();
+      const [req] = takeSent();
+      expect(req.request.url).toBe(`https://musicbrainz.org/ws/2/release-group/${MBID}`);
+      expect(req.request.params.get('inc')).toBe('artist-credits genres releases');
+      expect(req.request.params.get('fmt')).toBe('json');
+      req.flush({});
+    });
+
+    it('getRelease asks for the release with its recordings', () => {
+      service.getRelease('rel-1').subscribe();
+      const [req] = takeSent();
+      expect(req.request.url).toBe('https://musicbrainz.org/ws/2/release/rel-1');
+      expect(req.request.params.get('inc')).toBe('recordings');
+      req.flush({});
+    });
+
+    it('album details are cached for 7 days, not 10 minutes', () => {
+      service.getAlbum(MBID).subscribe();
+      takeSent()[0].flush({});
+
+      vi.advanceTimersByTime(SEARCH_TTL_MS); // a search would have expired by now
+      service.getAlbum(MBID).subscribe();
+      expect(takeSent().length).toBe(0);
+
+      vi.advanceTimersByTime(DETAILS_TTL_MS - SEARCH_TTL_MS);
+      service.getAlbum(MBID).subscribe();
+      expect(takeSent().length).toBe(1);
+    });
+  });
+
   describe('cache', () => {
     it('a cache hit makes no HTTP call and does not enter the queue', () => {
       const received: number[] = [];

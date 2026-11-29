@@ -20,7 +20,7 @@ import {
   timer,
 } from 'rxjs';
 import { isBusyError, toMusicBrainzError } from './musicbrainz.errors';
-import { ReleaseGroupSearchResponse } from './musicbrainz.models';
+import { Release, ReleaseGroupDetails, ReleaseGroupSearchResponse } from './musicbrainz.models';
 
 const BASE_URL = 'https://musicbrainz.org/ws/2';
 
@@ -109,6 +109,21 @@ export class MusicBrainzService {
   searchAlbums(query: string): Observable<ReleaseGroupSearchResponse> {
     // Search is case-insensitive, so lowercase: "Discovery" and "discovery" share one cache entry.
     return this.get<ReleaseGroupSearchResponse>('/release-group', { query: query.toLowerCase() }, SEARCH_TTL_MS);
+  }
+
+  /** One album (release group) with its artists, genres and list of releases (editions). */
+  getAlbum(mbid: string): Observable<ReleaseGroupDetails> {
+    // `inc` values are space-separated (MusicBrainz's docs write them with "+", which is a URL-encoded space).
+    return this.get<ReleaseGroupDetails>(
+      `/release-group/${encodeURIComponent(mbid)}`,
+      { inc: 'artist-credits genres releases' },
+      DETAILS_TTL_MS,
+    );
+  }
+
+  /** One release (edition) with its tracklist. */
+  getRelease(id: string): Observable<Release> {
+    return this.get<Release>(`/release/${encodeURIComponent(id)}`, { inc: 'recordings' }, DETAILS_TTL_MS);
   }
 
   /**

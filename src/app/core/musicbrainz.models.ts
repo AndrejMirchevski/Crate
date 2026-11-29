@@ -4,7 +4,12 @@
 
 /** One credited artist on a release group, e.g. "Daft Punk". */
 export interface ArtistCredit {
+  /** The name as credited on this album (can differ from the artist's main name). */
   name: string;
+  /** Text after this artist, e.g. " & " or " feat. ". Empty for the last one. */
+  joinphrase?: string;
+  /** The artist itself. `id` is used for /artist/:mbid links. */
+  artist: { id: string; name: string };
 }
 
 /** A release group = an "album" in the everyday sense (all its editions together). */
@@ -17,6 +22,53 @@ export interface ReleaseGroup {
   /** "Album", "Single", "EP", "Broadcast" or "Other". Missing when unknown. */
   'primary-type'?: string;
   'artist-credit': ArtistCredit[];
+}
+
+/** A genre tag; `count` = how many users voted for it. */
+export interface Genre {
+  name: string;
+  count: number;
+}
+
+/** One release (edition) of a release group, as listed in the release-group lookup. */
+export interface ReleaseSummary {
+  id: string;
+  title: string;
+  /** "Official", "Promotion", "Bootleg", "Pseudo-Release"... null/missing when unknown. */
+  status?: string | null;
+  /** "YYYY", "YYYY-MM" or "YYYY-MM-DD". Missing or "" when unknown. */
+  date?: string;
+  country?: string | null;
+}
+
+/** Response of GET /ws/2/release-group/{mbid}?inc=artist-credits+genres+releases */
+export interface ReleaseGroupDetails extends ReleaseGroup {
+  genres: Genre[];
+  releases: ReleaseSummary[];
+}
+
+export interface Track {
+  id: string;
+  /** As printed on the release: "1", "2"... but "A1", "B2" on vinyl. */
+  number: string;
+  title: string;
+  /** Length in milliseconds. null when unknown. */
+  length: number | null;
+}
+
+/** One disc / side / medium of a release. */
+export interface Medium {
+  position: number;
+  /** "CD", "12\" Vinyl", "Digital Media"... */
+  format?: string | null;
+  tracks: Track[];
+}
+
+/** Response of GET /ws/2/release/{id}?inc=recordings */
+export interface Release {
+  id: string;
+  title: string;
+  media: Medium[];
 }
 
 /** Response of GET /ws/2/release-group?query=... */

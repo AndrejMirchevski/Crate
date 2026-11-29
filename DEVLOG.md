@@ -63,3 +63,34 @@
   is requested again (memory grows slowly with many different searches), cached
   objects are shared rather than copied, and it is lost on reload (IndexedDB
   comes later).
+- Album page at `/album/:mbid`. Two new service methods, both cached for 7 days
+  (`DETAILS_TTL_MS`): `getAlbum` (release group with artist credits, genres and
+  releases) and `getRelease` (one release with its tracklist). One page makes
+  two MusicBrainz requests in sequence, because a release group has no
+  tracklist of its own: first the album, then the chosen release. The queue puts
+  them at least 1.1 s apart, so the album info shows first and the tracklist a
+  moment later. A revisit within 7 days makes no requests. The cover comes from
+  the Cover Art Archive as a plain `<img>` (a different service, so not through
+  the queue), with a placeholder if it fails to load.
+- `pickRelease` chooses the edition for the tracklist: official releases first
+  (falls back to all if none is official), then the earliest date; undated
+  releases go last and ties keep MusicBrainz's order.
+- The mbid comes from the route as a signal `input()`
+  (`withComponentInputBinding`), and `toObservable` + `switchMap` reload the page
+  when it changes, so moving from one album to another works and cancels the
+  old request. An id that isn't a UUID shows "not found" without asking
+  MusicBrainz. The tab title becomes "<album title> · Crate" once the album has
+  loaded. There's a placeholder box for ratings (Supabase, later).
+- Known limit: the release-group lookup returns at most 25 releases (checked on
+  the real API: OK Computer has many more but only 25 came back), so "earliest
+  official" means earliest of those 25. The fix would be a paged browse request
+  (`/release?release-group=...`), which costs extra queue slots.
+- My test mistakes on the album page: the artist line had an extra space,
+  because line breaks in the template ended up next to the join phrase (" & ").
+  This was a real (if invisible) bug in the template, fixed by putting the
+  `@for` on one line. A tracklist test expected spaces between the `<span>`s,
+  which Angular removes (the spacing is done with CSS); that one was wrong in
+  the test, which now reads each span separately.
+- While checking the real API by hand, the second request, sent right after
+  the first, failed (most likely a rate-limit answer); repeating it gave 200.
+  This is the case the retry logic is for.

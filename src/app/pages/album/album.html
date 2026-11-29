@@ -1,1 +1,82 @@
-<p>album works!</p>
+@let state = albumState();
+
+@if (state.status === 'loading') {
+  <p>Loading album…</p>
+} @else if (state.status === 'not-found') {
+  <h1>Album not found</h1>
+  <p>There is no album with this id on MusicBrainz. <a routerLink="/">Search for an album</a></p>
+} @else if (state.status === 'error') {
+  <p class="error">{{ state.message }}</p>
+} @else {
+  @let album = state.album;
+
+  <article class="album">
+    <div class="cover">
+      @if (showCover()) {
+        <img
+          [src]="coverUrl()"
+          [alt]="'Cover of ' + album.title"
+          width="250"
+          height="250"
+          (error)="onCoverError()"
+        />
+      } @else {
+        <div class="cover-placeholder" role="img" [attr.aria-label]="'No cover for ' + album.title">
+          No cover
+        </div>
+      }
+    </div>
+
+    <div class="info">
+      <h1>{{ album.title }}</h1>
+      <!-- Kept on one line: line breaks here would add spaces around the join phrases (" & "). -->
+      <p class="artists">@for (credit of album['artist-credit']; track $index) {<a [routerLink]="['/artist', credit.artist.id]">{{ credit.name }}</a>{{ credit.joinphrase }}}</p>
+      <p class="meta">
+        {{ year() }}
+        @if (album['primary-type']) { · {{ album['primary-type'] }} }
+      </p>
+      @if (genres().length > 0) {
+        <p class="genres">{{ genres().join(', ') }}</p>
+      }
+    </div>
+  </article>
+
+  <!-- RATINGS PLACEHOLDER: average rating, the user's own rating and reviews go here
+       once accounts and ratings are added with Supabase. -->
+  <section class="ratings-placeholder" aria-label="Ratings">
+    <h2>Ratings</h2>
+    <p>Ratings are coming soon.</p>
+  </section>
+
+  <section class="tracklist">
+    <h2>Tracklist</h2>
+    @let tracks = tracklistState();
+    @if (tracks.status === 'loading' || tracks.status === 'idle') {
+      <p>Loading tracklist…</p>
+    } @else if (tracks.status === 'none') {
+      <p>No tracklist available.</p>
+    } @else if (tracks.status === 'error') {
+      <p class="error">{{ tracks.message }}</p>
+    } @else {
+      @for (medium of tracks.release.media; track medium.position) {
+        @if (tracks.release.media.length > 1) {
+          <h3>{{ medium.format || 'Disc' }} {{ medium.position }}</h3>
+        }
+        <ol class="tracks">
+          @for (track of medium.tracks; track track.id) {
+            <li>
+              <span class="number">{{ track.number }}</span>
+              <span class="title">{{ track.title }}</span>
+              <span class="duration">{{ formatDuration(track.length) }}</span>
+            </li>
+          }
+        </ol>
+      }
+      <p class="edition">
+        Tracklist of the {{ tracks.edition.date || 'undated' }}
+        @if (tracks.edition.country) { {{ tracks.edition.country }} }
+        edition.
+      </p>
+    }
+  </section>
+}
