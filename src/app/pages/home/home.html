@@ -1,1 +1,36 @@
-<p>home works!</p>
+<h1>Search albums</h1>
+
+<input
+  type="search"
+  placeholder="Search for an album…"
+  aria-label="Search albums"
+  [value]="query()"
+  (input)="onInput($event)"
+/>
+
+@switch (state().status) {
+  @case ('loading') {
+    <p>Searching…</p>
+  }
+  @case ('error') {
+    <p class="error">Something went wrong. Please try again.</p>
+  }
+  @case ('done') {
+    @if (results().length === 0) {
+      <p>No results found.</p>
+    } @else {
+      <ul class="results">
+        @for (rg of results(); track rg.id) {
+          <li>
+            <a [routerLink]="['/album', rg.id]">{{ rg.title }}</a>
+            <span class="meta">
+              {{ artistNames(rg) }}
+              @if (year(rg)) { · {{ year(rg) }} }
+              @if (rg['primary-type']) { · {{ rg['primary-type'] }} }
+            </span>
+          </li>
+        }
+      </ul>
+    }
+  }
+}

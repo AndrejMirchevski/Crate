@@ -1,0 +1,140 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { Observable, Subject, of, throwError } from 'rxjs';
+import { Home } from './home';
+import { MusicBrainzService } from '../../core/musicbrainz.service';
+import { ReleaseGroupSearchResponse } from '../../core/musicbrainz.models';
+
+const response = (title: string): ReleaseGroupSearchResponse => ({
+  count: 1,
+  offset: 0,
+  'release-groups': [
+    {
+      id: 'abc',
+      title,
+      'first-release-date': '2001-03-12',
+      'primary-type': 'Album',
+      'artist-credit': [{ name: 'Daft Punk' }],
+    },
+  ],
+});
+
+describe('Home search', () => {
+  let searchAlbums: ReturnType<typeof vi.fn>;
+
+  const setup = () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: MusicBrainzService, useValue: { searchAlbums } }],
+    });
+    const fixture = TestBed.createComponent(Home);
+    const el = fixture.nativeElement as HTMLElement;
+    /** Types into the input, like a user would. */
+    const type = (text: string) => {
+      const input = el.querySelector('input')!;
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    return { fixture, el, type };
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    searchAlbums = vi.fn();
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  it('debounces: only the last of several quick keystrokes is searched', () => {
+    searchAlbums.mockReturnValue(of(response('Discovery')));
+    const { type } = setup();
+
+    type('dis');
+    vi.advanceTimersByTime(300);
+    type('disc');
+    vi.advanceTimersByTime(300); // 600 ms since the first key, but only 300 since the last
+    expect(searchAlbums).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(100);
+    expect(searchAlbums).toHaveBeenCalledTimes(1);
+    expect(searchAlbums).toHaveBeenCalledWith('disc');
+  });
+
+  it('ignores queries shorter than 2 characters', () => {
+    const { type } = setup();
+    type('a');
+    vi.advanceTimersByTime(500);
+    expect(searchAlbums).not.toHaveBeenCalled();
+  });
+
+  it('skips a duplicate query', () => {
+    searchAlbums.mockReturnValue(of(response('Discovery')));
+    const { type } = setup();
+
+    type('disc');
+    vi.advanceTimersByTime(400);
+    type('disc ');
+    vi.advanceTimersByTime(400); // same after trim()
+    expect(searchAlbums).toHaveBeenCalledTimes(1);
+  });
+
+  it('switchMap unsubscribes from the older search when a new one starts', () => {
+    let firstUnsubscribed = false;
+    const never = new Observable<ReleaseGroupSearchResponse>(() => () => (firstUnsubscribed = true));
+    searchAlbums.mockReturnValueOnce(never).mockReturnValueOnce(new Subject());
+    const { type } = setup();
+
+    type('disc');
+    vi.advanceTimersByTime(400);
+    expect(firstUnsubscribed).toBe(false);
+
+    type('disco');
+    vi.advanceTimersByTime(400);
+    expect(firstUnsubscribed).toBe(true);
+  });
+
+  it('shows loading, then results', () => {
+    const pending = new Subject<ReleaseGroupSearchResponse>();
+    searchAlbums.mockReturnValue(pending);
+    const { fixture, el, type } = setup();
+
+    type('disc');
+    vi.advanceTimersByTime(400);
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Searching');
+
+    pending.next(response('Discovery'));
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Discovery');
+    expect(el.textContent).toContain('Daft Punk');
+    expect(el.textContent).toContain('2001');
+    expect(el.textContent).toContain('Album');
+    expect(el.querySelector('a')!.getAttribute('href')).toBe('/album/abc');
+  });
+
+  it('shows "no results"', () => {
+    searchAlbums.mockReturnValue(of({ count: 0, offset: 0, 'release-groups': [] }));
+    const { fixture, el, type } = setup();
+    type('zzzz');
+    vi.advanceTimersByTime(400);
+    fixture.detectChanges();
+    expect(el.textContent).toContain('No results found');
+  });
+
+  it('shows an error, and can search again afterwards', () => {
+    searchAlbums
+      .mockReturnValueOnce(throwError(() => new Error('503')))
+      .mockReturnValueOnce(of(response('Discovery')));
+    const { fixture, el, type } = setup();
+
+    type('disc');
+    vi.advanceTimersByTime(400);
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Something went wrong');
+
+    type('disco');
+    vi.advanceTimersByTime(400);
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Discovery');
+  });
+});
