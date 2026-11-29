@@ -13,7 +13,7 @@
     <p>Searching…</p>
   }
   @case ('error') {
-    <p class="error">Something went wrong. Please try again.</p>
+    <p class="error">{{ errorMessage() }}</p>
   }
   @case ('done') {
     @if (results().length === 0) {

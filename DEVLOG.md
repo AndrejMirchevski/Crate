@@ -30,3 +30,16 @@
 - Known gap: `switchMap` skips a search still waiting in the queue, but a
   request already sent to MusicBrainz is not cancelled (its response is just
   ignored), so it still uses up its slot.
+- Rate limiting and errors in `MusicBrainzService`: a 503 is retried up to 3
+  times, waiting for the `Retry-After` header (capped at 30 s) or otherwise
+  backing off 2 s, 4 s, 8 s. The retry wraps the queue instead of living inside
+  it, so each retry is a new job at the back of the queue and keeps the
+  1 request/second limit; the wait happens outside the queue so it doesn't
+  block other searches. Status 0 (network/CORS error) counts as a 503. 404 and
+  400 are not retried. Callers only ever get a `MusicBrainzError` with a
+  user-readable message, which the home page shows ("MusicBrainz is busy, try
+  again in a moment."). If the browser is offline (`navigator.onLine` is false)
+  a status-0 error becomes kind `offline` ("You're offline. Check your
+  connection.") and is not retried.
+- Known limit: `Retry-After` is only readable if MusicBrainz exposes it over
+  CORS; otherwise the 2/4/8 s backoff is always used.

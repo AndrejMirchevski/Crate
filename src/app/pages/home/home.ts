@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
+import { MusicBrainzError } from '../../core/musicbrainz.errors';
 import { MusicBrainzService } from '../../core/musicbrainz.service';
 import { ReleaseGroup } from '../../core/musicbrainz.models';
 
@@ -12,7 +13,7 @@ const DEBOUNCE_MS = 400;
 type SearchState =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'error' }
+  | { status: 'error'; message: string }
   | { status: 'done'; results: ReleaseGroup[] };
 
 @Component({
@@ -45,6 +46,11 @@ export class Home {
     return s.status === 'done' ? s.results : [];
   });
 
+  protected readonly errorMessage = computed(() => {
+    const s = this.state();
+    return s.status === 'error' ? s.message : '';
+  });
+
   protected onInput(event: Event): void {
     this.query.set((event.target as HTMLInputElement).value);
   }
@@ -55,7 +61,13 @@ export class Home {
       map((res): SearchState => ({ status: 'done', results: res['release-groups'] })),
       // Must be caught HERE (inside switchMap). An error that reaches the outer
       // stream would end it, and typing would never search again.
-      catchError(() => of<SearchState>({ status: 'error' })),
+      catchError((error) =>
+        of<SearchState>({
+          status: 'error',
+          // MusicBrainzError messages are written for users ("MusicBrainz is busy, ...").
+          message: error instanceof MusicBrainzError ? error.message : 'Something went wrong. Please try again.',
+        }),
+      ),
       startWith<SearchState>({ status: 'loading' }),
     );
   }

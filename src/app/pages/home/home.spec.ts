@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { Home } from './home';
+import { MusicBrainzError } from '../../core/musicbrainz.errors';
 import { MusicBrainzService } from '../../core/musicbrainz.service';
 import { ReleaseGroupSearchResponse } from '../../core/musicbrainz.models';
 
@@ -121,7 +122,16 @@ describe('Home search', () => {
     expect(el.textContent).toContain('No results found');
   });
 
-  it('shows an error, and can search again afterwards', () => {
+  it('shows the busy message from MusicBrainzError', () => {
+    searchAlbums.mockReturnValue(throwError(() => new MusicBrainzError('busy')));
+    const { fixture, el, type } = setup();
+    type('disc');
+    vi.advanceTimersByTime(400);
+    fixture.detectChanges();
+    expect(el.querySelector('.error')!.textContent).toContain('MusicBrainz is busy, try again in a moment');
+  });
+
+  it('shows a generic error for unexpected errors, and can search again afterwards', () => {
     searchAlbums
       .mockReturnValueOnce(throwError(() => new Error('503')))
       .mockReturnValueOnce(of(response('Discovery')));
