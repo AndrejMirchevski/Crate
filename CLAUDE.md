@@ -4,8 +4,7 @@ Instructions for the AI assistant working in this project.
 
 ## Project
 
-**Crate** is an album rating site (similar to RateYourMusic), built for the
-Internet Programming course at UACS.
+**Crate** is an album rating site 
 
 - **Frontend:** Angular 22 + TypeScript, SCSS, routing, no SSR
 - **Music data:** MusicBrainz API (limit: 1 request/second) + Cover Art Archive
