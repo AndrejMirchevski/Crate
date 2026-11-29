@@ -123,6 +123,40 @@ describe('MusicBrainzService queue', () => {
       req.flush({});
     });
 
+    it('getArtist asks for the artist with genres', () => {
+      service.getArtist(MBID).subscribe();
+      const [req] = takeSent();
+      expect(req.request.url).toBe(`https://musicbrainz.org/ws/2/artist/${MBID}`);
+      expect(req.request.params.get('inc')).toBe('genres');
+      req.flush({});
+    });
+
+    it('getArtistReleaseGroups browses by artist and type, 100 at most, cached for 7 days', () => {
+      service.getArtistReleaseGroups(MBID, ['album', 'ep']).subscribe();
+      const [req] = takeSent();
+      expect(req.request.url).toBe('https://musicbrainz.org/ws/2/release-group');
+      expect(req.request.params.get('artist')).toBe(MBID);
+      expect(req.request.params.get('type')).toBe('album|ep');
+      expect(req.request.params.get('limit')).toBe('100');
+      expect(req.request.params.has('query')).toBe(false); // browse, not search
+      req.flush({});
+
+      vi.advanceTimersByTime(DETAILS_TTL_MS - 1);
+      service.getArtistReleaseGroups(MBID, ['album', 'ep']).subscribe();
+      expect(takeSent().length).toBe(0);
+    });
+
+    it('different types are different requests with their own cache entries', () => {
+      service.getArtistReleaseGroups(MBID, ['album', 'ep']).subscribe();
+      takeSent()[0].flush({});
+
+      vi.advanceTimersByTime(MIN_GAP_MS);
+      service.getArtistReleaseGroups(MBID, ['single']).subscribe();
+      const [singles] = takeSent(); // not answered from the albums/EPs cache entry
+      expect(singles.request.params.get('type')).toBe('single');
+      singles.flush({});
+    });
+
     it('album details are cached for 7 days, not 10 minutes', () => {
       service.getAlbum(MBID).subscribe();
       takeSent()[0].flush({});

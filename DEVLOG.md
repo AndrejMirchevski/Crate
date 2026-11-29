@@ -94,3 +94,35 @@
 - While checking the real API by hand, the second request, sent right after
   the first, failed (most likely a rate-limit answer); repeating it gave 200.
   This is the case the retry logic is for.
+- Artist page at `/artist/:mbid`: header (name, type, country, life span,
+  genres) and discography grouped by primary type, newest first, with small
+  Cover Art Archive covers (lazy-loaded, placeholder on error) linking to the
+  album page. Same patterns as the album page (route input, `switchMap`,
+  loading/not-found/error states, tab title). Two MusicBrainz requests, the
+  artist and the release-group browse, which don't depend on each other: both
+  are queued at once and the queue sends them 1.1 s apart (vs. the album page,
+  where the second has to wait for the first answer). For a person, the dates
+  are labelled "Born – died" because MusicBrainz's life span means birth and
+  death there, not years active. `groupDiscography` sorts copies, because the
+  input is a cached response and `.sort()` changes the array in place.
+- What the real data showed: a browse request for Radiohead returned
+  `release-group-count: 587`, and the first 100 were 54 singles, 28 albums,
+  13 EPs and 5 broadcasts, in no useful order. So with `limit=100` important
+  albums can be missing for big artists; the page only said "Showing 100 of
+  587 releases". Fixed in the next change.
+- Discography fix: the main browse now uses `type=album|ep`, so the 100-item
+  page is filled with albums and EPs instead of singles. Albums are split by
+  `secondary-types` into Studio albums, Live, Compilations, Soundtracks and
+  Other (Live beats Compilation beats Soundtrack when there are several); EPs
+  stay one section. Singles are a separate `type=single` browse that is only
+  requested when the user clicks "Show singles" (through the queue like
+  everything else, with "Try again" on error, and hidden again on another
+  artist). Each type combination is its own cache entry. The "Showing X of Y"
+  note is kept per request. The list of covers, titles and years moved into a
+  small `ReleaseGroupList` component, because the discography and the singles
+  both use it. Broadcasts are no longer shown, since they aren't in `album|ep`.
+- Checking this against the real API: one `type=album|ep` request returned 200
+  with `secondary-types` (e.g. `["Compilation"]`), so the filter works. My next
+  requests got "The MusicBrainz web server is currently busy" because I sent
+  them too close together, so I stopped. It's still unconfirmed whether
+  Radiohead's albums and EPs fit in one page of 100.

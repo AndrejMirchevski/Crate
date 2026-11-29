@@ -1,1 +1,70 @@
-<p>artist works!</p>
+@let state = artistState();
+
+@if (state.status === 'loading') {
+  <p>Loading artist…</p>
+} @else if (state.status === 'not-found') {
+  <h1>Artist not found</h1>
+  <p>There is no artist with this id on MusicBrainz. <a routerLink="/">Search for an album</a></p>
+} @else if (state.status === 'error') {
+  <p class="error">{{ state.message }}</p>
+} @else {
+  @let artist = state.artist;
+
+  <header class="artist">
+    <h1>{{ artist.name }}</h1>
+    @if (typeAndCountry()) {
+      <p class="meta">{{ typeAndCountry() }}</p>
+    }
+    @if (lifeSpan()) {
+      <p class="meta">{{ lifeSpanLabel() }}: {{ lifeSpan() }}</p>
+    }
+    @if (genres().length > 0) {
+      <p class="genres">{{ genres().join(', ') }}</p>
+    }
+  </header>
+
+  <section class="discography">
+    <h2>Discography</h2>
+    @let disco = discographyState();
+    @if (disco.status === 'loading' || disco.status === 'idle') {
+      <p>Loading discography…</p>
+    } @else if (disco.status === 'error') {
+      <p class="error">{{ disco.message }}</p>
+    } @else {
+      @if (disco.total > disco.shown) {
+        <p class="note">
+          Showing {{ disco.shown }} of {{ disco.total }} albums and EPs. The rest aren't loaded yet.
+        </p>
+      }
+      @for (section of disco.sections; track section.title) {
+        <h3>{{ section.title }}</h3>
+        <app-release-group-list [releaseGroups]="section.releaseGroups" />
+      } @empty {
+        <p>No albums or EPs found.</p>
+      }
+    }
+  </section>
+
+  <!-- Singles are a separate request, only made when asked for: some artists have hundreds. -->
+  <section class="singles">
+    <h3>Singles</h3>
+    @let singles = singlesState();
+    @if (singles.status === 'hidden') {
+      <button type="button" (click)="showSingles()">Show singles</button>
+    } @else if (singles.status === 'loading') {
+      <p>Loading singles…</p>
+    } @else if (singles.status === 'error') {
+      <p class="error">{{ singles.message }}</p>
+      <button type="button" (click)="showSingles()">Try again</button>
+    } @else {
+      @if (singles.total > singles.shown) {
+        <p class="note">Showing {{ singles.shown }} of {{ singles.total }} singles. The rest aren't loaded yet.</p>
+      }
+      @if (singles.singles.length > 0) {
+        <app-release-group-list [releaseGroups]="singles.singles" />
+      } @else {
+        <p>No singles found.</p>
+      }
+    }
+  </section>
+}

@@ -71,6 +71,46 @@ export interface Release {
   media: Medium[];
 }
 
+/** Begin/end dates of an artist. For a group: when it was active. For a person: birth and death. */
+export interface LifeSpan {
+  begin?: string | null;
+  end?: string | null;
+  ended?: boolean | null;
+}
+
+/** Response of GET /ws/2/artist/{mbid}?inc=genres */
+export interface ArtistDetails {
+  id: string;
+  name: string;
+  /** "Person", "Group", "Orchestra", "Choir", "Character", "Other". */
+  type?: string | null;
+  /** ISO country code, e.g. "GB". */
+  country?: string | null;
+  'life-span'?: LifeSpan;
+  genres: Genre[];
+}
+
+/** A release group as returned by the browse endpoint (no artist credits included). */
+export interface ArtistReleaseGroup {
+  id: string;
+  title: string;
+  'first-release-date'?: string;
+  'primary-type'?: string | null;
+  /** "Compilation", "Live", "Soundtrack", "Remix"... */
+  'secondary-types'?: string[];
+}
+
+/** Primary types the browse endpoint can filter by (`type=album|ep`). Lowercase, unlike in responses. */
+export type ReleaseGroupType = 'album' | 'ep' | 'single' | 'broadcast' | 'other';
+
+/** Response of GET /ws/2/release-group?artist={mbid}&type=...&limit=100 */
+export interface ReleaseGroupBrowseResponse {
+  /** Total number the artist has (can be more than were returned). */
+  'release-group-count': number;
+  'release-group-offset': number;
+  'release-groups': ArtistReleaseGroup[];
+}
+
 /** Response of GET /ws/2/release-group?query=... */
 export interface ReleaseGroupSearchResponse {
   /** Total number of matches (not just the ones in this page). */

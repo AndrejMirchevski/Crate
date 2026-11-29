@@ -20,7 +20,14 @@ import {
   timer,
 } from 'rxjs';
 import { isBusyError, toMusicBrainzError } from './musicbrainz.errors';
-import { Release, ReleaseGroupDetails, ReleaseGroupSearchResponse } from './musicbrainz.models';
+import {
+  ArtistDetails,
+  Release,
+  ReleaseGroupBrowseResponse,
+  ReleaseGroupDetails,
+  ReleaseGroupSearchResponse,
+  ReleaseGroupType,
+} from './musicbrainz.models';
 
 const BASE_URL = 'https://musicbrainz.org/ws/2';
 
@@ -31,6 +38,9 @@ export const MIN_GAP_MS = 1100;
 export const SEARCH_TTL_MS = 10 * 60 * 1000;
 /** How long cached album/artist details stay valid. Details rarely change. (No details methods yet.) */
 export const DETAILS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** How many release groups getArtistReleaseGroups asks for (100 is MusicBrainz's maximum per page). */
+export const ARTIST_RELEASE_GROUPS_LIMIT = 100;
 
 /** A successful response kept in memory until `expiresAt` (ms since epoch). */
 interface CacheEntry {
@@ -124,6 +134,27 @@ export class MusicBrainzService {
   /** One release (edition) with its tracklist. */
   getRelease(id: string): Observable<Release> {
     return this.get<Release>(`/release/${encodeURIComponent(id)}`, { inc: 'recordings' }, DETAILS_TTL_MS);
+  }
+
+  /** One artist with genres. */
+  getArtist(mbid: string): Observable<ArtistDetails> {
+    return this.get<ArtistDetails>(`/artist/${encodeURIComponent(mbid)}`, { inc: 'genres' }, DETAILS_TTL_MS);
+  }
+
+  /**
+   * The artist's release groups of the given primary types (the browse endpoint),
+   * e.g. ['album', 'ep'] -> type=album|ep. Max 100: no paging yet.
+   * Each combination of types is its own request and its own cache entry.
+   */
+  getArtistReleaseGroups(
+    mbid: string,
+    types: readonly ReleaseGroupType[],
+  ): Observable<ReleaseGroupBrowseResponse> {
+    return this.get<ReleaseGroupBrowseResponse>(
+      '/release-group',
+      { artist: mbid, type: types.join('|'), limit: String(ARTIST_RELEASE_GROUPS_LIMIT) },
+      DETAILS_TTL_MS,
+    );
   }
 
   /**
