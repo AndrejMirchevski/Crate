@@ -37,8 +37,10 @@
             "production": {
               "budgets": [
                 {
+                  // Raised from 500kB (initial bundle was 554kB with accounts): supabase-js is part of
+                  // the initial bundle, because the nav needs to know at startup whether the user is logged in.
                   "type": "initial",
-                  "maximumWarning": "500kB",
+                  "maximumWarning": "700kB",
                   "maximumError": "1MB"
                 },
                 {

@@ -1,0 +1,50 @@
+<h1>Sign up</h1>
+
+<form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+  <label>
+    Email
+    <input type="email" formControlName="email" autocomplete="email" />
+  </label>
+  @if (showError('email')) {
+    <p class="field-error">
+      {{ form.controls.email.hasError('required') ? 'Enter your email.' : 'Enter a valid email address.' }}
+    </p>
+  }
+
+  <label>
+    Username
+    <input type="text" formControlName="username" autocomplete="username" autocapitalize="none" spellcheck="false" />
+  </label>
+  <p class="hint">3–20 characters: lowercase letters, numbers and _. Shown on your profile.</p>
+  @if (showError('username')) {
+    <p class="field-error">
+      {{
+        form.controls.username.hasError('required')
+          ? 'Choose a username.'
+          : 'Use 3–20 characters: lowercase letters, numbers and _ only.'
+      }}
+    </p>
+  }
+
+  <label>
+    Password
+    <input type="password" formControlName="password" autocomplete="new-password" />
+  </label>
+  @if (showError('password')) {
+    <p class="field-error">
+      {{
+        form.controls.password.hasError('required')
+          ? 'Choose a password.'
+          : 'Use at least ' + minPasswordLength + ' characters.'
+      }}
+    </p>
+  }
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <button type="submit" [disabled]="submitting()">{{ submitting() ? 'Creating account…' : 'Sign up' }}</button>
+</form>
+
+<p>Already have an account? <a routerLink="/login">Log in</a></p>

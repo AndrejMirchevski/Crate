@@ -126,3 +126,50 @@
   requests got "The MusicBrainz web server is currently busy" because I sent
   them too close together, so I stopped. It's still unconfirmed whether
   Radiohead's albums and EPs fit in one page of 100.
+
+## 2026-12-01
+
+- Accounts with Supabase (no ratings yet). Installed `@supabase/supabase-js`;
+  the project URL and publishable key are in `src/environments/environment.ts`
+  (one file: dev and production use the same project; the publishable key is
+  meant to be public, RLS protects the data). `SupabaseService` is the only
+  file that imports supabase-js, same rule as MusicBrainz.
+- Database (`supabase/migrations/001_profiles.sql`, run in the SQL editor):
+  `profiles` table (id -> auth.users with cascade delete, unique username
+  checked against `^[a-z0-9_]{3,20}$`, created_at). A `security definer`
+  trigger creates the profile from the sign-up metadata; if it fails, the
+  whole sign-up fails, so there's never a user without a profile. RLS: anyone
+  can read profiles, a user can update only their own row (`using` + `with
+  check` on `auth.uid() = id`), no insert/delete policies so nobody can do
+  that through the API. Explicit grants: `revoke all`, then `select` for
+  anon/authenticated and column-level `update (username)` for authenticated.
+- `AuthService` with signals (`user`, `profile`, `loading`, `isLoggedIn`)
+  driven by `onAuthStateChange`. Its first event restores the session saved
+  in localStorage, which is how a refresh keeps you logged in. Profile loading
+  is started with `setTimeout`, because Supabase warns that calling it inside
+  the callback can deadlock, and a version counter stops a slow profile load
+  from overwriting a newer state (e.g. logging out meanwhile). After a
+  successful log in the user is set immediately, so an instant redirect to
+  /for-you isn't bounced by the guard. Usernames are checked before sign-up,
+  because a failed trigger only gives a generic "Database error saving new
+  user"; Supabase error codes are mapped to clear messages.
+- /login and /signup pages with reactive forms. `authGuard` on /for-you waits
+  for the saved session, then redirects to /login?returnUrl=...;
+  `safeReturnUrl` only allows paths inside the app. `guestGuard` on /login and
+  /signup sends logged-in users to the home page. The nav shows "Log in", or
+  the username (linking to /user/:username) and "Log out", and nothing while
+  the session is being checked, so "Log in" doesn't flash on refresh.
+- Tested against the real Supabase project: sign up, refresh, log out/in,
+  taken username and the /for-you guard all work, and the profile row is
+  created.
+- The initial bundle grew to 554 kB, over Angular's 500 kB warning budget,
+  because supabase-js is needed at startup (the nav must know whether the user
+  is logged in). Raised the warning budget to 700 kB in `angular.json`, with a
+  comment explaining why.
+- My test mistake: the nav test expected "andrej Log out" with a space, but
+  Angular removes the whitespace between the `<a>` and the `<button>` (the
+  gap comes from CSS). The same mistake as on the album page; the test now
+  checks the link and the button separately.
+- Not done yet: the album and artist pages still build Cover Art Archive URLs
+  in components, which breaks the CLAUDE.md rule. Moving them into a service is
+  the next commit.

@@ -1,10 +1,13 @@
 import { Routes } from '@angular/router';
+import { authGuard, guestGuard } from './core/auth.guard';
 import { Home } from './pages/home/home';
 import { Album } from './pages/album/album';
 import { Artist } from './pages/artist/artist';
 import { User } from './pages/user/user';
 import { Charts } from './pages/charts/charts';
 import { ForYou } from './pages/for-you/for-you';
+import { Login } from './pages/login/login';
+import { Signup } from './pages/signup/signup';
 import { NotFound } from './pages/not-found/not-found';
 
 export const routes: Routes = [
@@ -13,7 +16,11 @@ export const routes: Routes = [
   { path: 'artist/:mbid', component: Artist, title: 'Artist · Crate' },
   { path: 'user/:username', component: User, title: 'User · Crate' },
   { path: 'charts', component: Charts, title: 'Charts · Crate' },
-  { path: 'for-you', component: ForYou, title: 'For you · Crate' },
+  // Logged-in users only; others are sent to /login?returnUrl=/for-you.
+  { path: 'for-you', component: ForYou, canActivate: [authGuard], title: 'For you · Crate' },
+  // Logged-out users only; logged-in users are sent to the home page.
+  { path: 'login', component: Login, canActivate: [guestGuard], title: 'Log in · Crate' },
+  { path: 'signup', component: Signup, canActivate: [guestGuard], title: 'Sign up · Crate' },
   // Must stay last: '**' matches any URL the routes above didn't.
   { path: '**', component: NotFound, title: 'Page not found · Crate' },
 ];

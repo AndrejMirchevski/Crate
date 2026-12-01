@@ -1,0 +1,13 @@
+nav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+// Pushes the account links (Log in / username + Log out) to the right.
+.account {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}

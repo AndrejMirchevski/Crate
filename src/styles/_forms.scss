@@ -1,0 +1,42 @@
+// Shared minimal styles for the login and signup forms.
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 22rem;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+}
+
+input {
+  padding: 0.5rem;
+  font-size: 1rem;
+}
+
+button {
+  margin-top: 0.75rem;
+  padding: 0.5rem;
+  font-size: 1rem;
+}
+
+.hint {
+  margin: 0;
+  color: #666;
+  font-size: 0.875rem;
+}
+
+.field-error,
+.error {
+  margin: 0;
+  color: #b00020;
+}
+
+.field-error {
+  font-size: 0.875rem;
+}

@@ -2,6 +2,20 @@
   <a routerLink="/">Crate</a>
   <a routerLink="/charts">Charts</a>
   <a routerLink="/for-you">For you</a>
+
+  <span class="account">
+    <!-- Nothing while the saved session is being checked, so "Log in" doesn't flash on refresh. -->
+    @if (!auth.loading() || auth.isLoggedIn()) {
+      @if (auth.isLoggedIn()) {
+        @if (auth.profile(); as profile) {
+          <a [routerLink]="['/user', profile.username]">{{ profile.username }}</a>
+        }
+        <button type="button" (click)="logOut()">Log out</button>
+      } @else {
+        <a routerLink="/login">Log in</a>
+      }
+    }
+  </span>
 </nav>
 
 <main>
