@@ -178,3 +178,23 @@
   album page and `ReleaseGroupList`. `releaseGroupFront(mbid, size)` takes
   250 or 500 and encodes the id. No behaviour change. The images still load
   through a plain `<img>`, so they don't use the MusicBrainz queue.
+- Performance, step 0 (measure): dev-only timing logs in `MusicBrainzService`
+  (`musicbrainz.debug.ts`, on with `isDevMode()`, so off in production). For
+  each request: cache hit/shared/miss, requests ahead in the queue, queue
+  wait, MusicBrainz response time, status and retries. Real logs from my home
+  network: MusicBrainz answers in 0.05–0.3 s; the time goes to the ~1.1 s
+  queue gap on pages with two requests, and to 503s that cost a 2 s backoff.
+  The 503s came even when nothing had been sent for ~6 s, so they are
+  MusicBrainz's own load limiting, not us sending too fast.
+- Performance, step 1: the first retry after a 503 no longer waits 2 s. It
+  rejoins the queue straight away, and the queue still keeps it at least
+  1.1 s after the failed request, so the 1 request/second rule holds. Later
+  retries wait 2 s, then 4 s (was 2/4/8 s); Retry-After still wins. This saves
+  about 0.9 s per 503 when nothing else is queued (search, the album page's
+  first request). It doesn't help when another request is already waiting
+  (the artist page in the logs): the retry waits behind it either way, and
+  only queue priority could change that.
+- Fixed a mistake in my log format: a retry cancelled while waiting was
+  counted as "0 retries". It now counts retries scheduled. My test mistake:
+  I expected a retry to show "0 ahead", but it waits behind its own failed
+  attempt, which is still in its 1.1 s gap, so "1 ahead" was correct.

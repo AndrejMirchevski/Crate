@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { MUSICBRAINZ_DEBUG } from './musicbrainz.debug';
 import { MusicBrainzError } from './musicbrainz.errors';
 import { DETAILS_TTL_MS, MIN_GAP_MS, MusicBrainzService, SEARCH_TTL_MS } from './musicbrainz.service';
 import { ReleaseGroupSearchResponse } from './musicbrainz.models';
@@ -22,7 +23,8 @@ describe('MusicBrainzService queue', () => {
     // Fake timers: time only moves when we call vi.advanceTimersByTime().
     vi.useFakeTimers();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      // Timing logs off here (they have their own spec); behaviour is the same either way.
+      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: MUSICBRAINZ_DEBUG, useValue: false }],
     });
     service = TestBed.inject(MusicBrainzService);
     httpMock = TestBed.inject(HttpTestingController);
@@ -246,7 +248,7 @@ describe('MusicBrainzService queue', () => {
       service.searchAlbums('a').subscribe((res) => received.push(res.count));
 
       takeSent()[0].flush('', { status: 503, statusText: 'Service Unavailable' });
-      vi.advanceTimersByTime(2000);
+      vi.advanceTimersByTime(MIN_GAP_MS);
       const sent = takeSent();
       expect(sent.length).toBe(1); // one retry for both callers, not one each
       sent[0].flush(emptyResult(3));
@@ -307,7 +309,7 @@ describe('MusicBrainzService queue', () => {
     it('after all retries fail, nothing is cached either', () => {
       service.searchAlbums('a').subscribe({ error: () => undefined });
       takeSent()[0].flush('', { status: 503, statusText: 'Service Unavailable' });
-      for (const wait of [2000, 4000, 8000]) {
+      for (const wait of [MIN_GAP_MS, 2000, 4000]) {
         vi.advanceTimersByTime(wait);
         takeSent()[0].flush('', { status: 503, statusText: 'Service Unavailable' });
       }
@@ -332,14 +334,15 @@ describe('MusicBrainzService queue', () => {
       return sent[0];
     };
 
-    it('503 then success: waits 2 s, retries, and the caller gets the result', () => {
+    it('503 then success: retries as soon as the queue allows (1.1 s), and the caller gets the result', () => {
       const received: number[] = [];
       service.searchAlbums('a').subscribe((res) => received.push(res.count));
 
       busy(takeSent()[0]);
       expect(received).toEqual([]); // the caller doesn't see the 503
 
-      expectSentExactlyAfter(2000).flush(emptyResult(7));
+      // No extra delay, but never sooner than the queue gap after the failed request.
+      expectSentExactlyAfter(MIN_GAP_MS).flush(emptyResult(7));
       expect(received).toEqual([7]);
     });
 
@@ -357,18 +360,30 @@ describe('MusicBrainzService queue', () => {
       expectSentExactlyAfter(30_000).flush(emptyResult(0));
     });
 
+    it('a 503 that arrives after the gap is retried at once (no extra waiting)', () => {
+      service.searchAlbums('a').subscribe();
+
+      const [first] = takeSent();
+      vi.advanceTimersByTime(1500); // MusicBrainz took 1.5 s to say 503: the gap has passed
+      busy(first);
+      vi.advanceTimersByTime(0); // let the 0 ms retry timer fire
+      const sent = takeSent();
+      expect(sent.length).toBe(1);
+      sent[0].flush(emptyResult(0));
+    });
+
     it('ignores a Retry-After it cannot read and falls back to backoff', () => {
       service.searchAlbums('a').subscribe();
 
       busy(takeSent()[0], { 'Retry-After': 'soon' });
-      expectSentExactlyAfter(2000).flush(emptyResult(0));
+      expectSentExactlyAfter(MIN_GAP_MS).flush(emptyResult(0));
     });
 
     it('a network error (status 0) is retried like a 503', () => {
       service.searchAlbums('a').subscribe();
 
       takeSent()[0].error(new ProgressEvent('error')); // what a CORS-blocked response looks like
-      expectSentExactlyAfter(2000).flush(emptyResult(0));
+      expectSentExactlyAfter(MIN_GAP_MS).flush(emptyResult(0));
     });
 
     it('a status-0 error while offline is not retried and gives the "offline" error', () => {
@@ -385,15 +400,15 @@ describe('MusicBrainzService queue', () => {
       expect(takeSent().length).toBe(0); // no retry
     });
 
-    it('3 failures after the first try: backs off 2 s, 4 s, 8 s, then a clear error', () => {
+    it('3 failures after the first try: retries after the gap, then 2 s, then 4 s, then a clear error', () => {
       let error: unknown;
       service.searchAlbums('a').subscribe({ error: (e) => (error = e) });
 
       busy(takeSent()[0]); // attempt 1
-      busy(expectSentExactlyAfter(2000)); // retry 1
-      busy(expectSentExactlyAfter(4000)); // retry 2
+      busy(expectSentExactlyAfter(MIN_GAP_MS)); // retry 1: no extra delay, just the queue gap
+      busy(expectSentExactlyAfter(2000)); // retry 2
       expect(error).toBeUndefined(); // still trying
-      busy(expectSentExactlyAfter(8000)); // retry 3 (the last)
+      busy(expectSentExactlyAfter(4000)); // retry 3 (the last)
 
       expect(error).toBeInstanceOf(MusicBrainzError);
       expect((error as MusicBrainzError).kind).toBe('busy');

@@ -19,7 +19,8 @@ import {
   throwError,
   timer,
 } from 'rxjs';
-import { isBusyError, toMusicBrainzError } from './musicbrainz.errors';
+import { MUSICBRAINZ_DEBUG, RequestTrace, logWithoutNetwork } from './musicbrainz.debug';
+import { MusicBrainzError, isBusyError, toMusicBrainzError } from './musicbrainz.errors';
 import {
   ArtistDetails,
   Release,
@@ -48,10 +49,16 @@ interface CacheEntry {
   expiresAt: number;
 }
 
+/**
+ * Extra wait before each retry of a "busy" request, when there is no Retry-After header.
+ * The first is 0 on purpose: the retry rejoins the queue, and the queue already keeps it at
+ * least MIN_GAP_MS after the request that failed, so the 1 request/second rule still holds.
+ * Measured: MusicBrainz answers 503 even when we had sent nothing for seconds (its own
+ * load limiting, usually brief), so a quick first retry often succeeds. Later ones back off.
+ */
+export const RETRY_DELAYS_MS = [0, 2000, 4000] as const;
 /** How many times a "busy" request is retried (so up to 4 attempts in total). */
-export const MAX_RETRIES = 3;
-/** Wait before retry 1; it doubles each time (2 s, 4 s, 8 s) when there is no Retry-After header. */
-export const BASE_BACKOFF_MS = 2000;
+export const MAX_RETRIES = RETRY_DELAYS_MS.length;
 /** A server asking for a longer wait than this is capped, so the UI never hangs for minutes. */
 export const MAX_RETRY_AFTER_MS = 30_000;
 
@@ -64,15 +71,17 @@ function parseRetryAfter(value: string | null): number | null {
   return Math.min(Math.max(ms, 0), MAX_RETRY_AFTER_MS);
 }
 
-/** How long to wait before retry number `retryNumber` (1, 2, 3). */
+/** How long to wait before retry number `retryNumber` (1, 2, 3). Retry-After wins when present. */
 function retryDelayMs(error: HttpErrorResponse, retryNumber: number): number {
-  return parseRetryAfter(error.headers.get('Retry-After')) ?? BASE_BACKOFF_MS * 2 ** (retryNumber - 1);
+  return parseRetryAfter(error.headers.get('Retry-After')) ?? RETRY_DELAYS_MS[retryNumber - 1];
 }
 
 /** A request waiting in the queue: how to send it, and who wants the answer. */
 interface QueuedRequest {
   send: () => Observable<unknown>;
   subscriber: Subscriber<unknown>;
+  /** Dev-only timing log (undefined in production). */
+  trace?: RequestTrace;
 }
 
 /**
@@ -90,15 +99,24 @@ export class MusicBrainzService {
   /** Requests currently on their way, by full URL, so identical ones can share a single call. */
   private readonly inFlight = new Map<string, Observable<unknown>>();
 
+  /** Dev-only timing logs (see musicbrainz.debug.ts). Never changes what the service does. */
+  private readonly debug = inject(MUSICBRAINZ_DEBUG);
+  /** For the logs: jobs waiting in the queue, and whether one is being sent / in its 1.1 s gap. */
+  private waiting = 0;
+  private busy = false;
+
   constructor() {
     this.queue
       .pipe(
         // Handle one queued request at a time; the next waits until this inner observable completes.
         concatMap((job) => {
+          this.waiting--;
           // The caller unsubscribed while waiting, so skip it and don't use up a slot.
           if (job.subscriber.closed) {
             return EMPTY;
           }
+          job.trace?.sent();
+          this.busy = true;
           // Completes only when BOTH the response has arrived AND MIN_GAP_MS has passed.
           return merge(
             job.send().pipe(
@@ -108,7 +126,7 @@ export class MusicBrainzService {
               catchError(() => EMPTY),
             ),
             timer(MIN_GAP_MS).pipe(ignoreElements()),
-          );
+          ).pipe(finalize(() => (this.busy = false)));
         }),
         takeUntilDestroyed(),
       )
@@ -168,17 +186,33 @@ export class MusicBrainzService {
 
     // defer: look at the cache when someone SUBSCRIBES, not when get() is called,
     // so a stored observable never serves an outdated answer.
+    // Readable name for the dev logs, e.g. "/release-group query=discovery".
+    const label = `${path} ${Object.entries(params).map(([k, v]) => `${k}=${v}`).join('&')}`;
+
     return defer((): Observable<T> => {
       const hit = this.cache.get(url);
       if (hit) {
-        if (hit.expiresAt > Date.now()) return of(hit.value as T); // never touches the queue
+        if (hit.expiresAt > Date.now()) {
+          if (this.debug) logWithoutNetwork('CACHE HIT', label);
+          return of(hit.value as T); // never touches the queue
+        }
         this.cache.delete(url); // expired
       }
 
       const pending = this.inFlight.get(url);
-      if (pending) return pending as Observable<T>; // same request already running: share it
+      if (pending) {
+        if (this.debug) logWithoutNetwork('SHARED', label);
+        return pending as Observable<T>; // same request already running: share it
+      }
 
-      const request$ = this.requestWithRetry<T>(path, httpParams).pipe(
+      const trace = this.debug ? new RequestTrace(label) : undefined;
+      const request$ = this.requestWithRetry<T>(path, httpParams, trace).pipe(
+        // Dev logs only: print the timing line when it's done, failed, or everyone left.
+        tap({
+          next: () => trace?.finish('ok'),
+          error: (error: MusicBrainzError) => trace?.finish(`error (${error.kind})`),
+        }),
+        finalize(() => trace?.finish('cancelled')),
         // tap only sees successful values, so errors are never cached.
         tap((value) => this.cache.set(url, { value, expiresAt: Date.now() + ttlMs })),
         // Runs when the request completes, fails, or everyone stops listening.
@@ -192,16 +226,32 @@ export class MusicBrainzService {
   }
 
   /** The queue + retry part: what happens on a cache miss. */
-  private requestWithRetry<T>(path: string, httpParams: HttpParams): Observable<T> {
-    return this.enqueue(() => this.http.get<T>(BASE_URL + path, { params: httpParams })).pipe(
+  private requestWithRetry<T>(path: string, httpParams: HttpParams, trace?: RequestTrace): Observable<T> {
+    const send = () =>
+      this.http.get<T>(BASE_URL + path, { params: httpParams }).pipe(
+        // Dev logs only: note the status of each attempt.
+        tap({
+          next: () => trace?.answered(200),
+          error: (error: HttpErrorResponse) => trace?.answered(error.status ?? 0),
+        }),
+      );
+    return this.enqueue(send, trace).pipe(
       // Retry sits OUTSIDE the queue: resubscribing to enqueue() creates a brand new job
       // that joins the back of the queue, so a retry obeys the same 1 request/second rule.
       retry({
         count: MAX_RETRIES,
-        delay: (error, retryNumber) =>
-          isBusyError(error)
-            ? timer(retryDelayMs(error, retryNumber)) // wait (outside the queue), then retry
-            : throwError(() => error), // 404, 400, etc.: give up straight away
+        delay: (error, retryNumber) => {
+          if (!isBusyError(error)) {
+            return throwError(() => error); // 404, 400, etc.: give up straight away
+          }
+          const delayMs = retryDelayMs(error, retryNumber);
+          trace?.retrying(
+            error.status,
+            delayMs,
+            parseRetryAfter(error.headers.get('Retry-After')) === null ? 'backoff' : 'Retry-After',
+          );
+          return timer(delayMs); // wait (outside the queue), then retry
+        },
       }),
       // After the last retry (or for errors we never retry) the caller gets one clear error type.
       catchError((error) => throwError(() => toMusicBrainzError(error))),
@@ -212,9 +262,11 @@ export class MusicBrainzService {
    * Returns a lazy Observable: nothing is queued until someone subscribes,
    * just like a normal HttpClient call.
    */
-  private enqueue<T>(send: () => Observable<T>): Observable<T> {
+  private enqueue<T>(send: () => Observable<T>, trace?: RequestTrace): Observable<T> {
     return new Observable<T>((subscriber) => {
-      this.queue.next({ send, subscriber: subscriber as Subscriber<unknown> });
+      trace?.queued(this.waiting + (this.busy ? 1 : 0));
+      this.waiting++;
+      this.queue.next({ send, subscriber: subscriber as Subscriber<unknown>, trace });
     });
   }
 }
