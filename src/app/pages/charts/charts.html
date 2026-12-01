@@ -1,1 +1,94 @@
-<p>charts works!</p>
+<h1>Charts</h1>
+<p class="intro">The highest-rated albums on Crate.</p>
+
+<!-- Each option is marked [selected] (rather than [value] on the select), because the
+     options are created by @for and a [value] set before they exist would be lost. -->
+<form class="filters" (submit)="$event.preventDefault()" aria-label="Chart filters">
+  <label>
+    Period
+    <select (change)="setPeriod(valueOf($event))">
+      <option value="all" [selected]="periodValue() === 'all'">All time</option>
+      <optgroup label="Decades">
+        @for (decade of periods.decades; track decade) {
+          <option [value]="decade + 's'" [selected]="periodValue() === decade + 's'">{{ decade }}s</option>
+        }
+      </optgroup>
+      <optgroup label="Years">
+        @for (year of periods.years; track year) {
+          <option [value]="'' + year" [selected]="periodValue() === '' + year">{{ year }}</option>
+        }
+      </optgroup>
+    </select>
+  </label>
+
+  <label>
+    Genre
+    <select (change)="setGenre(valueOf($event))">
+      <option value="" [selected]="filters().genre === null">All genres</option>
+      @for (genre of genreOptions(); track genre) {
+        <option [value]="genre" [selected]="filters().genre === genre">{{ genre }}</option>
+      }
+    </select>
+  </label>
+
+  <label>
+    Type
+    <select (change)="setType(valueOf($event))">
+      <option value="all" [selected]="filters().type === 'all'">All types</option>
+      <option value="album" [selected]="filters().type === 'album'">Albums</option>
+      <option value="ep" [selected]="filters().type === 'ep'">EPs</option>
+    </select>
+  </label>
+
+  <label>
+    At least
+    <select (change)="setMinRatings(valueOf($event))">
+      @for (n of minRatingsOptions; track n) {
+        <option [value]="'' + n" [selected]="filters().minRatings === n">{{ n }} {{ n === 1 ? 'rating' : 'ratings' }}</option>
+      }
+    </select>
+  </label>
+</form>
+
+@let chart = state();
+@if (chart.status === 'loading') {
+  <app-release-group-list-skeleton label="Loading chart…" [rows]="10" />
+} @else if (chart.status === 'error') {
+  <p class="error" role="alert">{{ chart.message }}</p>
+  <button type="button" (click)="reload()">Try again</button>
+} @else if (chart.albums.length === 0) {
+  <p class="empty">No albums match these filters.</p>
+} @else {
+  <ol class="chart">
+    @for (album of chart.albums; track album.releaseGroupMbid; let i = $index) {
+      <li>
+        <span class="rank">{{ i + 1 }}</span>
+        @if (!failedCovers().has(album.releaseGroupMbid)) {
+          <img
+            [src]="coverUrl(album.releaseGroupMbid)"
+            alt=""
+            width="64"
+            height="64"
+            loading="lazy"
+            (error)="onCoverError(album.releaseGroupMbid)"
+          />
+        } @else {
+          <span class="cover-placeholder" aria-hidden="true"></span>
+        }
+        <div class="details">
+          <a class="album-title" [routerLink]="['/album', album.releaseGroupMbid]">{{ album.title }}</a>
+          <span class="meta">
+            {{ album.artist }}@if (album.year) {
+              · {{ album.year }}
+            }
+          </span>
+        </div>
+        <div class="score">
+          <app-star-rating [value]="toHalfStars(album.averageScore)" readonly />
+          <strong>{{ album.averageScore.toFixed(2) }}</strong>
+          <span class="count">{{ album.ratingCount }} {{ album.ratingCount === 1 ? 'rating' : 'ratings' }}</span>
+        </div>
+      </li>
+    }
+  </ol>
+}

@@ -312,3 +312,39 @@
   because a join can't tell "user doesn't exist" from "user has no ratings".
 - Tested against the real Supabase project: it works. Known limits: the average
   is computed in the browser, and a very long ratings list isn't paged.
+- Charts page at `/charts`: the top 100 albums on Crate, from our own database
+  only (no MusicBrainz calls). Database (`supabase/migrations/003_album_stats.sql`):
+  a view `album_stats` with each album's average (2 decimals), rating count and
+  snapshot, and a small view `chart_genres` (the genres of the rated albums,
+  for the genre filter). Both use `security_invoker = true`, so the RLS on
+  `ratings` still applies (a normal view runs as its owner and would bypass
+  it); `revoke all`, then `grant select` to anon and authenticated.
+- "Most common snapshot": ratings are grouped by album plus all snapshot
+  columns, so each group counts how many ratings "vote" for that version;
+  `DISTINCT ON (release_group_mbid)` with `ORDER BY votes DESC, first_seen ASC`
+  keeps the version with the most votes (ties: the one that appeared first).
+  So one fake snapshot can't change what everyone sees once the honest one has
+  more ratings. Limits: with one rating that rating's snapshot is shown, and a
+  1–1 tie goes to whoever rated first. I voted on the whole snapshot instead of
+  per column with `mode()`, because `mode()` could mix title and artist from
+  different ratings and breaks ties alphabetically (a fake "AAA…" title would
+  win). The cost: honest snapshots whose genres changed over time split
+  their votes.
+- `ChartsService.getTopAlbums(filters)`: sorted by average, then more ratings,
+  then title; at most 100. Filters: period (a year, a decade as year ≥ 2010 and
+  ≤ 2019, or all time), genre (`contains`, i.e. `@>`), type (Album/EP) and
+  minimum ratings (1, 2, 5, 10). The filters live in the URL
+  (`?period=2010s&genre=art%20rock&type=album&min=2`): the page reads them as
+  route inputs and changing a dropdown navigates to the new URL, so the URL is
+  the only source of truth. Shared links, refresh and back all work; defaults
+  are left out of the URL, and invalid params fall back to the defaults. The
+  dropdowns mark the chosen `<option>` with `[selected]`, because a `[value]`
+  on the `<select>` can be set before `@for` has created the options. Stars are
+  rounded to the nearest half, with the exact average next to them.
+- Tests for the filter functions, the service (each filter becomes the right
+  query step) and the page with Angular's `RouterTestingHarness`, so URL
+  syncing is tested with a real router. One test name corrected: it said "the
+  browser back button" but navigates to the previous URL, which is what back
+  does.
+- Tested against the real Supabase project: it works. I first named the
+  migration 004 by mistake (there was no 003) and renamed it to 003.
