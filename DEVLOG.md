@@ -173,3 +173,8 @@
 - Not done yet: the album and artist pages still build Cover Art Archive URLs
   in components, which breaks the CLAUDE.md rule. Moving them into a service is
   the next commit.
+- `CoverArtService` (`core/cover-art.service.ts`): the Cover Art Archive URLs
+  are now built in one service, as CLAUDE.md requires, instead of inline in the
+  album page and `ReleaseGroupList`. `releaseGroupFront(mbid, size)` takes
+  250 or 500 and encodes the id. No behaviour change. The images still load
+  through a plain `<img>`, so they don't use the MusicBrainz queue.

@@ -3,6 +3,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { Observable, catchError, map, of, startWith, switchMap } from 'rxjs';
+import { CoverArtService } from '../../core/cover-art.service';
 import { MusicBrainzError } from '../../core/musicbrainz.errors';
 import { Release, ReleaseGroupDetails, ReleaseSummary } from '../../core/musicbrainz.models';
 import { MusicBrainzService } from '../../core/musicbrainz.service';
@@ -32,6 +33,7 @@ const errorMessage = (error: unknown): string =>
 })
 export class Album {
   private readonly musicBrainz = inject(MusicBrainzService);
+  private readonly coverArt = inject(CoverArtService);
 
   /**
    * The release-group id from the URL /album/:mbid. Filled in by the router
@@ -66,9 +68,7 @@ export class Album {
   protected readonly year = computed(() => this.album()?.['first-release-date']?.slice(0, 4) ?? '');
 
   /** Cover Art Archive image. Loaded by the browser as a normal <img>, not through our queue. */
-  protected readonly coverUrl = computed(
-    () => `https://coverartarchive.org/release-group/${this.mbid()}/front-500`,
-  );
+  protected readonly coverUrl = computed(() => this.coverArt.releaseGroupFront(this.mbid(), 500));
   /** The cover URL that failed to load. Stored per URL so the next album tries its own cover. */
   private readonly failedCoverUrl = signal<string | null>(null);
   protected readonly showCover = computed(() => this.failedCoverUrl() !== this.coverUrl());
