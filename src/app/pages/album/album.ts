@@ -9,6 +9,7 @@ import { MusicBrainzError } from '../../core/musicbrainz.errors';
 import { Release, ReleaseGroupDetails, ReleaseSummary } from '../../core/musicbrainz.models';
 import { MusicBrainzService } from '../../core/musicbrainz.service';
 import { formatDuration, isMbid, pickRelease } from '../../core/musicbrainz.utils';
+import { AlbumRatings } from './album-ratings/album-ratings';
 
 type AlbumState =
   | { status: 'loading' }
@@ -27,7 +28,7 @@ const errorMessage = (error: unknown): string =>
   error instanceof MusicBrainzError ? error.message : 'Something went wrong. Please try again.';
 
 @Component({
-  imports: [RouterLink, NgTemplateOutlet],
+  imports: [RouterLink, NgTemplateOutlet, AlbumRatings],
   selector: 'app-album',
   styleUrl: './album.scss',
   templateUrl: './album.html',

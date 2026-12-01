@@ -73,12 +73,7 @@
     </div>
   </article>
 
-  <!-- RATINGS PLACEHOLDER: average rating, the user's own rating and reviews go here
-       once accounts and ratings are added with Supabase. -->
-  <section class="ratings-placeholder" aria-label="Ratings">
-    <h2>Ratings</h2>
-    <p>Ratings are coming soon.</p>
-  </section>
+  <app-album-ratings [mbid]="mbid()" [album]="album" />
 
   <section class="tracklist">
     <h2>Tracklist</h2>

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { Observable, Subject, of, throwError } from 'rxjs';
@@ -6,6 +7,8 @@ import { Album } from './album';
 import { MusicBrainzError } from '../../core/musicbrainz.errors';
 import { Release, ReleaseGroupDetails } from '../../core/musicbrainz.models';
 import { MusicBrainzService } from '../../core/musicbrainz.service';
+import { AuthService } from '../../core/auth.service';
+import { RatingsService } from '../../core/ratings.service';
 
 const OK_COMPUTER = 'b1392450-e666-3926-a536-22c65f834433';
 const KID_A = 'b8048f24-c026-3398-b23a-b5e30716a5d5';
@@ -49,12 +52,20 @@ const release: Release = {
 describe('Album page', () => {
   let getAlbum: ReturnType<typeof vi.fn>;
   let getRelease: ReturnType<typeof vi.fn>;
+  let getAlbumRatings: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
+    getAlbumRatings = vi.fn(async () => []);
     getAlbum = vi.fn((id: string) => of(album(id, id === KID_A ? 'Kid A' : 'OK Computer')));
     getRelease = vi.fn(() => of(release));
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: MusicBrainzService, useValue: { getAlbum, getRelease } }],
+      providers: [
+        provideRouter([]),
+        { provide: MusicBrainzService, useValue: { getAlbum, getRelease } },
+        // The ratings section has its own spec; here it only needs to not touch Supabase.
+        { provide: RatingsService, useValue: { getAlbumRatings } },
+        { provide: AuthService, useValue: { user: signal(null), loading: signal(false), isLoggedIn: signal(false) } },
+      ],
     });
   });
 
@@ -82,7 +93,9 @@ describe('Album page', () => {
     expect(el.querySelector('.meta')!.textContent).toContain('1997');
     expect(el.querySelector('.meta')!.textContent).toContain('Album');
     expect(el.querySelector('.genres')!.textContent).toContain('alternative rock, art rock');
-    expect(el.querySelector('.ratings-placeholder')).toBeTruthy();
+    // The ratings section, for this album.
+    expect(el.querySelector('app-album-ratings')).toBeTruthy();
+    expect(getAlbumRatings).toHaveBeenCalledWith(OK_COMPUTER);
   });
 
   it('loads the tracklist of the earliest official release, with m:ss durations', async () => {
@@ -155,7 +168,7 @@ describe('Album page', () => {
 
     pendingRelease.next(release);
     await fixture.whenStable();
-    expect(el.querySelector('.skeleton')).toBeNull();
+    expect(el.querySelector('.album .skeleton, .tracklist .skeleton')).toBeNull();
   });
 
   it('switches album when the mbid in the URL changes', async () => {

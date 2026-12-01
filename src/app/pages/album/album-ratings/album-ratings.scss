@@ -1,0 +1,95 @@
+.ratings {
+  margin: 1.5rem 0;
+  max-width: 40rem;
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.my-rating {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+
+  h3 {
+    margin: 0;
+  }
+}
+
+.score-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.score-text {
+  min-width: 2rem;
+  color: #666;
+}
+
+.review-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+textarea {
+  font: inherit;
+  padding: 0.5rem;
+  resize: vertical;
+}
+
+.hint,
+.status {
+  margin: 0;
+  color: #666;
+  font-size: 0.875rem;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.danger {
+  color: #b00020;
+}
+
+.review {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #eee;
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  time {
+    color: #666;
+    font-size: 0.875rem;
+  }
+}
+
+// Keep the line breaks the reviewer typed.
+.review-text {
+  margin: 0.5rem 0 0;
+  white-space: pre-line;
+}
+
+.review-skeleton {
+  padding: 0.75rem 0;
+}
+
+.error {
+  color: #b00020;
+}

@@ -1,0 +1,56 @@
+:host {
+  display: inline-block;
+  line-height: 1;
+}
+
+.stars {
+  display: inline-flex;
+  font-size: 1.5rem;
+}
+
+// Display-only stars (in review lists) are smaller than the input.
+.stars[role='img'] {
+  font-size: 1rem;
+}
+
+.star {
+  position: relative;
+  display: inline-block;
+}
+
+.empty {
+  color: #ccc;
+}
+
+// The filled star lies on top of the grey one, cut off at 0%, 50% or 100% of its width.
+.filled {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  color: #e6a700;
+  white-space: nowrap;
+}
+
+// Invisible click/hover areas: left half = x.5, right half = whole star.
+.half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  cursor: pointer;
+}
+
+.left {
+  left: 0;
+}
+
+.right {
+  right: 0;
+}
+
+.interactive:focus-visible {
+  outline: 2px solid #1a73e8;
+  outline-offset: 2px;
+  border-radius: 2px;
+}

@@ -246,3 +246,46 @@
   three lists; the album page defines its tracklist skeleton once in an
   `<ng-template>` and shows it twice with `NgTemplateOutlet`. This doesn't make
   loading faster: it makes the unavoidable ~1.1 s waits look shorter.
+- Album ratings and reviews. Database (`supabase/migrations/002_ratings.sql`,
+  run in the SQL editor): `ratings` table with score 0.5–5 in half steps
+  (`numeric(2,1)` plus a check), optional review up to 5000 characters, a
+  unique constraint so there is one rating per user per album, an index for
+  "this album's ratings, newest first", and a trigger that keeps `updated_at`
+  current. RLS: anyone can read; insert, update and delete only where
+  `auth.uid() = user_id` (`with check` on insert/update so a rating can't be
+  created in or handed to someone else's name). Grants as in 001, but by
+  column: `id` and the dates always come from the database, and an update can
+  only change the score, review and snapshot, not the user or the album. That
+  is also why saving doesn't use Supabase's `upsert` (it rewrites every column
+  on conflict, which the grant refuses): `RatingsService.save` does "update,
+  else insert" itself.
+- Album snapshot on each rating (title, artist, year, type, top 10 genres), so
+  charts and recommendations can query our own database instead of asking
+  MusicBrainz about every album at 1 request/second. It lives on the rating,
+  not in a shared albums table, because the browser would have to write that
+  table and RLS can't stop a user from overwriting an album everyone sees.
+  Costs: some duplication, it can go stale, and it comes from the client.
+- Two tabs saving at once: the unique constraint guarantees one rating. If both
+  insert, the second gets a duplicate error (`23505`) and the service updates
+  instead; if one tab deleted, the other's update finds nothing and inserts.
+  Otherwise the last save wins.
+- `RatingsService` (getAlbumRatings with usernames through the profiles foreign
+  key, getMyRating, save, delete, summarize). A reusable `StarRating` component
+  in `src/app/shared/`: half stars with the mouse (invisible left/right halves),
+  one ARIA slider for the keyboard (arrows ±0.5, Home/End), and a read-only
+  mode for display. The album page's ratings section (`AlbumRatings`) shows the
+  average and count, the form (prefilled when editing, Save disabled without a
+  score, "Saving…", errors as alerts, delete with confirmation), "Log in to
+  rate" with `returnUrl` when logged out, and reviews newest first. The list
+  and the form are `linkedSignal`s: they follow each load but can be changed
+  locally after saving or deleting, so there's no reload.
+- Tested against the real Supabase project: rating, editing, deleting, the
+  average with two accounts and the logged-out view all work. I also tried
+  signing up a second account with an email that was already used; Supabase
+  correctly refused it (one email = one account).
+- My mistakes: (1) a bug in `describeScore`, which said "1 out of 5 star"
+  instead of "1 out of 5 stars"; I found it while writing its test. (2) A test
+  timing mistake: `fixture.whenStable()` only waits for work Angular knows
+  about, not for the code after `await save(...)` in the component, so the
+  "Saved." test read the page too early. The test helper now lets pending
+  promises finish (one `setTimeout` tick) before `whenStable()`.

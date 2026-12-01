@@ -1,0 +1,95 @@
+<section class="ratings" aria-labelledby="ratings-heading">
+  <h2 id="ratings-heading">Ratings</h2>
+
+  @let load = loadState();
+  @if (load.status === 'loading') {
+    <div role="status">
+      <span class="visually-hidden">Loading ratings…</span>
+      <div aria-hidden="true">
+        <span class="skeleton skeleton-line" style="width: 14rem"></span>
+        @for (width of ['70%', '55%', '62%']; track $index) {
+          <div class="review-skeleton">
+            <span class="skeleton skeleton-line" style="width: 10rem"></span>
+            <span class="skeleton skeleton-line" [style.width]="width"></span>
+          </div>
+        }
+      </div>
+    </div>
+  } @else if (load.status === 'error') {
+    <p class="error" role="alert">{{ load.message }}</p>
+    <button type="button" (click)="reload()">Try again</button>
+  } @else {
+    <p class="summary">
+      @if (summary().count > 0) {
+        <app-star-rating [value]="averageStars()" readonly />
+        <strong>{{ summary().average!.toFixed(1) }}</strong>
+        average from {{ summary().count }} {{ summary().count === 1 ? 'rating' : 'ratings' }}
+      } @else {
+        No ratings yet.
+      }
+    </p>
+
+    @if (auth.isLoggedIn()) {
+      <form class="my-rating" (submit)="$event.preventDefault(); save()">
+        <h3>{{ myRating() ? 'Your rating' : 'Rate this album' }}</h3>
+
+        <div class="score-row">
+          <app-star-rating [(value)]="draftScore" (valueChange)="onScoreChange()" label="Your rating" />
+          <span class="score-text" aria-hidden="true">{{ draftScore() ?? '' }}</span>
+        </div>
+
+        <label class="review-label">
+          Review (optional)
+          <textarea rows="5" [value]="draftReview()" [attr.maxlength]="maxReviewLength" (input)="onReviewInput($event)"></textarea>
+        </label>
+        <p class="hint">{{ draftReview().length }} / {{ maxReviewLength }}</p>
+
+        @if (actionError()) {
+          <p class="error" role="alert">{{ actionError() }}</p>
+        }
+        <p class="status" role="status">{{ actionStatus() }}</p>
+
+        <div class="buttons">
+          <button type="submit" [disabled]="saving() || deleting() || draftScore() === null">
+            {{ saving() ? 'Saving…' : 'Save' }}
+          </button>
+
+          @if (myRating()) {
+            @if (!confirmingDelete()) {
+              <button type="button" (click)="confirmingDelete.set(true)" [disabled]="saving()">Delete</button>
+            } @else {
+              <span>Delete your rating{{ myRating()!.review ? ' and review' : '' }}?</span>
+              <button type="button" class="danger" (click)="deleteRating()" [disabled]="deleting()">
+                {{ deleting() ? 'Deleting…' : 'Yes, delete' }}
+              </button>
+              <button type="button" (click)="confirmingDelete.set(false)" [disabled]="deleting()">Cancel</button>
+            }
+          }
+        </div>
+      </form>
+    } @else if (!auth.loading()) {
+      <p class="login-to-rate">
+        <a routerLink="/login" [queryParams]="{ returnUrl: '/album/' + mbid() }">Log in to rate</a> this album.
+      </p>
+    }
+
+    <h3>Reviews</h3>
+    @for (rating of reviews(); track rating.id) {
+      <article class="review">
+        <header>
+          @if (rating.username) {
+            <a [routerLink]="['/user', rating.username]">{{ rating.username }}</a>
+          } @else {
+            <span>Unknown user</span>
+          }
+          <app-star-rating [value]="rating.score" readonly />
+          <time [attr.datetime]="rating.createdAt">{{ rating.createdAt | date: 'mediumDate' }}</time>
+        </header>
+        <!-- Interpolation escapes HTML, so a review can't inject markup or scripts. -->
+        <p class="review-text">{{ rating.review }}</p>
+      </article>
+    } @empty {
+      <p>No reviews yet.</p>
+    }
+  }
+</section>

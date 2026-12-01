@@ -1,0 +1,32 @@
+@if (readonly()) {
+  <!-- Display only: one image with a text alternative. -->
+  <span class="stars" role="img" [attr.aria-label]="valueText()">
+    @for (star of stars; track star) {
+      <span class="star" aria-hidden="true">
+        <span class="empty">★</span><span class="filled" [style.width]="fill(star)">★</span>
+      </span>
+    }
+  </span>
+} @else {
+  <!-- Input: one focusable slider; the stars inside are for the mouse only. -->
+  <span
+    class="stars interactive"
+    role="slider"
+    tabindex="0"
+    [attr.aria-label]="label()"
+    [attr.aria-valuemin]="0.5"
+    [attr.aria-valuemax]="5"
+    [attr.aria-valuenow]="value()"
+    [attr.aria-valuetext]="valueText()"
+    (keydown)="onKeydown($event)"
+    (mouseleave)="preview(null)"
+  >
+    @for (star of stars; track star) {
+      <span class="star" aria-hidden="true">
+        <span class="empty">★</span><span class="filled" [style.width]="fill(star)">★</span>
+        <span class="half left" (click)="pick(star - 0.5)" (mouseenter)="preview(star - 0.5)"></span>
+        <span class="half right" (click)="pick(star)" (mouseenter)="preview(star)"></span>
+      </span>
+    }
+  </span>
+}
