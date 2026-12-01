@@ -1,7 +1,39 @@
 @let state = albumState();
 
+<!-- Placeholder rows for the tracklist, used while the album or only the tracklist loads. -->
+<ng-template #tracklistSkeleton let-label>
+  <div role="status">
+    <span class="visually-hidden">{{ label }}</span>
+    <ol class="tracks" aria-hidden="true">
+      @for (width of skeletonTitleWidths; track $index) {
+        <li>
+          <span class="skeleton skeleton-line number"></span>
+          <span class="skeleton skeleton-line title" [style.width]="width"></span>
+          <span class="skeleton skeleton-line duration"></span>
+        </li>
+      }
+    </ol>
+  </div>
+</ng-template>
+
 @if (state.status === 'loading') {
-  <p>Loading album…</p>
+  <!-- Skeleton in the shape of the album page: cover, title, artist, meta, genres, tracklist. -->
+  <div role="status">
+    <span class="visually-hidden">Loading album…</span>
+    <div class="album" aria-hidden="true">
+      <div class="cover"><span class="skeleton cover-skeleton"></span></div>
+      <div class="info">
+        <span class="skeleton skeleton-line heading" style="width: 16rem"></span>
+        <span class="skeleton skeleton-line" style="width: 10rem"></span>
+        <span class="skeleton skeleton-line" style="width: 7rem"></span>
+        <span class="skeleton skeleton-line" style="width: 13rem"></span>
+      </div>
+    </div>
+  </div>
+  <section class="tracklist" aria-hidden="true">
+    <h2>Tracklist</h2>
+    <ng-container *ngTemplateOutlet="tracklistSkeleton; context: { $implicit: '' }" />
+  </section>
 } @else if (state.status === 'not-found') {
   <h1>Album not found</h1>
   <p>There is no album with this id on MusicBrainz. <a routerLink="/">Search for an album</a></p>
@@ -52,7 +84,7 @@
     <h2>Tracklist</h2>
     @let tracks = tracklistState();
     @if (tracks.status === 'loading' || tracks.status === 'idle') {
-      <p>Loading tracklist…</p>
+      <ng-container *ngTemplateOutlet="tracklistSkeleton; context: { $implicit: 'Loading tracklist…' }" />
     } @else if (tracks.status === 'none') {
       <p>No tracklist available.</p>
     } @else if (tracks.status === 'error') {

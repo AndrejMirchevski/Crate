@@ -1,7 +1,21 @@
 @let state = artistState();
 
 @if (state.status === 'loading') {
-  <p>Loading artist…</p>
+  <!-- Skeleton: the shape of the header and the first discography section. -->
+  <div role="status">
+    <span class="visually-hidden">Loading artist…</span>
+    <div class="artist" aria-hidden="true">
+      <span class="skeleton skeleton-line heading" style="width: 40%"></span>
+      <span class="skeleton skeleton-line" style="width: 25%"></span>
+      <span class="skeleton skeleton-line" style="width: 20%"></span>
+      <span class="skeleton skeleton-line" style="width: 45%"></span>
+    </div>
+  </div>
+  <section class="discography" aria-hidden="true">
+    <h2>Discography</h2>
+    <span class="skeleton skeleton-line section-heading" style="width: 8rem"></span>
+    <app-release-group-list-skeleton label="" />
+  </section>
 } @else if (state.status === 'not-found') {
   <h1>Artist not found</h1>
   <p>There is no artist with this id on MusicBrainz. <a routerLink="/">Search for an album</a></p>
@@ -27,7 +41,8 @@
     <h2>Discography</h2>
     @let disco = discographyState();
     @if (disco.status === 'loading' || disco.status === 'idle') {
-      <p>Loading discography…</p>
+      <span class="skeleton skeleton-line section-heading" style="width: 8rem" aria-hidden="true"></span>
+      <app-release-group-list-skeleton label="Loading discography…" />
     } @else if (disco.status === 'error') {
       <p class="error">{{ disco.message }}</p>
     } @else {
@@ -52,7 +67,7 @@
     @if (singles.status === 'hidden') {
       <button type="button" (click)="showSingles()">Show singles</button>
     } @else if (singles.status === 'loading') {
-      <p>Loading singles…</p>
+      <app-release-group-list-skeleton label="Loading singles…" [rows]="3" />
     } @else if (singles.status === 'error') {
       <p class="error">{{ singles.message }}</p>
       <button type="button" (click)="showSingles()">Try again</button>

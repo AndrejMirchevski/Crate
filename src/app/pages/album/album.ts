@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
@@ -26,7 +27,7 @@ const errorMessage = (error: unknown): string =>
   error instanceof MusicBrainzError ? error.message : 'Something went wrong. Please try again.';
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, NgTemplateOutlet],
   selector: 'app-album',
   styleUrl: './album.scss',
   templateUrl: './album.html',
@@ -74,6 +75,9 @@ export class Album {
   protected readonly showCover = computed(() => this.failedCoverUrl() !== this.coverUrl());
 
   protected readonly formatDuration = formatDuration;
+
+  /** Title widths of the placeholder track rows while loading (10 rows, a typical album). */
+  protected readonly skeletonTitleWidths = ['45%', '60%', '35%', '55%', '40%', '65%', '30%', '50%', '45%', '38%'];
 
   private readonly title = inject(Title);
 

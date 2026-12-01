@@ -22,3 +22,18 @@ input {
 .error {
   color: #b00020;
 }
+
+// Skeleton result rows: one line high, like a real result (title, then the grey meta text).
+.skeleton-result {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  .skeleton-line {
+    margin: 0.1em 0;
+  }
+
+  .meta-skeleton {
+    width: 9rem;
+  }
+}

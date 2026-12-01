@@ -62,3 +62,33 @@
 .error {
   color: #b00020;
 }
+
+// Skeleton sizes that match the real layout (cover 250px, h1, track rows).
+.cover-skeleton {
+  width: 250px;
+  height: 250px;
+}
+
+.skeleton-line.heading {
+  height: 2em; // like the h1
+  margin: 0.67em 0;
+}
+
+.tracks .skeleton-line {
+  margin: 0.15em 0; // one track row is one line of text
+}
+
+.tracks .skeleton-line.number {
+  flex: 0 0 1.25rem;
+  min-width: 0;
+  margin-right: 0.75rem;
+}
+
+.tracks .skeleton-line.title {
+  flex: 0 1 auto;
+}
+
+.tracks .skeleton-line.duration {
+  width: 2.5rem;
+  margin-left: auto;
+}

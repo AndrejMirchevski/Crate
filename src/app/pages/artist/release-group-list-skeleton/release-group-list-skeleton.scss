@@ -1,0 +1,29 @@
+// Same measurements as release-group-list.scss, so the real list lands in the same place.
+.skeleton-rows {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-width: 36rem;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.25rem 0;
+  }
+
+  .cover {
+    flex-shrink: 0;
+    width: 64px;
+    height: 64px;
+  }
+
+  .title {
+    flex: 0 1 auto;
+  }
+
+  .year {
+    width: 2.5rem;
+    margin-left: auto;
+  }
+}

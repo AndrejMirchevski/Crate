@@ -1,0 +1,12 @@
+<div role="status">
+  <span class="visually-hidden">{{ label() }}</span>
+  <ul class="skeleton-rows" aria-hidden="true">
+    @for (width of titleWidths(); track $index) {
+      <li>
+        <span class="skeleton cover"></span>
+        <span class="skeleton skeleton-line title" [style.width]="width"></span>
+        <span class="skeleton skeleton-line year"></span>
+      </li>
+    }
+  </ul>
+</div>

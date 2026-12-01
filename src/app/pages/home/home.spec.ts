@@ -102,10 +102,14 @@ describe('Home search', () => {
     type('disc');
     vi.advanceTimersByTime(400);
     fixture.detectChanges();
-    expect(el.textContent).toContain('Searching');
+    // Skeleton result rows, with "Searching…" for screen readers.
+    expect(el.querySelectorAll('.skeleton-result').length).toBe(5);
+    expect(el.querySelector('[role="status"]')!.textContent).toContain('Searching…');
+    expect(el.querySelector('.results')!.getAttribute('aria-hidden')).toBe('true');
 
     pending.next(response('Discovery'));
     fixture.detectChanges();
+    expect(el.querySelector('.skeleton')).toBeNull();
     expect(el.textContent).toContain('Discovery');
     expect(el.textContent).toContain('Daft Punk');
     expect(el.textContent).toContain('2001');

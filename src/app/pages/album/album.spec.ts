@@ -131,6 +131,33 @@ describe('Album page', () => {
     expect(el.querySelectorAll('.tracks li').length).toBe(3);
   });
 
+  it('shows skeletons in the page’s shape while loading, then none', async () => {
+    const pendingAlbum = new Subject<ReleaseGroupDetails>();
+    const pendingRelease = new Subject<Release>();
+    getAlbum.mockReturnValue(pendingAlbum);
+    getRelease.mockReturnValue(pendingRelease);
+    const { fixture, el } = await open(OK_COMPUTER);
+
+    // Whole album loading: cover, header lines and track rows, with a status for screen readers.
+    expect(el.querySelector('.cover-skeleton')).toBeTruthy();
+    expect(el.querySelectorAll('.tracklist .tracks li').length).toBe(10);
+    expect(el.querySelector('[role="status"]')!.textContent).toContain('Loading album…');
+    expect(el.querySelector('.album')!.getAttribute('aria-hidden')).toBe('true'); // grey blocks are hidden from screen readers
+    expect(el.querySelector('h1')).toBeNull();
+
+    // Album loaded, tracklist still coming: real header, skeleton rows only in the tracklist.
+    pendingAlbum.next(album(OK_COMPUTER, 'OK Computer'));
+    await fixture.whenStable();
+    expect(el.querySelector('.cover-skeleton')).toBeNull();
+    expect(el.querySelector('h1')!.textContent).toContain('OK Computer');
+    expect(el.querySelectorAll('.tracklist .skeleton-line.title').length).toBe(10);
+    expect(el.querySelector('.tracklist [role="status"]')!.textContent).toContain('Loading tracklist…');
+
+    pendingRelease.next(release);
+    await fixture.whenStable();
+    expect(el.querySelector('.skeleton')).toBeNull();
+  });
+
   it('switches album when the mbid in the URL changes', async () => {
     const { el, fixture, goTo } = await open(OK_COMPUTER);
     const img = el.querySelector('.cover img') as HTMLImageElement;

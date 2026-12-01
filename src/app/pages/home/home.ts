@@ -46,6 +46,9 @@ export class Home {
     return s.status === 'done' ? s.results : [];
   });
 
+  /** Title widths of the placeholder result rows while searching. */
+  protected readonly skeletonTitleWidths = ['14rem', '10rem', '17rem', '12rem', '15rem'];
+
   protected readonly errorMessage = computed(() => {
     const s = this.state();
     return s.status === 'error' ? s.message : '';

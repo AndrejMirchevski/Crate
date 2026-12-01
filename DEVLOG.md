@@ -234,3 +234,15 @@
   IndexedDB cache makes revisits instant anyway), and it would store 5–30x more
   data per album. Skeleton loading states are the cheaper way to deal with the
   ~1.1 s tracklist wait.
+- Performance, step 4: skeleton loading states instead of "Loading…" text,
+  on the search results, the album page (whole page, then only the tracklist)
+  and the artist page (header, discography, singles). Grey blocks in the shape
+  and size of the real content (250px cover, h1, track rows, 64px list
+  covers), so nothing jumps when the data arrives. One global `.skeleton` style
+  (`src/styles/_skeleton.scss`) with a shimmer that is switched off when the OS
+  asks for reduced motion. For screen readers, the blocks are `aria-hidden` and
+  a `role="status"` element keeps the "Loading…" text in a visually hidden
+  span. A `ReleaseGroupListSkeleton` component is used in the artist page's
+  three lists; the album page defines its tracklist skeleton once in an
+  `<ng-template>` and shows it twice with `NgTemplateOutlet`. This doesn't make
+  loading faster: it makes the unavoidable ~1.1 s waits look shorter.

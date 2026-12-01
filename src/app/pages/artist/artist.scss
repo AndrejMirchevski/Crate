@@ -7,3 +7,14 @@
 .error {
   color: #b00020;
 }
+
+// Skeleton sizes that match the real header and section headings.
+.skeleton-line.heading {
+  height: 2em; // like the h1
+  margin: 0.67em 0;
+}
+
+.skeleton-line.section-heading {
+  height: 1.17em; // like an h3
+  margin: 1em 0;
+}

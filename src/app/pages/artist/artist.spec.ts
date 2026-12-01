@@ -116,10 +116,16 @@ describe('Artist page', () => {
       getArtist.mockReturnValue(pending);
       const { fixture, el } = await open(RADIOHEAD);
       expect(text(el)).toContain('Loading artist');
+      // Skeleton header and discography rows, hidden from screen readers (they get the status text).
+      expect(el.querySelector('.artist .skeleton-line.heading')).toBeTruthy();
+      expect(el.querySelector('.artist')!.getAttribute('aria-hidden')).toBe('true');
+      expect(el.querySelectorAll('.discography app-release-group-list-skeleton li').length).toBe(5);
+      expect(el.querySelector('h1')).toBeNull();
 
       pending.next(artist(RADIOHEAD, 'Radiohead'));
       await fixture.whenStable();
       expect(text(el.querySelector('h1'))).toBe('Radiohead');
+      expect(el.querySelector('.artist .skeleton')).toBeNull();
     });
   });
 
@@ -183,7 +189,8 @@ describe('Artist page', () => {
       albumsResponse = () => new Subject();
       const { el } = await open(RADIOHEAD);
       expect(text(el.querySelector('h1'))).toBe('Radiohead');
-      expect(text(el.querySelector('.discography'))).toContain('Loading discography');
+      expect(text(el.querySelector('.discography [role="status"]'))).toBe('Loading discography…');
+      expect(el.querySelectorAll('.discography app-release-group-list-skeleton li').length).toBe(5);
     });
 
     it('an error only affects the discography', async () => {
@@ -217,10 +224,12 @@ describe('Artist page', () => {
       singlesResponse = () => pending;
       const { fixture, el, click } = await open(RADIOHEAD);
       await click('Show singles');
-      expect(text(el.querySelector('.singles'))).toContain('Loading singles');
+      expect(text(el.querySelector('.singles [role="status"]'))).toBe('Loading singles…');
+      expect(el.querySelectorAll('.singles app-release-group-list-skeleton li').length).toBe(3);
 
       pending.next(browse(SINGLES));
       await fixture.whenStable();
+      expect(el.querySelector('.singles .skeleton')).toBeNull();
       expect(el.querySelectorAll('.singles li').length).toBe(2);
     });
 

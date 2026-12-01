@@ -10,7 +10,18 @@
 
 @switch (state().status) {
   @case ('loading') {
-    <p>Searching…</p>
+    <!-- Skeleton rows in the shape of search results: title, then artist · year · type. -->
+    <div role="status">
+      <span class="visually-hidden">Searching…</span>
+      <ul class="results" aria-hidden="true">
+        @for (width of skeletonTitleWidths; track $index) {
+          <li class="skeleton-result">
+            <span class="skeleton skeleton-line" [style.width]="width"></span>
+            <span class="skeleton skeleton-line meta-skeleton"></span>
+          </li>
+        }
+      </ul>
+    </div>
   }
   @case ('error') {
     <p class="error">{{ errorMessage() }}</p>

@@ -14,6 +14,7 @@ import {
   isMbid,
   sortNewestFirst,
 } from '../../core/musicbrainz.utils';
+import { ReleaseGroupListSkeleton } from './release-group-list-skeleton/release-group-list-skeleton';
 import { ReleaseGroupList } from './release-group-list/release-group-list';
 
 type ArtistState =
@@ -43,7 +44,7 @@ const errorMessage = (error: unknown): string =>
   error instanceof MusicBrainzError ? error.message : 'Something went wrong. Please try again.';
 
 @Component({
-  imports: [RouterLink, ReleaseGroupList],
+  imports: [RouterLink, ReleaseGroupList, ReleaseGroupListSkeleton],
   selector: 'app-artist',
   styleUrl: './artist.scss',
   templateUrl: './artist.html',
