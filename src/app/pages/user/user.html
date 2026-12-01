@@ -1,1 +1,107 @@
-<p>user works!</p>
+@let state = profileState();
+
+@if (state.status === 'loading') {
+  <div role="status">
+    <span class="visually-hidden">Loading profile…</span>
+    <div aria-hidden="true">
+      <span class="skeleton skeleton-line heading" style="width: 12rem"></span>
+      <span class="skeleton skeleton-line" style="width: 18rem"></span>
+    </div>
+  </div>
+  <section aria-hidden="true">
+    <h2>Ratings</h2>
+    <app-release-group-list-skeleton label="" />
+  </section>
+} @else if (state.status === 'not-found') {
+  <h1>User not found</h1>
+  <p>There is no user with this name. <a routerLink="/">Back to the home page</a></p>
+} @else if (state.status === 'error') {
+  <p class="error" role="alert">{{ state.message }}</p>
+  <button type="button" (click)="reload()">Try again</button>
+} @else {
+  <header class="profile">
+    <h1>{{ state.profile.username }}</h1>
+    <p class="meta">
+      Member since {{ state.profile.created_at | date: 'MMMM y' }}
+      @if (ratingsState().status === 'done') {
+        · {{ summary().count }} {{ summary().count === 1 ? 'rating' : 'ratings' }}
+        @if (summary().average !== null) {
+          · average {{ summary().average!.toFixed(1) }}
+        }
+      }
+    </p>
+  </header>
+
+  <section class="ratings">
+    <h2>{{ isMe() ? 'Your ratings' : 'Ratings' }}</h2>
+
+    @let loaded = ratingsState();
+    @if (loaded.status === 'loading' || loaded.status === 'idle') {
+      <app-release-group-list-skeleton label="Loading ratings…" />
+    } @else if (loaded.status === 'error') {
+      <p class="error" role="alert">{{ loaded.message }}</p>
+      <button type="button" (click)="reload()">Try again</button>
+    } @else if (loaded.ratings.length === 0) {
+      <p>No ratings yet.</p>
+    } @else {
+      <label class="sort">
+        Sort by
+        <select [value]="sort()" (change)="onSort($event)">
+          <option value="newest">Newest first</option>
+          <option value="high">Highest score</option>
+          <option value="low">Lowest score</option>
+        </select>
+      </label>
+
+      <ul class="rating-list">
+        @for (rating of sortedRatings(); track rating.id) {
+          <li>
+            @if (!failedCovers().has(rating.releaseGroupMbid)) {
+              <img
+                [src]="coverUrl(rating.releaseGroupMbid)"
+                alt=""
+                width="64"
+                height="64"
+                loading="lazy"
+                (error)="onCoverError(rating.releaseGroupMbid)"
+              />
+            } @else {
+              <span class="cover-placeholder" aria-hidden="true"></span>
+            }
+
+            <div class="details">
+              <a class="album-title" [routerLink]="['/album', rating.releaseGroupMbid]">{{ rating.album.title }}</a>
+              <span class="meta">
+                {{ rating.album.artist }}@if (rating.album.year) {
+                  · {{ rating.album.year }}
+                }
+              </span>
+              <div class="score-line">
+                <app-star-rating [value]="rating.score" readonly />
+                <time [attr.datetime]="rating.createdAt">{{ rating.createdAt | date: 'mediumDate' }}</time>
+              </div>
+
+              @if (rating.review) {
+                @let long = rating.review.length > longReviewLength;
+                @let open = expanded().has(rating.id);
+                <!-- Interpolation escapes HTML, so a review can't inject markup. -->
+                <p class="review-text" [class.collapsed]="long && !open" [id]="'review-' + rating.id">{{ rating.review }}</p>
+                @if (long) {
+                  <button
+                    type="button"
+                    class="link-button"
+                    [attr.aria-expanded]="open"
+                    [attr.aria-controls]="'review-' + rating.id"
+                    (click)="toggle(rating.id)"
+                  >
+                    {{ open ? 'Show less' : 'Show more' }}
+                  </button>
+                }
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+}

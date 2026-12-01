@@ -28,6 +28,16 @@ export interface Rating {
   updatedAt: string;
 }
 
+/** One of a user's ratings, with the album snapshot saved with it (so no MusicBrainz call is needed). */
+export interface UserRating {
+  id: string;
+  releaseGroupMbid: string;
+  score: number;
+  review: string | null;
+  createdAt: string;
+  album: { title: string; artist: string; year: number | null; type: string | null };
+}
+
 /** An error with a message that can be shown to the user as it is. */
 export class RatingsError extends Error {
   override readonly name = 'RatingsError';
@@ -35,6 +45,20 @@ export class RatingsError extends Error {
 
 /** The columns we read, plus the username through the user_id -> profiles foreign key. */
 const COLUMNS = 'id, user_id, release_group_mbid, score, review, created_at, updated_at, profiles(username)';
+
+const USER_COLUMNS = 'id, release_group_mbid, score, review, created_at, album_title, album_artist, album_year, album_type';
+
+interface UserRatingRow {
+  id: string;
+  release_group_mbid: string;
+  score: number | string;
+  review: string | null;
+  created_at: string;
+  album_title: string;
+  album_artist: string;
+  album_year: number | null;
+  album_type: string | null;
+}
 
 interface RatingRow {
   id: string;
@@ -91,7 +115,7 @@ export function isValidScore(score: number): boolean {
 }
 
 /** Average (rounded to 2 decimals) and count. Average is null when nobody rated. */
-export function summarize(ratings: readonly Rating[]): { average: number | null; count: number } {
+export function summarize(ratings: readonly { score: number }[]): { average: number | null; count: number } {
   if (ratings.length === 0) return { average: null, count: 0 };
   const sum = ratings.reduce((total, r) => total + r.score, 0);
   return { average: Math.round((sum / ratings.length) * 100) / 100, count: ratings.length };
@@ -116,6 +140,24 @@ export class RatingsService {
       .order('created_at', { ascending: false });
     if (error) throw new RatingsError(ratingsErrorMessage(error));
     return (data as unknown as RatingRow[]).map(toRating);
+  }
+
+  /** All ratings by one user, newest first, with the album snapshot. */
+  async getUserRatings(userId: string): Promise<UserRating[]> {
+    const { data, error } = await this.supabase
+      .from('ratings')
+      .select(USER_COLUMNS)
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false });
+    if (error) throw new RatingsError(ratingsErrorMessage(error));
+    return (data as unknown as UserRatingRow[]).map((row) => ({
+      id: row.id,
+      releaseGroupMbid: row.release_group_mbid,
+      score: Number(row.score), // Postgres numeric may arrive as a string
+      review: row.review,
+      createdAt: row.created_at,
+      album: { title: row.album_title, artist: row.album_artist, year: row.album_year, type: row.album_type },
+    }));
   }
 
   /** The logged-in user's rating for an album, or null (also when logged out). */

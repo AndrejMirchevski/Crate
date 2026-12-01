@@ -289,3 +289,26 @@
   about, not for the code after `await save(...)` in the component, so the
   "Saved." test read the page too early. The test helper now lets pending
   promises finish (one `setTimeout` tick) before `whenStable()`.
+
+## 2026-12-02
+
+- User profile page at `/user/:username`. `ProfilesService.getByUsername`
+  looks the profile up (usernames are stored lowercase, so it's
+  case-insensitive; a name that can never exist is "not found" without asking
+  the database), and `RatingsService.getUserRatings` loads that user's ratings.
+  The header shows member since, number of ratings and the average score given.
+  The list uses the album snapshot saved with each rating (title, artist, year),
+  so it makes no MusicBrainz calls and doesn't wait in the queue. Covers come
+  from `CoverArtService`. Sorting: newest first (default), highest score,
+  lowest score (ties newest first); `sortRatings` sorts a copy. Reviews longer
+  than 240 characters are collapsed to 3 lines with "Show more" / "Show less"
+  (`aria-expanded`), and are shown as text, never HTML. On my own profile the
+  heading is "Your ratings". Tab title is "<username> · Crate".
+- The page loads the profile first and then the ratings (it needs the
+  profile's id), each with `switchMap`, so switching to another user drops the
+  old requests. States: skeleton (whole page, then only the ratings), not
+  found, "No ratings yet.", and separate errors with "Try again" for the
+  profile and for the ratings. I chose two requests over one joined query,
+  because a join can't tell "user doesn't exist" from "user has no ratings".
+- Tested against the real Supabase project: it works. Known limits: the average
+  is computed in the browser, and a very long ratings list isn't paged.

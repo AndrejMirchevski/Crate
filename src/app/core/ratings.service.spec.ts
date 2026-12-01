@@ -117,6 +117,54 @@ describe('RatingsService', () => {
     });
   });
 
+  describe('getUserRatings', () => {
+    it('asks for the user’s ratings with the album snapshot, newest first, and maps them', async () => {
+      fake.answer({
+        data: [
+          {
+            id: 'r1',
+            release_group_mbid: MBID,
+            score: '4.5',
+            review: null,
+            created_at: '2026-12-01T10:00:00Z',
+            album_title: 'OK Computer',
+            album_artist: 'Radiohead',
+            album_year: 1997,
+            album_type: 'Album',
+          },
+        ],
+        error: null,
+      });
+      const ratings = await service.getUserRatings('user-9');
+
+      expect(fake.queries[0].table).toBe('ratings');
+      expect(String(fake.args(0, 'select')![0])).toContain('album_title');
+      expect(String(fake.args(0, 'select')![0])).not.toContain('profiles'); // no username join needed
+      expect(fake.args(0, 'eq')).toEqual(['user_id', 'user-9']);
+      expect(fake.args(0, 'order')).toEqual(['created_at', { ascending: false }]);
+      expect(ratings).toEqual([
+        {
+          id: 'r1',
+          releaseGroupMbid: MBID,
+          score: 4.5, // a number, not '4.5'
+          review: null,
+          createdAt: '2026-12-01T10:00:00Z',
+          album: { title: 'OK Computer', artist: 'Radiohead', year: 1997, type: 'Album' },
+        },
+      ]);
+    });
+
+    it('is an empty list for a user without ratings', async () => {
+      fake.answer({ data: [], error: null });
+      expect(await service.getUserRatings('user-9')).toEqual([]);
+    });
+
+    it('throws a RatingsError with a readable message', async () => {
+      fake.answer({ data: null, error: { message: 'TypeError: Failed to fetch' } });
+      await expect(service.getUserRatings('user-9')).rejects.toThrow("Can't reach the server. Check your connection.");
+    });
+  });
+
   describe('getMyRating', () => {
     it('is null when logged out, without asking the database', async () => {
       user.set(null);

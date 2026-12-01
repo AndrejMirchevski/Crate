@@ -1,0 +1,89 @@
+.meta {
+  color: #666;
+}
+
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.rating-list {
+  list-style: none;
+  padding: 0;
+  max-width: 40rem;
+
+  li {
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #eee;
+  }
+
+  img,
+  .cover-placeholder {
+    flex-shrink: 0;
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    background: #eee;
+  }
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.album-title {
+  font-weight: 600;
+}
+
+.score-line {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  time {
+    color: #666;
+    font-size: 0.875rem;
+  }
+}
+
+// Keep the line breaks the reviewer typed.
+.review-text {
+  margin: 0.25rem 0 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+
+  // Long reviews: show the first 3 lines until "Show more" is clicked.
+  &.collapsed {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+.link-button {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #1a73e8;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.skeleton-line.heading {
+  height: 2em; // like the h1
+  margin: 0.67em 0;
+}
+
+.error {
+  color: #b00020;
+}
