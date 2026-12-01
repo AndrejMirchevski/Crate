@@ -213,3 +213,24 @@
   used as the injection token, so tests use an in-memory fake; the IndexedDB
   class itself is tested with `fake-indexeddb` (dev dependency only, because
   jsdom has no IndexedDB).
+- Performance, step 3 (experiment, no code): could the album page manage with
+  ONE request instead of two (release-group lookup, then the chosen release)?
+  Tried the release browse
+  `/release?release-group={mbid}&inc=recordings artist-credits release-groups genres&limit=100`
+  with five real requests. It does contain everything the page shows,
+  including the release group's genres. Findings:
+  - MusicBrainz cuts browse responses with recordings at about 500 tracks, not
+    at the limit: OK Computer returned 31 of 39 editions (483 tracks) even
+    with `limit=100`. Big albums are always incomplete (the current lookup
+    also stops, at 25 editions).
+  - `inc=genres` puts genres and credits on every recording, about 1.2 kB per
+    track, which is most of the size: 150 kB (American Football, 7 editions)
+    to 870 kB (OK Computer) uncompressed, 12–88 kB over the network.
+    Dropping it would also drop the album's genres.
+  - The single response takes 0.4–0.9 s (vs ~0.2 s now), so the tracklist
+    would appear sooner (~0.4–0.9 s instead of ~1.3 s) but the header later
+    (instead of ~0.2 s).
+  Decision: keep two requests. The gain is only on first visits (the
+  IndexedDB cache makes revisits instant anyway), and it would store 5–30x more
+  data per album. Skeleton loading states are the cheaper way to deal with the
+  ~1.1 s tracklist wait.
