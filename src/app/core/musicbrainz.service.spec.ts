@@ -5,6 +5,8 @@ import { MUSICBRAINZ_DEBUG } from './musicbrainz.debug';
 import { MusicBrainzError } from './musicbrainz.errors';
 import { DETAILS_TTL_MS, MIN_GAP_MS, MusicBrainzService, SEARCH_TTL_MS } from './musicbrainz.service';
 import { ReleaseGroupSearchResponse } from './musicbrainz.models';
+import { PersistentCache } from './persistent-cache';
+import { FakePersistentCache } from './persistent-cache.fake';
 
 const emptyResult = (count: number): ReleaseGroupSearchResponse => ({
   count,
@@ -15,6 +17,8 @@ const emptyResult = (count: number): ReleaseGroupSearchResponse => ({
 describe('MusicBrainzService queue', () => {
   let service: MusicBrainzService;
   let httpMock: HttpTestingController;
+  /** Stands in for IndexedDB. Empty and synchronous unless a test fills it or holds it. */
+  let stored: FakePersistentCache;
 
   /** Takes all requests sent since the last call (HttpTestingController collects them). */
   const takeSent = () => httpMock.match(() => true);
@@ -22,9 +26,15 @@ describe('MusicBrainzService queue', () => {
   beforeEach(() => {
     // Fake timers: time only moves when we call vi.advanceTimersByTime().
     vi.useFakeTimers();
+    stored = new FakePersistentCache();
     TestBed.configureTestingModule({
-      // Timing logs off here (they have their own spec); behaviour is the same either way.
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: MUSICBRAINZ_DEBUG, useValue: false }],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        // Timing logs off here (they have their own spec); behaviour is the same either way.
+        { provide: MUSICBRAINZ_DEBUG, useValue: false },
+        { provide: PersistentCache, useValue: stored },
+      ],
     });
     service = TestBed.inject(MusicBrainzService);
     httpMock = TestBed.inject(HttpTestingController);
@@ -170,6 +180,93 @@ describe('MusicBrainzService queue', () => {
       vi.advanceTimersByTime(DETAILS_TTL_MS - SEARCH_TTL_MS);
       service.getAlbum(MBID).subscribe();
       expect(takeSent().length).toBe(1);
+    });
+  });
+
+  describe('stored cache (IndexedDB)', () => {
+    const SEARCH_URL = 'https://musicbrainz.org/ws/2/release-group?query=a&fmt=json';
+
+    it('a valid stored response is used without any request (e.g. after a reload)', () => {
+      stored.rows.set(SEARCH_URL, { value: emptyResult(5), expiresAt: Date.now() + 60_000 });
+      let count = 0;
+      service.searchAlbums('a').subscribe((res) => (count = res.count));
+
+      expect(count).toBe(5);
+      vi.advanceTimersByTime(60_000);
+      expect(takeSent().length).toBe(0);
+    });
+
+    it('after a stored hit, the next call is answered from memory (no second lookup)', () => {
+      stored.rows.set(SEARCH_URL, { value: emptyResult(5), expiresAt: Date.now() + 60_000 });
+      service.searchAlbums('a').subscribe();
+      service.searchAlbums('a').subscribe();
+      expect(stored.getCalls).toBe(1);
+    });
+
+    it('an expired stored response is ignored: a new request, and the fresh answer is stored', () => {
+      stored.rows.set(SEARCH_URL, { value: emptyResult(5), expiresAt: Date.now() - 1 });
+      let count = 0;
+      service.searchAlbums('a').subscribe((res) => (count = res.count));
+
+      takeSent()[0].flush(emptyResult(6));
+      expect(count).toBe(6);
+      expect(stored.rows.get(SEARCH_URL)).toEqual({ value: emptyResult(6), expiresAt: Date.now() + SEARCH_TTL_MS });
+    });
+
+    it('stores successful responses with their TTL: searches 10 minutes, details 7 days', () => {
+      service.searchAlbums('a').subscribe();
+      takeSent()[0].flush(emptyResult(1));
+      vi.advanceTimersByTime(MIN_GAP_MS);
+      service.getAlbum('b1392450-e666-3926-a536-22c65f834433').subscribe();
+      takeSent()[0].flush({});
+
+      const [search, album] = [...stored.rows.values()];
+      expect(search.expiresAt).toBe(Date.now() - MIN_GAP_MS + SEARCH_TTL_MS);
+      expect(album.expiresAt).toBe(Date.now() + DETAILS_TTL_MS);
+    });
+
+    it('never stores errors', () => {
+      service.searchAlbums('a').subscribe({ error: () => undefined });
+      takeSent()[0].flush('', { status: 404, statusText: 'Not Found' });
+      expect(stored.rows.size).toBe(0);
+    });
+
+    it('survives a "reload": a new service instance answers from storage without a request', () => {
+      service.searchAlbums('a').subscribe();
+      takeSent()[0].flush(emptyResult(7));
+
+      // A fresh service = a reloaded page: empty memory cache, same storage.
+      const reloaded = TestBed.runInInjectionContext(() => new MusicBrainzService());
+      let count = 0;
+      reloaded.searchAlbums('a').subscribe((res) => (count = res.count));
+      expect(count).toBe(7);
+      vi.advanceTimersByTime(60_000);
+      expect(takeSent().length).toBe(0);
+    });
+
+    it('identical calls during a slow lookup share one lookup and one request', () => {
+      const release = stored.hold();
+      const received: number[] = [];
+      service.searchAlbums('a').subscribe((res) => received.push(res.count));
+      service.searchAlbums('a').subscribe((res) => received.push(res.count));
+      expect(stored.getCalls).toBe(1);
+      expect(takeSent().length).toBe(0); // nothing sent while the lookup runs
+
+      release(); // not stored -> ask MusicBrainz, once
+      const sent = takeSent();
+      expect(sent.length).toBe(1);
+      sent[0].flush(emptyResult(2));
+      expect(received).toEqual([2, 2]);
+    });
+
+    it('leaving during the lookup means no request is ever sent', () => {
+      const release = stored.hold();
+      const sub = service.searchAlbums('a').subscribe();
+      sub.unsubscribe();
+
+      release();
+      vi.advanceTimersByTime(60_000);
+      expect(takeSent().length).toBe(0);
     });
   });
 

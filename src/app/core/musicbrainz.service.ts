@@ -15,12 +15,14 @@ import {
   of,
   retry,
   share,
+  switchMap,
   tap,
   throwError,
   timer,
 } from 'rxjs';
 import { MUSICBRAINZ_DEBUG, RequestTrace, logWithoutNetwork } from './musicbrainz.debug';
 import { MusicBrainzError, isBusyError, toMusicBrainzError } from './musicbrainz.errors';
+import { CachedResponse, PersistentCache } from './persistent-cache';
 import {
   ArtistDetails,
   Release,
@@ -43,11 +45,6 @@ export const DETAILS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 /** How many release groups getArtistReleaseGroups asks for (100 is MusicBrainz's maximum per page). */
 export const ARTIST_RELEASE_GROUPS_LIMIT = 100;
 
-/** A successful response kept in memory until `expiresAt` (ms since epoch). */
-interface CacheEntry {
-  value: unknown;
-  expiresAt: number;
-}
 
 /**
  * Extra wait before each retry of a "busy" request, when there is no Retry-After header.
@@ -94,8 +91,10 @@ export class MusicBrainzService {
   private readonly http = inject(HttpClient);
   private readonly queue = new Subject<QueuedRequest>();
 
-  /** Successful responses, by full URL. In memory only: gone when the page is reloaded. */
-  private readonly cache = new Map<string, CacheEntry>();
+  /** Successful responses, by full URL, for this visit. Fastest: answers synchronously. */
+  private readonly cache = new Map<string, CachedResponse>();
+  /** The same responses stored in IndexedDB, so they survive reloads and later visits. */
+  private readonly persistent = inject(PersistentCache);
   /** Requests currently on their way, by full URL, so identical ones can share a single call. */
   private readonly inFlight = new Map<string, Observable<unknown>>();
 
@@ -177,7 +176,7 @@ export class MusicBrainzService {
 
   /**
    * GET from MusicBrainz, with caching. Order of the layers, from the caller inwards:
-   *   cache -> in-flight sharing -> retry -> queue -> HttpClient
+   *   memory cache -> in-flight sharing -> stored cache (IndexedDB) -> retry -> queue -> HttpClient
    * `ttlMs` is how long a successful response may be reused.
    */
   private get<T>(path: string, params: Record<string, string>, ttlMs: number): Observable<T> {
@@ -205,16 +204,17 @@ export class MusicBrainzService {
         return pending as Observable<T>; // same request already running: share it
       }
 
-      const trace = this.debug ? new RequestTrace(label) : undefined;
-      const request$ = this.requestWithRetry<T>(path, httpParams, trace).pipe(
-        // Dev logs only: print the timing line when it's done, failed, or everyone left.
-        tap({
-          next: () => trace?.finish('ok'),
-          error: (error: MusicBrainzError) => trace?.finish(`error (${error.kind})`),
+      // Not in memory: look in the stored cache (survives reloads), and only then ask MusicBrainz.
+      // Both steps are inside the shared observable, so identical calls during the lookup share it too.
+      const request$ = this.persistent.get(url).pipe(
+        switchMap((stored): Observable<T> => {
+          if (stored && stored.expiresAt > Date.now()) {
+            if (this.debug) logWithoutNetwork('STORED HIT', label);
+            this.cache.set(url, stored); // keep it in memory for the rest of this visit (same expiry)
+            return of(stored.value as T); // never touches the queue
+          }
+          return this.fetchAndCache<T>(path, httpParams, url, ttlMs, label);
         }),
-        finalize(() => trace?.finish('cancelled')),
-        // tap only sees successful values, so errors are never cached.
-        tap((value) => this.cache.set(url, { value, expiresAt: Date.now() + ttlMs })),
         // Runs when the request completes, fails, or everyone stops listening.
         finalize(() => this.inFlight.delete(url)),
         // One real request, any number of subscribers. It is cancelled only when ALL of them leave.
@@ -223,6 +223,25 @@ export class MusicBrainzService {
       this.inFlight.set(url, request$);
       return request$;
     });
+  }
+
+  /** A real request (queue + retry), and on success: into both caches. */
+  private fetchAndCache<T>(path: string, httpParams: HttpParams, url: string, ttlMs: number, label: string): Observable<T> {
+    const trace = this.debug ? new RequestTrace(label) : undefined;
+    return this.requestWithRetry<T>(path, httpParams, trace).pipe(
+      // Dev logs only: print the timing line when it's done, failed, or everyone left.
+      tap({
+        next: () => trace?.finish('ok'),
+        error: (error: MusicBrainzError) => trace?.finish(`error (${error.kind})`),
+      }),
+      finalize(() => trace?.finish('cancelled')),
+      // tap only sees successful values, so errors are never cached (in memory or stored).
+      tap((value) => {
+        const entry = { value, expiresAt: Date.now() + ttlMs };
+        this.cache.set(url, entry);
+        void this.persistent.set(url, entry); // fire and forget: the caller doesn't wait for storage
+      }),
+    );
   }
 
   /** The queue + retry part: what happens on a cache miss. */

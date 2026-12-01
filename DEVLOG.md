@@ -198,3 +198,18 @@
   counted as "0 retries". It now counts retries scheduled. My test mistake:
   I expected a retry to show "0 ahead", but it waits behind its own failed
   attempt, which is still in its 1.1 s gap, so "1 ahead" was correct.
+- Performance, step 2: persistent cache in IndexedDB (`core/persistent-cache.ts`),
+  written with the plain IndexedDB API (no new runtime dependency). Layers are
+  now memory cache -> in-flight sharing -> stored cache -> retry -> queue. A
+  reload or later visit reads the stored response instead of asking
+  MusicBrainz, so it doesn't wait in the queue and can't hit a 503. Same TTLs as
+  before (searches 10 min, album/artist 7 days); a stored hit is also put in
+  memory with its original expiry. Only successes are stored. The lookup sits
+  inside the shared observable, so identical calls during a slow lookup still
+  make one request, and leaving during the lookup sends nothing. Expired rows
+  are deleted on every page load, so the database doesn't keep growing. If
+  IndexedDB can't be used (unsupported, blocked, broken), it acts as an empty
+  cache and the app works as before. `PersistentCache` is an abstract class
+  used as the injection token, so tests use an in-memory fake; the IndexedDB
+  class itself is tested with `fake-indexeddb` (dev dependency only, because
+  jsdom has no IndexedDB).

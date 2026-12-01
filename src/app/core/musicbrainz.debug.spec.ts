@@ -3,6 +3,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { MUSICBRAINZ_DEBUG } from './musicbrainz.debug';
 import { MIN_GAP_MS, MusicBrainzService } from './musicbrainz.service';
+import { PersistentCache } from './persistent-cache';
+import { FakePersistentCache } from './persistent-cache.fake';
 
 const result = { count: 1, offset: 0, 'release-groups': [] };
 
@@ -10,10 +12,17 @@ describe('MusicBrainzService timing logs', () => {
   let service: MusicBrainzService;
   let httpMock: HttpTestingController;
   let log: ReturnType<typeof vi.spyOn>;
+  let stored: FakePersistentCache;
 
   const setup = (debug: boolean) => {
+    stored = new FakePersistentCache();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: MUSICBRAINZ_DEBUG, useValue: debug }],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: MUSICBRAINZ_DEBUG, useValue: debug },
+        { provide: PersistentCache, useValue: stored },
+      ],
     });
     service = TestBed.inject(MusicBrainzService);
     httpMock = TestBed.inject(HttpTestingController);
@@ -117,6 +126,16 @@ describe('MusicBrainzService timing logs', () => {
 
     expect(lines()[0]).toContain('-> cancelled after 0.50s, 1 retry');
     expect(lines()[0]).toContain('retry in 2.00s (503, Retry-After)');
+  });
+
+  it('logs a hit in the stored (IndexedDB) cache', () => {
+    setup(true);
+    stored.rows.set('https://musicbrainz.org/ws/2/release-group?query=a&fmt=json', {
+      value: result,
+      expiresAt: Date.now() + 60_000,
+    });
+    service.searchAlbums('a').subscribe();
+    expect(lines()).toEqual([expect.stringContaining('STORED HIT /release-group query=a')]);
   });
 
   it('shows where a cancelled request was: still waiting in the queue', () => {

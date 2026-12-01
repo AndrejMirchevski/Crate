@@ -13,8 +13,8 @@ const seconds = (ms: number): string => `${(ms / 1000).toFixed(2)}s`;
 /** Time since the page was loaded, to line up requests with each other. */
 const clock = (): string => `t=${seconds(performance.now())}`;
 
-/** One log line for a request answered without the network (cache or a running request). */
-export function logWithoutNetwork(kind: 'CACHE HIT' | 'SHARED', label: string): void {
+/** One log line for a request answered without the network: memory cache, stored (IndexedDB) cache, or a running request. */
+export function logWithoutNetwork(kind: 'CACHE HIT' | 'STORED HIT' | 'SHARED', label: string): void {
   const note = kind === 'SHARED' ? ' (same request already running, no new one)' : '';
   console.log(`[MB] ${clock()} ${kind} ${label}${note}`);
 }
