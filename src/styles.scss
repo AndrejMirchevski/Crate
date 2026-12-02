@@ -2,4 +2,5 @@
 @use 'styles/theme'; // every colour, font, size: change the look here
 @use 'styles/base'; // page, text, links, buttons, fields, focus, reduced motion
 @use 'styles/win95'; // .win95-window, .win95-titlebar, .win95-inset, .win95-btn ...
+@use 'styles/layout'; // page header, dialogs, row lists, score box, .error, .muted
 @use 'styles/skeleton'; // loading placeholders, .visually-hidden

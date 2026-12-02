@@ -1,11 +1,12 @@
 import { Component, inject, input, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Win95Window } from '../../shared/window/window';
 import { safeReturnUrl } from '../../core/auth.guard';
 import { AuthService } from '../../core/auth.service';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, Win95Window],
   selector: 'app-login',
   styleUrl: './login.scss',
   templateUrl: './login.html',

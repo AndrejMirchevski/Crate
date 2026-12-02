@@ -126,6 +126,20 @@ describe('StarRating', () => {
     });
   });
 
+  it('draws every star as an SVG shape twice: the empty star with the filled one on top', async () => {
+    for (const readonly of [false, true]) {
+      const stars = await render({ value: 2.5, readonly });
+      for (const star of stars.el.querySelectorAll('.star')) {
+        const empty = star.querySelector('.empty svg path')!;
+        const filled = star.querySelector('.filled svg path')!;
+        expect(empty.namespaceURI).toBe('http://www.w3.org/2000/svg');
+        expect(filled.namespaceURI).toBe('http://www.w3.org/2000/svg');
+        expect(empty.getAttribute('d')).toBe(filled.getAttribute('d')); // same shape, two layers
+      }
+      expect(stars.el.querySelectorAll('.star').length).toBe(5);
+    }
+  });
+
   it('describeScore says "out of 5 stars" for every score', () => {
     expect(describeScore(1)).toBe('1 out of 5 stars');
     expect(describeScore(0.5)).toBe('0.5 out of 5 stars');

@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, model, signal } from '@angular/core';
 
 export const MIN_SCORE = 0.5;
@@ -20,6 +21,7 @@ export function describeScore(score: number): string {
  * from a range): Tab to it, then arrow keys change it by 0.5, Home/End jump to 0.5/5.
  */
 @Component({
+  imports: [NgTemplateOutlet],
   selector: 'app-star-rating',
   styleUrl: './star-rating.scss',
   templateUrl: './star-rating.html',

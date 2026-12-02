@@ -1,55 +1,84 @@
+// Album page. Only theme and context variables (src/styles/_theme.scss).
+
+// ---- The album window: cover and details ---------------------------------------------------------
+
 .album {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.5rem;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+
+  @media (min-width: 640px) {
+    grid-template-columns: var(--album-cover-size) minmax(0, 1fr);
+  }
 }
 
-.cover img,
-.cover-placeholder {
-  display: block;
-  width: 250px;
-  height: 250px;
-  object-fit: cover;
-  background: var(--surface-placeholder);
+.cover {
+  width: var(--album-cover-size);
+  aspect-ratio: 1;
+  box-shadow: var(--shadow-cover);
 }
 
-.cover-placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-muted);
+.info {
+  min-width: 0;
+
+  h1 {
+    margin: 0;
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+    overflow-wrap: anywhere;
+  }
 }
 
-.meta,
-.edition {
-  color: var(--text-muted);
+.artists {
+  margin: var(--space-2) 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: inline-block;
+  margin: 0 0 var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-small);
 }
 
 // Genre chips (look: .chip in _win95.scss).
 .genres {
-  margin: var(--space-2) 0;
+  margin: var(--space-2) 0 0;
 }
 
+// ---- Tracklist --------------------------------------------------------------------------------------
+
+.tracklist h2 {
+  margin: 0 0 var(--space-3);
+}
 
 .tracks {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
   list-style: none;
-  padding: 0;
-  max-width: 36rem;
 
   li {
     display: flex;
-    gap: 0.75rem;
-    padding: 0.25rem 0;
+    gap: var(--space-3);
+    padding: var(--space-1) 0;
+    border-bottom: 1px solid var(--border-subtle);
+
+    &:last-child {
+      border-bottom: 0;
+    }
   }
 
   .number {
-    min-width: 2rem;
+    flex: 0 0 2rem;
     color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
   }
 
   .title {
     flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .duration {
@@ -58,19 +87,27 @@
   }
 }
 
-.error {
-  color: var(--text-error);
+.edition {
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-size-small);
+  color: var(--text-muted);
 }
 
-// Skeleton sizes that match the real layout (cover 250px, h1, track rows).
+// ---- Skeleton (same shapes as above) --------------------------------------------------------------
+
+.titlebar-skeleton {
+  width: 40%;
+  opacity: 0.5;
+}
+
 .cover-skeleton {
-  width: 250px;
-  height: 250px;
+  width: 100%;
+  height: 100%;
 }
 
 .skeleton-line.heading {
   height: 2em; // like the h1
-  margin: 0.67em 0;
+  margin: 0 0 var(--space-3);
 }
 
 .tracks .skeleton-line {
@@ -79,8 +116,6 @@
 
 .tracks .skeleton-line.number {
   flex: 0 0 1.25rem;
-  min-width: 0;
-  margin-right: 0.75rem;
 }
 
 .tracks .skeleton-line.title {

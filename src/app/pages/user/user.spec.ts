@@ -208,7 +208,8 @@ describe('User page', () => {
       el.querySelector('.rating-list img')!.dispatchEvent(new Event('error'));
       await settle();
       expect(el.querySelector('.rating-list img')).toBeNull();
-      expect(el.querySelector('.rating-list .cover-placeholder')).toBeTruthy();
+      // The shared <app-cover> now shows a generated vaporwave cover instead of a grey box.
+      expect(el.querySelector('.rating-list app-cover svg')).toBeTruthy();
     });
 
     it('never asks MusicBrainz: the page only uses the ratings and profile services', async () => {

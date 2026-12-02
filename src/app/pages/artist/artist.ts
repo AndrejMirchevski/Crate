@@ -16,6 +16,7 @@ import {
 } from '../../core/musicbrainz.utils';
 import { ReleaseGroupListSkeleton } from './release-group-list-skeleton/release-group-list-skeleton';
 import { ReleaseGroupList } from './release-group-list/release-group-list';
+import { Win95Window } from '../../shared/window/window';
 
 type ArtistState =
   | { status: 'loading' }
@@ -44,7 +45,7 @@ const errorMessage = (error: unknown): string =>
   error instanceof MusicBrainzError ? error.message : 'Something went wrong. Please try again.';
 
 @Component({
-  imports: [RouterLink, ReleaseGroupList, ReleaseGroupListSkeleton],
+  imports: [RouterLink, ReleaseGroupList, ReleaseGroupListSkeleton, Win95Window],
   selector: 'app-artist',
   styleUrl: './artist.scss',
   templateUrl: './artist.html',

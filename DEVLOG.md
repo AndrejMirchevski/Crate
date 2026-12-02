@@ -457,3 +457,37 @@
   the screen is always pink). Fixed by ending the gradient in a darker magenta
   (#5a0f4f), a fainter sun (22%) and fainter grid lines (25%/28%). Worst cases
   now: text 6.6, muted 4.9, links 5.2, link hover 6.5, errors 4.7.
+- Restyle, step 2: every page in the Windows 95 style. Album: one window with
+  the cover, title, artists, year/type in a dark inset and genre chips; below
+  it the tracklist (a white inset with rows) and the ratings, side by side from
+  1024px. Ratings: an "AVG RATING" score box, the form in a grooved Windows
+  group box, each review a white inset card. Artist: profile window and
+  discography/singles windows with section labels in the pixel font. Profile,
+  charts (filters in their own window; rank, cover, title, stars and score
+  per row) and recommendations as windows with row lists. Log in and sign up
+  are small centred windows. Not found, errors, empty and locked states are
+  dialog windows ("ERROR_404.SYS", "LOCKED.SYS"...). Skeletons have the same
+  window shapes. Shared page classes (dialogs, row lists, score box, page
+  header, .error/.muted) live in `src/styles/_layout.scss`.
+- All covers now go through `<app-cover>`, so a missing cover is a generated
+  vaporwave picture everywhere instead of a grey box; the five pages' own
+  "cover failed" code is gone. Four tests that looked for the old grey
+  placeholder now look for the generated cover.
+- Stars restyled: each star is an SVG shape with an outline, drawn twice (the
+  empty star, with the filled one on top cut to 0/50/100%). The outline makes
+  empty stars clearly visible on both backgrounds: black on window grey
+  (11.5:1), lavender on the dark background (at least 4.9:1); filled vs empty
+  is 7.3:1 in windows and 17.9:1 on dark. Same structure, so the star tests
+  still pass; one new test checks that the stars are real SVG shapes.
+- Contrast: the pink score number was only 3.6:1 on the dark background
+  (measured; the pixel font at that size isn't "large text"), so it uses a
+  lighter pink (4.7:1).
+- Checked with screenshots at 1280, 768 and 375px (album, artist, charts, log
+  in, not found). For 375px, a temporary same-origin frame page in `public/`
+  (deleted afterwards), so the page inside runs on the same timeline as the
+  screenshot and has its data. Not checked visually because they need a
+  logged-in user: the recommendations page, your own profile and the rating
+  form (covered by the tests).
+- The initial bundle warning budget is now 800 kB (676 kB after this step), with
+  a comment in `angular.json`: the theme and decorations are global CSS and all
+  pages load eagerly; lazy-loading the pages would bring it down.

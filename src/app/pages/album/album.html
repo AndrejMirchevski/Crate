@@ -17,98 +17,108 @@
 </ng-template>
 
 @if (state.status === 'loading') {
-  <!-- Skeleton in the shape of the album page: cover, title, artist, meta, genres, tracklist. -->
-  <div role="status">
-    <span class="visually-hidden">Loading album…</span>
-    <div class="album" aria-hidden="true">
-      <div class="cover"><span class="skeleton cover-skeleton"></span></div>
-      <div class="info">
-        <span class="skeleton skeleton-line heading" style="width: 16rem"></span>
-        <span class="skeleton skeleton-line" style="width: 10rem"></span>
-        <span class="skeleton skeleton-line" style="width: 7rem"></span>
-        <span class="skeleton skeleton-line" style="width: 13rem"></span>
+  <!-- Skeleton in the shape of the album page: album window, tracklist window. -->
+  <div class="window-stack">
+    <div role="status">
+      <span class="visually-hidden">Loading album…</span>
+      <div class="win95-window" aria-hidden="true">
+        <div class="win95-titlebar"><span class="skeleton skeleton-line titlebar-skeleton"></span></div>
+        <div class="album win95-window__body" aria-hidden="true">
+          <div class="cover"><span class="skeleton cover-skeleton"></span></div>
+          <div class="info">
+            <span class="skeleton skeleton-line heading" style="width: 70%"></span>
+            <span class="skeleton skeleton-line" style="width: 40%"></span>
+            <span class="skeleton skeleton-line" style="width: 25%"></span>
+            <span class="skeleton skeleton-line" style="width: 55%"></span>
+          </div>
+        </div>
       </div>
     </div>
+    <app-window class="tracklist" caption="TRACKLIST.M3U" aria-hidden="true">
+      <h2>Tracklist</h2>
+      <ng-container *ngTemplateOutlet="tracklistSkeleton; context: { $implicit: '' }" />
+    </app-window>
   </div>
-  <section class="tracklist" aria-hidden="true">
-    <h2>Tracklist</h2>
-    <ng-container *ngTemplateOutlet="tracklistSkeleton; context: { $implicit: '' }" />
-  </section>
 } @else if (state.status === 'not-found') {
-  <h1>Album not found</h1>
-  <p>There is no album with this id on MusicBrainz. <a routerLink="/">Search for an album</a></p>
+  <app-window class="dialog" caption="ERROR_404.SYS" controls="close">
+    <p class="dialog__icon" aria-hidden="true">📼</p>
+    <h1>Album not found</h1>
+    <p>There is no album with this id on MusicBrainz.</p>
+    <p><a routerLink="/">Search for an album</a></p>
+  </app-window>
 } @else if (state.status === 'error') {
-  <p class="error">{{ state.message }}</p>
+  <app-window class="dialog" caption="ERROR.SYS" controls="close">
+    <p class="dialog__icon" aria-hidden="true">⚠️</p>
+    <p class="error" role="alert">{{ state.message }}</p>
+  </app-window>
 } @else {
   @let album = state.album;
 
-  <article class="album">
-    <div class="cover">
-      @if (showCover()) {
-        <img
-          [src]="coverUrl()"
-          [alt]="'Cover of ' + album.title"
-          width="250"
-          height="250"
-          (error)="onCoverError()"
-        />
-      } @else {
-        <div class="cover-placeholder" role="img" [attr.aria-label]="'No cover for ' + album.title">
-          No cover
+  <div class="window-stack">
+    <app-window [caption]="fileName()">
+      <article class="album">
+        <div class="cover">
+          <app-cover [src]="coverUrl()" [albumTitle]="album.title" />
         </div>
-      }
-    </div>
 
-    <div class="info">
-      <h1>{{ album.title }}</h1>
-      <!-- Kept on one line: line breaks here would add spaces around the join phrases (" & "). -->
-      <p class="artists">@for (credit of album['artist-credit']; track $index) {<a [routerLink]="['/artist', credit.artist.id]">{{ credit.name }}</a>{{ credit.joinphrase }}}</p>
-      <p class="meta">
-        {{ year() }}
-        @if (album['primary-type']) { · {{ album['primary-type'] }} }
-      </p>
-      @if (genres().length > 0) {
-        <!-- Chips: readable on the dark background and in windows (.chip, _win95.scss). -->
-        <ul class="genres chips" aria-label="Genres">
-          @for (genre of genres(); track genre) {
-            <li class="chip">{{ genre }}</li>
+        <div class="info">
+          <h1>{{ album.title }}</h1>
+          <!-- Kept on one line: line breaks here would add spaces around the join phrases (" & "). -->
+          <p class="artists">@for (credit of album['artist-credit']; track $index) {<a [routerLink]="['/artist', credit.artist.id]">{{ credit.name }}</a>{{ credit.joinphrase }}}</p>
+          @if (year() || album['primary-type']) {
+            <p class="meta win95-inset-dark">
+              {{ year() }}
+              @if (album['primary-type']) { · {{ album['primary-type'] }} }
+            </p>
           }
-        </ul>
-      }
-    </div>
-  </article>
+          @if (genres().length > 0) {
+            <!-- Chips: readable on the dark background and in windows (.chip, _win95.scss). -->
+            <ul class="genres chips" aria-label="Genres">
+              @for (genre of genres(); track genre) {
+                <li class="chip">{{ genre }}</li>
+              }
+            </ul>
+          }
+        </div>
+      </article>
+    </app-window>
 
-  <app-album-ratings [mbid]="mbid()" [album]="album" />
-
-  <section class="tracklist">
-    <h2>Tracklist</h2>
-    @let tracks = tracklistState();
-    @if (tracks.status === 'loading' || tracks.status === 'idle') {
-      <ng-container *ngTemplateOutlet="tracklistSkeleton; context: { $implicit: 'Loading tracklist…' }" />
-    } @else if (tracks.status === 'none') {
-      <p>No tracklist available.</p>
-    } @else if (tracks.status === 'error') {
-      <p class="error">{{ tracks.message }}</p>
-    } @else {
-      @for (medium of tracks.release.media; track medium.position) {
-        @if (tracks.release.media.length > 1) {
-          <h3>{{ medium.format || 'Disc' }} {{ medium.position }}</h3>
+    <div class="two-columns">
+      <app-window class="tracklist" caption="TRACKLIST.M3U">
+        <h2>Tracklist</h2>
+        @let tracks = tracklistState();
+        @if (tracks.status === 'loading' || tracks.status === 'idle') {
+          <ng-container *ngTemplateOutlet="tracklistSkeleton; context: { $implicit: 'Loading tracklist…' }" />
+        } @else if (tracks.status === 'none') {
+          <p class="muted">No tracklist available.</p>
+        } @else if (tracks.status === 'error') {
+          <p class="error" role="alert">{{ tracks.message }}</p>
+        } @else {
+          @for (medium of tracks.release.media; track medium.position) {
+            @if (tracks.release.media.length > 1) {
+              <h3>{{ medium.format || 'Disc' }} {{ medium.position }}</h3>
+            }
+            <ol class="tracks win95-inset">
+              @for (track of medium.tracks; track track.id) {
+                <li>
+                  <span class="number">{{ track.number }}</span>
+                  <span class="title">{{ track.title }}</span>
+                  <span class="duration">{{ formatDuration(track.length) }}</span>
+                </li>
+              }
+            </ol>
+          }
+          <p class="edition">
+            Tracklist of the {{ tracks.edition.date || 'undated' }}
+            @if (tracks.edition.country) { {{ tracks.edition.country }} }
+            edition.
+          </p>
         }
-        <ol class="tracks">
-          @for (track of medium.tracks; track track.id) {
-            <li>
-              <span class="number">{{ track.number }}</span>
-              <span class="title">{{ track.title }}</span>
-              <span class="duration">{{ formatDuration(track.length) }}</span>
-            </li>
-          }
-        </ol>
-      }
-      <p class="edition">
-        Tracklist of the {{ tracks.edition.date || 'undated' }}
-        @if (tracks.edition.country) { {{ tracks.edition.country }} }
-        edition.
-      </p>
-    }
-  </section>
+      </app-window>
+
+      <app-window caption="RATINGS.LOG">
+        <app-album-ratings [mbid]="mbid()" [album]="album" />
+      </app-window>
+    </div>
+  </div>
 }

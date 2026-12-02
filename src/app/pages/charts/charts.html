@@ -1,8 +1,11 @@
-<h1>Charts</h1>
-<p class="intro">The highest-rated albums on Crate.</p>
+<div class="page-header">
+  <h1>Charts</h1>
+  <p class="intro">The highest-rated albums on Crate.</p>
+</div>
 
 <!-- Each option is marked [selected] (rather than [value] on the select), because the
      options are created by @for and a [value] set before they exist would be lost. -->
+<app-window class="filters-window" caption="FILTERS.CFG" controls="close">
 <form class="filters" (submit)="$event.preventDefault()" aria-label="Chart filters">
   <label>
     Period
@@ -49,46 +52,50 @@
     </select>
   </label>
 </form>
+</app-window>
 
 @let chart = state();
 @if (chart.status === 'loading') {
-  <app-release-group-list-skeleton label="Loading chart…" [rows]="10" />
+  <app-window class="chart-window" caption="TOP_100.CHT">
+    <app-release-group-list-skeleton label="Loading chart…" [rows]="10" />
+  </app-window>
 } @else if (chart.status === 'error') {
-  <p class="error" role="alert">{{ chart.message }}</p>
-  <button type="button" (click)="reload()">Try again</button>
+  <app-window class="dialog" caption="ERROR.SYS" controls="close">
+    <p class="dialog__icon" aria-hidden="true">⚠️</p>
+    <p class="error" role="alert">{{ chart.message }}</p>
+    <div class="dialog__actions">
+      <button type="button" (click)="reload()">Try again</button>
+    </div>
+  </app-window>
 } @else if (chart.albums.length === 0) {
-  <p class="empty">No albums match these filters.</p>
+  <app-window class="dialog" caption="NO_RESULTS.SYS" controls="close">
+    <p class="dialog__icon" aria-hidden="true">📼</p>
+    <p class="empty">No albums match these filters.</p>
+  </app-window>
 } @else {
-  <ol class="chart">
-    @for (album of chart.albums; track album.releaseGroupMbid; let i = $index) {
-      <li>
-        <span class="rank">{{ i + 1 }}</span>
-        @if (!failedCovers().has(album.releaseGroupMbid)) {
-          <img
-            [src]="coverUrl(album.releaseGroupMbid)"
-            alt=""
-            width="64"
-            height="64"
-            loading="lazy"
-            (error)="onCoverError(album.releaseGroupMbid)"
-          />
-        } @else {
-          <span class="cover-placeholder" aria-hidden="true"></span>
-        }
-        <div class="details">
-          <a class="album-title" [routerLink]="['/album', album.releaseGroupMbid]">{{ album.title }}</a>
-          <span class="meta">
-            {{ album.artist }}@if (album.year) {
-              · {{ album.year }}
-            }
+  <app-window class="chart-window" caption="TOP_100.CHT">
+    <ol class="chart row-list">
+      @for (album of chart.albums; track album.releaseGroupMbid; let i = $index) {
+        <li>
+          <span class="rank">{{ i + 1 }}</span>
+          <span class="row-cover">
+            <app-cover [src]="coverUrl(album.releaseGroupMbid)" [albumTitle]="album.title" />
           </span>
-        </div>
-        <div class="score">
-          <app-star-rating [value]="toHalfStars(album.averageScore)" readonly />
-          <strong>{{ album.averageScore.toFixed(2) }}</strong>
-          <span class="count">{{ album.ratingCount }} {{ album.ratingCount === 1 ? 'rating' : 'ratings' }}</span>
-        </div>
-      </li>
-    }
-  </ol>
+          <div class="details row-details">
+            <a class="album-title row-title" [routerLink]="['/album', album.releaseGroupMbid]">{{ album.title }}</a>
+            <span class="meta row-meta">
+              {{ album.artist }}@if (album.year) {
+                · {{ album.year }}
+              }
+            </span>
+          </div>
+          <div class="score">
+            <app-star-rating [value]="toHalfStars(album.averageScore)" readonly />
+            <strong>{{ album.averageScore.toFixed(2) }}</strong>
+            <span class="count">{{ album.ratingCount }} {{ album.ratingCount === 1 ? 'rating' : 'ratings' }}</span>
+          </div>
+        </li>
+      }
+    </ol>
+  </app-window>
 }

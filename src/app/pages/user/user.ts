@@ -8,7 +8,9 @@ import { AuthService, Profile } from '../../core/auth.service';
 import { CoverArtService } from '../../core/cover-art.service';
 import { ProfilesService } from '../../core/profiles.service';
 import { RatingsError, RatingsService, UserRating, summarize } from '../../core/ratings.service';
+import { Cover } from '../../shared/cover/cover';
 import { StarRating } from '../../shared/star-rating/star-rating';
+import { Win95Window } from '../../shared/window/window';
 import { ReleaseGroupListSkeleton } from '../artist/release-group-list-skeleton/release-group-list-skeleton';
 
 type ProfileState =
@@ -40,7 +42,7 @@ export function sortRatings(ratings: readonly UserRating[], order: SortOrder): U
 }
 
 @Component({
-  imports: [RouterLink, DatePipe, StarRating, ReleaseGroupListSkeleton],
+  imports: [RouterLink, DatePipe, StarRating, ReleaseGroupListSkeleton, Cover, Win95Window],
   selector: 'app-user',
   styleUrl: './user.scss',
   templateUrl: './user.html',
@@ -112,7 +114,6 @@ export class User {
 
   protected readonly longReviewLength = LONG_REVIEW_LENGTH;
   protected readonly expanded = signal<ReadonlySet<string>>(new Set());
-  protected readonly failedCovers = signal<ReadonlySet<string>>(new Set());
 
   constructor() {
     effect(() => {
@@ -133,10 +134,6 @@ export class User {
 
   protected coverUrl(mbid: string): string {
     return this.coverArt.releaseGroupFront(mbid, 250);
-  }
-
-  protected onCoverError(mbid: string): void {
-    this.failedCovers.update((ids) => new Set(ids).add(mbid));
   }
 
   protected toggle(id: string): void {

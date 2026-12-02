@@ -19,17 +19,22 @@
     <p class="error" role="alert">{{ load.message }}</p>
     <button type="button" (click)="reload()">Try again</button>
   } @else {
-    <p class="summary">
+    <!-- Score box like the reference's "AVG RATING". Text order kept: "4.7 average from 3 ratings". -->
+    <div class="summary">
       @if (summary().count > 0) {
-        <app-star-rating [value]="averageStars()" readonly />
-        <strong>{{ summary().average!.toFixed(1) }}</strong>
-        average from {{ summary().count }} {{ summary().count === 1 ? 'rating' : 'ratings' }}
+        <span class="score-box win95-inset">
+          <span class="score-box__label pixel-label" aria-hidden="true">Avg rating</span>
+          <strong class="score-box__value">{{ summary().average!.toFixed(1) }}</strong>
+          <app-star-rating [value]="averageStars()" readonly />
+          <span class="score-box__count"> average from {{ summary().count }} {{ summary().count === 1 ? 'rating' : 'ratings' }}</span>
+        </span>
       } @else {
         No ratings yet.
       }
-    </p>
+    </div>
 
     @if (auth.isLoggedIn()) {
+      <!-- A Windows "group box": a grooved frame around the form. -->
       <form class="my-rating" (submit)="$event.preventDefault(); save()">
         <h3>{{ myRating() ? 'Your rating' : 'Rate this album' }}</h3>
 
@@ -50,7 +55,7 @@
         <p class="status" role="status">{{ actionStatus() }}</p>
 
         <div class="buttons">
-          <button type="submit" [disabled]="saving() || deleting() || draftScore() === null">
+          <button type="submit" class="save" [disabled]="saving() || deleting() || draftScore() === null">
             {{ saving() ? 'Saving…' : 'Save' }}
           </button>
 
@@ -75,7 +80,7 @@
 
     <h3>Reviews</h3>
     @for (rating of reviews(); track rating.id) {
-      <article class="review">
+      <article class="review win95-inset">
         <header>
           @if (rating.username) {
             <a [routerLink]="['/user', rating.username]">{{ rating.username }}</a>
@@ -89,7 +94,7 @@
         <p class="review-text">{{ rating.review }}</p>
       </article>
     } @empty {
-      <p>No reviews yet.</p>
+      <p class="muted">No reviews yet.</p>
     }
   }
 </section>

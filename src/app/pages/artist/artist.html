@@ -1,90 +1,106 @@
 @let state = artistState();
 
 @if (state.status === 'loading') {
-  <!-- Skeleton: the shape of the header and the first discography section. -->
-  <div role="status">
-    <span class="visually-hidden">Loading artist…</span>
-    <div class="artist" aria-hidden="true">
-      <span class="skeleton skeleton-line heading" style="width: 40%"></span>
-      <span class="skeleton skeleton-line" style="width: 25%"></span>
-      <span class="skeleton skeleton-line" style="width: 20%"></span>
-      <span class="skeleton skeleton-line" style="width: 45%"></span>
+  <!-- Skeleton: the shape of the artist window and the first discography section. -->
+  <div class="window-stack">
+    <div role="status">
+      <span class="visually-hidden">Loading artist…</span>
+      <div class="win95-window" aria-hidden="true">
+        <div class="win95-titlebar"><span class="skeleton skeleton-line titlebar-skeleton"></span></div>
+        <div class="artist win95-window__body" aria-hidden="true">
+          <span class="skeleton skeleton-line heading" style="width: 40%"></span>
+          <span class="skeleton skeleton-line" style="width: 25%"></span>
+          <span class="skeleton skeleton-line" style="width: 20%"></span>
+          <span class="skeleton skeleton-line" style="width: 45%"></span>
+        </div>
+      </div>
     </div>
+    <app-window class="discography" caption="DISCOGRAPHY.DIR" aria-hidden="true">
+      <h2>Discography</h2>
+      <span class="skeleton skeleton-line section-heading" style="width: 8rem"></span>
+      <app-release-group-list-skeleton label="" />
+    </app-window>
   </div>
-  <section class="discography" aria-hidden="true">
-    <h2>Discography</h2>
-    <span class="skeleton skeleton-line section-heading" style="width: 8rem"></span>
-    <app-release-group-list-skeleton label="" />
-  </section>
 } @else if (state.status === 'not-found') {
-  <h1>Artist not found</h1>
-  <p>There is no artist with this id on MusicBrainz. <a routerLink="/">Search for an album</a></p>
+  <app-window class="dialog" caption="ERROR_404.SYS" controls="close">
+    <p class="dialog__icon" aria-hidden="true">📼</p>
+    <h1>Artist not found</h1>
+    <p>There is no artist with this id on MusicBrainz.</p>
+    <p><a routerLink="/">Search for an album</a></p>
+  </app-window>
 } @else if (state.status === 'error') {
-  <p class="error">{{ state.message }}</p>
+  <app-window class="dialog" caption="ERROR.SYS" controls="close">
+    <p class="dialog__icon" aria-hidden="true">⚠️</p>
+    <p class="error" role="alert">{{ state.message }}</p>
+  </app-window>
 } @else {
   @let artist = state.artist;
 
-  <header class="artist">
-    <h1>{{ artist.name }}</h1>
-    @if (typeAndCountry()) {
-      <p class="meta">{{ typeAndCountry() }}</p>
-    }
-    @if (lifeSpan()) {
-      <p class="meta">{{ lifeSpanLabel() }}: {{ lifeSpan() }}</p>
-    }
-    @if (genres().length > 0) {
-      <!-- Chips: readable on the dark background and in windows (.chip, _win95.scss). -->
-      <ul class="genres chips" aria-label="Genres">
-        @for (genre of genres(); track genre) {
-          <li class="chip">{{ genre }}</li>
+  <div class="window-stack">
+    <app-window caption="ARTIST_PROFILE.EXE">
+      <header class="artist">
+        <h1>{{ artist.name }}</h1>
+        @if (typeAndCountry()) {
+          <p class="meta">{{ typeAndCountry() }}</p>
         }
-      </ul>
-    }
-  </header>
+        @if (lifeSpan()) {
+          <p class="meta">{{ lifeSpanLabel() }}: {{ lifeSpan() }}</p>
+        }
+        @if (genres().length > 0) {
+          <!-- Chips: readable on the dark background and in windows (.chip, _win95.scss). -->
+          <ul class="genres chips" aria-label="Genres">
+            @for (genre of genres(); track genre) {
+              <li class="chip">{{ genre }}</li>
+            }
+          </ul>
+        }
+      </header>
+    </app-window>
 
-  <section class="discography">
-    <h2>Discography</h2>
-    @let disco = discographyState();
-    @if (disco.status === 'loading' || disco.status === 'idle') {
-      <span class="skeleton skeleton-line section-heading" style="width: 8rem" aria-hidden="true"></span>
-      <app-release-group-list-skeleton label="Loading discography…" />
-    } @else if (disco.status === 'error') {
-      <p class="error">{{ disco.message }}</p>
-    } @else {
-      @if (disco.total > disco.shown) {
-        <p class="note">
-          Showing {{ disco.shown }} of {{ disco.total }} albums and EPs. The rest aren't loaded yet.
-        </p>
-      }
-      @for (section of disco.sections; track section.title) {
-        <h3>{{ section.title }}</h3>
-        <app-release-group-list [releaseGroups]="section.releaseGroups" />
-      } @empty {
-        <p>No albums or EPs found.</p>
-      }
-    }
-  </section>
-
-  <!-- Singles are a separate request, only made when asked for: some artists have hundreds. -->
-  <section class="singles">
-    <h3>Singles</h3>
-    @let singles = singlesState();
-    @if (singles.status === 'hidden') {
-      <button type="button" (click)="showSingles()">Show singles</button>
-    } @else if (singles.status === 'loading') {
-      <app-release-group-list-skeleton label="Loading singles…" [rows]="3" />
-    } @else if (singles.status === 'error') {
-      <p class="error">{{ singles.message }}</p>
-      <button type="button" (click)="showSingles()">Try again</button>
-    } @else {
-      @if (singles.total > singles.shown) {
-        <p class="note">Showing {{ singles.shown }} of {{ singles.total }} singles. The rest aren't loaded yet.</p>
-      }
-      @if (singles.singles.length > 0) {
-        <app-release-group-list [releaseGroups]="singles.singles" />
+    <app-window class="discography" caption="DISCOGRAPHY.DIR">
+      <h2>Discography</h2>
+      @let disco = discographyState();
+      @if (disco.status === 'loading' || disco.status === 'idle') {
+        <span class="skeleton skeleton-line section-heading" style="width: 8rem" aria-hidden="true"></span>
+        <app-release-group-list-skeleton label="Loading discography…" />
+      } @else if (disco.status === 'error') {
+        <p class="error" role="alert">{{ disco.message }}</p>
       } @else {
-        <p>No singles found.</p>
+        @if (disco.total > disco.shown) {
+          <p class="note">
+            Showing {{ disco.shown }} of {{ disco.total }} albums and EPs. The rest aren't loaded yet.
+          </p>
+        }
+        @for (section of disco.sections; track section.title) {
+          <h3 class="section-title pixel-label">{{ section.title }}</h3>
+          <app-release-group-list [releaseGroups]="section.releaseGroups" />
+        } @empty {
+          <p class="muted">No albums or EPs found.</p>
+        }
       }
-    }
-  </section>
+    </app-window>
+
+    <!-- Singles are a separate request, only made when asked for: some artists have hundreds. -->
+    <app-window class="singles" caption="SINGLES.DIR">
+      <h3 class="section-title pixel-label">Singles</h3>
+      @let singles = singlesState();
+      @if (singles.status === 'hidden') {
+        <button type="button" (click)="showSingles()">Show singles</button>
+      } @else if (singles.status === 'loading') {
+        <app-release-group-list-skeleton label="Loading singles…" [rows]="3" />
+      } @else if (singles.status === 'error') {
+        <p class="error" role="alert">{{ singles.message }}</p>
+        <button type="button" (click)="showSingles()">Try again</button>
+      } @else {
+        @if (singles.total > singles.shown) {
+          <p class="note">Showing {{ singles.shown }} of {{ singles.total }} singles. The rest aren't loaded yet.</p>
+        }
+        @if (singles.singles.length > 0) {
+          <app-release-group-list [releaseGroups]="singles.singles" />
+        } @else {
+          <p class="muted">No singles found.</p>
+        }
+      }
+    </app-window>
+  </div>
 }

@@ -1,25 +1,30 @@
-// Same measurements as release-group-list.scss, so the real list lands in the same place.
+// Same measurements as the real rows (.row-list in _layout.scss), so the list lands in the same place.
 .skeleton-rows {
-  list-style: none;
-  padding: 0;
   margin: 0;
-  max-width: 36rem;
+  padding: 0;
+  list-style: none;
 
   li {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0.25rem 0;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--border-subtle);
+
+    &:last-child {
+      border-bottom: 0;
+    }
   }
 
   .cover {
     flex-shrink: 0;
-    width: 64px;
-    height: 64px;
+    width: var(--row-cover-size);
+    height: var(--row-cover-size);
   }
 
   .title {
     flex: 0 1 auto;
+    height: 1.2em;
   }
 
   .year {

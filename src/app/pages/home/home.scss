@@ -27,31 +27,6 @@
   color: var(--text-accent);
 }
 
-// ---- Dialog windows (welcome, error, empty) ------------------------------------------------------
-
-.dialog {
-  max-width: 28rem;
-  margin: var(--space-6) auto;
-  text-align: center;
-
-  p {
-    margin: var(--space-2) 0;
-  }
-}
-
-.dialog__icon {
-  font-size: 2rem;
-}
-
-.dialog__headline {
-  color: var(--link);
-}
-
-.error {
-  color: var(--text-error);
-  font-weight: 700;
-}
-
 // ---- Album grid ----------------------------------------------------------------------------------
 
 .album-grid {

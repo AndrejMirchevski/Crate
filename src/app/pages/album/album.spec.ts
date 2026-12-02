@@ -124,7 +124,8 @@ describe('Album page', () => {
     img.dispatchEvent(new Event('error'));
     await fixture.whenStable();
     expect(el.querySelector('.cover img')).toBeNull();
-    expect(el.querySelector('.cover-placeholder')).toBeTruthy();
+    // The shared <app-cover> now shows a generated vaporwave cover instead of a grey box.
+    expect(el.querySelector('.cover app-cover svg')).toBeTruthy();
   });
 
   it('shows loading states while waiting', async () => {

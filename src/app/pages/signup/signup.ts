@@ -1,13 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { Win95Window } from '../../shared/window/window';
 import { AuthService, USERNAME_PATTERN } from '../../core/auth.service';
 
 /** Our own minimum (Supabase's default is 6). */
 export const MIN_PASSWORD_LENGTH = 8;
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, Win95Window],
   selector: 'app-signup',
   styleUrl: './signup.scss',
   templateUrl: './signup.html',

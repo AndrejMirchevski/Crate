@@ -78,13 +78,23 @@
   --chip-border-on-window: #808080;
 
   // ---- Stars (StarRating), per context --------------------------------------------------------
-  // Filled vs empty is clear in both (7.3:1 in windows, 3.4:1 on dark), and the score is always
-  // also given as text. Empty stars are faint against their surroundings (white on grey 1.8:1);
-  // the star component is restyled properly in step 2.
-  --star-filled-on-dark: #fffb96; // 18.6:1 on the darkest background
-  --star-empty-on-dark: #8d7cc0; // 5.5:1 on the darkest background
-  --star-filled-on-window: #a3156d; // 4.0:1 on window grey
+  // Every star has an OUTLINE that stands out against what's around it (graphics need 3:1), so
+  // empty stars are clearly visible too. Filled = solid colour, empty = light/dark inside.
+  //   Windows: black outline on grey 11.5:1 (on white insets 21:1); magenta fill vs white 7.3:1.
+  //   Dark: lavender outline, worst case over the whole background 4.9:1; yellow fill vs the
+  //   near-black empty inside 17.9:1.
+  --star-filled-on-dark: #fffb96;
+  --star-empty-on-dark: #130729;
+  --star-outline-on-dark: #ddd3fa;
+  --star-filled-on-window: #a3156d;
   --star-empty-on-window: #ffffff;
+  --star-outline-on-window: #000000;
+  --star-size-input: 1.75rem;
+  --star-size-display: 1.1rem;
+
+  // ---- Big score numbers ("AVG RATING"), per context ------------------------------------------
+  --score-on-dark: #ffc2e2; // light pink: 4.7:1 worst case on the dark background
+  --score-on-window: #8a0f5c; // magenta on window grey: 5.0:1 (on white: 9.1:1)
 
   // ---- Lines and placeholders, per context ---------------------------------------------------
   --border-subtle-on-dark: rgb(221 211 250 / 25%);
@@ -189,6 +199,8 @@
   --content-max-width: 80rem;
   --control-box-size: 1.15rem;
   --cover-thumb-size: 6.5rem;
+  --row-cover-size: 4rem;
+  --album-cover-size: min(100%, 16rem);
 
   // ---- Stacking --------------------------------------------------------------------------------
   // Decorations (sun, grid, scanlines) all live in the background layer, under the content,
@@ -210,6 +222,8 @@
   --chip-border: var(--chip-border-on-dark);
   --star-filled: var(--star-filled-on-dark);
   --star-empty: var(--star-empty-on-dark);
+  --star-outline: var(--star-outline-on-dark);
+  --text-score: var(--score-on-dark);
   --border-subtle: var(--border-subtle-on-dark);
 
   // ---- Motion ----------------------------------------------------------------------------------

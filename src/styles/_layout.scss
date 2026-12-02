@@ -1,0 +1,182 @@
+// Page building blocks shared by every page. Only theme variables (and context variables,
+// so the same class reads well on the dark background and inside windows).
+//
+//   .page-header            page title (h1) + short intro, on the dark background
+//   .window-stack           windows below each other with even gaps
+//   .dialog                 a small centred window for empty, error, not-found and locked states
+//   .row-list / li          a list of rows (cover, details, extras) inside a window
+//   .row-cover              64px cover box in a row
+//   .row-title / .row-meta  the album title link and its grey/lavender details
+//   .score-box              "AVG RATING" style box: pixel label, big number, count
+//   .error / .muted         error and secondary text in the current context
+
+// ---- Page header on the dark background --------------------------------------------------------
+
+.page-header {
+  margin-bottom: var(--space-4);
+  padding: 0 var(--space-1);
+
+  h1 {
+    margin: 0;
+    text-shadow: var(--text-shadow-glow);
+    overflow-wrap: anywhere;
+  }
+
+  p {
+    margin: var(--space-1) 0 0;
+    color: var(--text-muted);
+  }
+}
+
+// ---- Stacks and two-column layouts ---------------------------------------------------------------
+
+.window-stack {
+  display: grid;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+// Two columns from 1024px; one below.
+.two-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+
+  @media (min-width: 1024px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+// ---- Dialog windows (empty, error, not found, locked) ---------------------------------------------
+
+.dialog {
+  max-width: 30rem;
+  margin: var(--space-6) auto;
+  text-align: center;
+
+  h1,
+  h2 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--font-size-title-small);
+    text-shadow: none;
+  }
+
+  p {
+    margin: var(--space-2) 0;
+  }
+}
+
+.dialog__icon {
+  margin: 0;
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+.dialog__headline {
+  color: var(--link);
+}
+
+.dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+// ---- Text in the current context -----------------------------------------------------------------
+
+.error {
+  color: var(--text-error);
+  font-weight: 700;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+// ---- Row lists (charts, profile, recommendations, discography) ------------------------------------
+
+.row-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--border-subtle);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+}
+
+.row-cover {
+  display: block;
+  flex-shrink: 0;
+  width: var(--row-cover-size);
+  height: var(--row-cover-size);
+  box-shadow: var(--shadow-cover);
+}
+
+.row-details {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.row-title {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    color: var(--link);
+    text-decoration: underline;
+  }
+}
+
+.row-meta {
+  font-size: var(--font-size-small);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+// ---- Score box -----------------------------------------------------------------------------------
+
+.score-box {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 7rem;
+  padding: var(--space-2) var(--space-3);
+  text-align: center;
+}
+
+.score-box__label {
+  color: var(--link);
+}
+
+.score-box__value {
+  font-family: var(--font-pixel);
+  font-size: 1.35rem;
+  line-height: 1.6;
+  color: var(--text-score);
+}
+
+.score-box__count {
+  font-size: var(--font-size-tiny);
+  color: var(--text-muted);
+}

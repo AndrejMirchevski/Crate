@@ -97,7 +97,8 @@ describe('Charts page', () => {
       await open('/charts');
       el().querySelector('.chart img')!.dispatchEvent(new Event('error'));
       await settle();
-      expect(el().querySelectorAll('.chart .cover-placeholder').length).toBe(1);
+      // The shared <app-cover> now shows a generated vaporwave cover instead of a grey box.
+      expect(el().querySelectorAll('.chart app-cover svg').length).toBe(1);
     });
 
     it('sets the tab title to "Charts · Crate"', async () => {

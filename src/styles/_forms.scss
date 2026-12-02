@@ -1,42 +1,58 @@
-// Shared minimal styles for the login and signup forms.
+// Shared styles for the log in and sign up forms (used by their component styles).
+// Only theme and context variables.
+
+:host {
+  display: block;
+}
+
+.auth-window {
+  max-width: 26rem;
+  margin: var(--space-6) auto;
+
+  h1 {
+    margin: 0 0 var(--space-3);
+    font-size: var(--font-size-title-small);
+  }
+}
 
 form {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  max-width: 22rem;
+  gap: var(--space-2);
 }
 
 label {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  margin-top: 0.5rem;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  font-weight: 700;
 }
 
 input {
-  padding: 0.5rem;
-  font-size: 1rem;
+  width: 100%;
+  font-weight: 400;
 }
 
-button {
-  margin-top: 0.75rem;
-  padding: 0.5rem;
-  font-size: 1rem;
+button[type='submit'] {
+  align-self: flex-start;
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-4);
 }
 
 .hint {
   margin: 0;
+  font-size: var(--font-size-small);
   color: var(--text-muted);
-  font-size: 0.875rem;
 }
 
 .field-error,
 .error {
   margin: 0;
   color: var(--text-error);
+  font-weight: 700;
 }
 
 .field-error {
-  font-size: 0.875rem;
+  font-size: var(--font-size-small);
 }

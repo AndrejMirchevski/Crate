@@ -31,6 +31,8 @@
   --chip-border: var(--chip-border-on-window);
   --star-filled: var(--star-filled-on-window);
   --star-empty: var(--star-empty-on-window);
+  --star-outline: var(--star-outline-on-window);
+  --text-score: var(--score-on-window);
   --border-subtle: var(--border-subtle-on-window);
 }
 
@@ -47,6 +49,8 @@
   --chip-border: var(--chip-border-on-dark);
   --star-filled: var(--star-filled-on-dark);
   --star-empty: var(--star-empty-on-dark);
+  --star-outline: var(--star-outline-on-dark);
+  --text-score: var(--score-on-dark);
   --border-subtle: var(--border-subtle-on-dark);
 }
 

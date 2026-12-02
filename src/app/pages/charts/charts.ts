@@ -16,7 +16,9 @@ import {
 import { ChartAlbum, ChartsService } from '../../core/charts.service';
 import { CoverArtService } from '../../core/cover-art.service';
 import { RatingsError } from '../../core/ratings.service';
+import { Cover } from '../../shared/cover/cover';
 import { StarRating } from '../../shared/star-rating/star-rating';
+import { Win95Window } from '../../shared/window/window';
 import { ReleaseGroupListSkeleton } from '../artist/release-group-list-skeleton/release-group-list-skeleton';
 
 type ChartState =
@@ -34,7 +36,7 @@ const messageOf = (error: unknown): string =>
  * shared, survives a refresh, and works with the back button.
  */
 @Component({
-  imports: [RouterLink, StarRating, ReleaseGroupListSkeleton],
+  imports: [RouterLink, StarRating, ReleaseGroupListSkeleton, Cover, Win95Window],
   selector: 'app-charts',
   styleUrl: './charts.scss',
   templateUrl: './charts.html',
@@ -93,7 +95,6 @@ export class Charts {
     return selected && !genres.includes(selected) ? [selected, ...genres] : genres;
   });
 
-  protected readonly failedCovers = signal<ReadonlySet<string>>(new Set());
 
   protected setPeriod(value: string): void {
     this.update({ period: parsePeriod(value, this.currentYear) });
@@ -117,10 +118,6 @@ export class Charts {
 
   protected coverUrl(mbid: string): string {
     return this.coverArt.releaseGroupFront(mbid, 250);
-  }
-
-  protected onCoverError(mbid: string): void {
-    this.failedCovers.update((ids) => new Set(ids).add(mbid));
   }
 
   /** Stars can only show halves: 4.33 is shown as 4.5 stars (the exact number is next to them). */

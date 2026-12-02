@@ -1,12 +1,10 @@
-<ul class="release-groups">
+<ul class="release-groups row-list">
   @for (rg of releaseGroups(); track rg.id) {
     <li>
-      <a [routerLink]="['/album', rg.id]">
-        @if (!failedCovers().has(rg.id)) {
-          <img [src]="coverUrl(rg.id)" alt="" width="64" height="64" loading="lazy" (error)="onCoverError(rg.id)" />
-        } @else {
-          <span class="cover-placeholder" aria-hidden="true"></span>
-        }
+      <a class="row-link" [routerLink]="['/album', rg.id]">
+        <span class="row-cover">
+          <app-cover [src]="coverUrl(rg.id)" [albumTitle]="rg.title" />
+        </span>
         <span class="title">{{ rg.title }}</span>
         <span class="year">{{ year(rg['first-release-date']) }}</span>
       </a>

@@ -1,61 +1,57 @@
+// Profile page. Only theme and context variables.
+
+.profile h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  overflow-wrap: anywhere;
+}
+
 .meta {
+  margin: var(--space-1) 0 0;
   color: var(--text-muted);
+}
+
+.ratings__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-2);
+
+  h2 {
+    margin: 0;
+  }
 }
 
 .sort {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  gap: var(--space-2);
+  font-weight: 700;
 }
 
-.rating-list {
-  list-style: none;
-  padding: 0;
-  max-width: 40rem;
-
-  li {
-    display: flex;
-    gap: 0.75rem;
-    padding: 0.5rem 0;
-    border-bottom: 1px solid var(--border-subtle);
-  }
-
-  img,
-  .cover-placeholder {
-    flex-shrink: 0;
-    width: 64px;
-    height: 64px;
-    object-fit: cover;
-    background: var(--surface-placeholder);
-  }
-}
-
-.details {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
-}
-
-.album-title {
-  font-weight: 600;
+// Rows here can be tall (reviews): cover at the top, not centred.
+.rating-list > li {
+  align-items: flex-start;
 }
 
 .score-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
 
   time {
+    font-size: var(--font-size-small);
     color: var(--text-muted);
-    font-size: 0.875rem;
   }
 }
 
 // Keep the line breaks the reviewer typed.
 .review-text {
-  margin: 0.25rem 0 0;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-3);
   white-space: pre-line;
   overflow-wrap: anywhere;
 
@@ -69,21 +65,35 @@
   }
 }
 
+// "Show more": looks like a link, is a button (it toggles, it doesn't navigate).
 .link-button {
   align-self: flex-start;
   padding: 0;
-  border: 0;
-  background: none;
+  font-weight: 700;
   color: var(--link);
-  cursor: pointer;
   text-decoration: underline;
+  background: none;
+  border: 0;
+  box-shadow: none;
+
+  &:hover {
+    color: var(--link-hover);
+  }
+
+  &:active:not(:disabled) {
+    transform: none;
+    box-shadow: none;
+  }
+}
+
+// ---- Skeleton -------------------------------------------------------------------------------------
+
+.titlebar-skeleton {
+  width: 40%;
+  opacity: 0.5;
 }
 
 .skeleton-line.heading {
   height: 2em; // like the h1
-  margin: 0.67em 0;
-}
-
-.error {
-  color: var(--text-error);
+  margin: 0 0 var(--space-3);
 }

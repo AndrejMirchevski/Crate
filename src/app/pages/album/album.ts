@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
@@ -10,6 +10,8 @@ import { Release, ReleaseGroupDetails, ReleaseSummary } from '../../core/musicbr
 import { MusicBrainzService } from '../../core/musicbrainz.service';
 import { formatDuration, isMbid, pickRelease } from '../../core/musicbrainz.utils';
 import { AlbumRatings } from './album-ratings/album-ratings';
+import { Cover } from '../../shared/cover/cover';
+import { Win95Window } from '../../shared/window/window';
 
 type AlbumState =
   | { status: 'loading' }
@@ -28,7 +30,7 @@ const errorMessage = (error: unknown): string =>
   error instanceof MusicBrainzError ? error.message : 'Something went wrong. Please try again.';
 
 @Component({
-  imports: [RouterLink, NgTemplateOutlet, AlbumRatings],
+  imports: [RouterLink, NgTemplateOutlet, AlbumRatings, Cover, Win95Window],
   selector: 'app-album',
   styleUrl: './album.scss',
   templateUrl: './album.html',
@@ -69,11 +71,14 @@ export class Album {
 
   protected readonly year = computed(() => this.album()?.['first-release-date']?.slice(0, 4) ?? '');
 
+  /** Decorative "file name" for the album window's title bar, e.g. ALBUM_1997.DAT. */
+  protected readonly fileName = computed(() => {
+    const album = this.album();
+    return `${(album?.['primary-type'] ?? 'Release').toUpperCase()}_${this.year() || 'XXXX'}.DAT`;
+  });
+
   /** Cover Art Archive image. Loaded by the browser as a normal <img>, not through our queue. */
   protected readonly coverUrl = computed(() => this.coverArt.releaseGroupFront(this.mbid(), 500));
-  /** The cover URL that failed to load. Stored per URL so the next album tries its own cover. */
-  private readonly failedCoverUrl = signal<string | null>(null);
-  protected readonly showCover = computed(() => this.failedCoverUrl() !== this.coverUrl());
 
   protected readonly formatDuration = formatDuration;
 
@@ -92,10 +97,6 @@ export class Album {
         this.title.setTitle(`${album.title} · Crate`);
       }
     });
-  }
-
-  protected onCoverError(): void {
-    this.failedCoverUrl.set(this.coverUrl());
   }
 
   private loadAlbum(mbid: string): Observable<AlbumState> {

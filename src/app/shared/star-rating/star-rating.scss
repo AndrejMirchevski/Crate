@@ -1,35 +1,58 @@
+// Colours and sizes from the theme (_theme.scss): --star-filled, --star-empty and --star-outline
+// are context variables, so stars are readable on the dark background and inside windows.
+// Every star has an outline, so an empty star is a clearly visible shape, not a faint glyph.
+
 :host {
   display: inline-block;
-  line-height: 1;
+  line-height: 0;
+  --star-size: var(--star-size-input);
 }
 
 .stars {
   display: inline-flex;
-  font-size: 1.5rem;
+  gap: 2px;
 }
 
-// Display-only stars (in review lists) are smaller than the input.
+// Display-only stars (in lists, next to a number) are smaller than the input.
 .stars[role='img'] {
-  font-size: 1rem;
+  --star-size: var(--star-size-display);
 }
 
 .star {
   position: relative;
   display: inline-block;
+  width: var(--star-size);
+  height: var(--star-size);
 }
 
-.empty {
-  color: var(--star-empty);
+svg {
+  display: block;
+  width: var(--star-size);
+  height: var(--star-size);
+  overflow: visible;
 }
 
-// The filled star lies on top of the grey one, cut off at 0%, 50% or 100% of its width.
+path {
+  stroke: var(--star-outline);
+  stroke-width: 1.6px;
+  stroke-linejoin: round;
+}
+
+.empty path {
+  fill: var(--star-empty);
+}
+
+// The filled star lies on top of the empty one, cut off at 0%, 50% or 100% of its width.
 .filled {
   position: absolute;
   top: 0;
   left: 0;
+  height: 100%;
   overflow: hidden;
-  color: var(--star-filled);
-  white-space: nowrap;
+
+  path {
+    fill: var(--star-filled);
+  }
 }
 
 // Invisible click/hover areas: left half = x.5, right half = whole star.
@@ -49,8 +72,12 @@
   right: 0;
 }
 
-.interactive:focus-visible {
+.interactive {
+  padding: 2px;
+
   // The app-wide focus ring (navy + yellow), from the theme.
-  outline: 2px solid transparent;
-  box-shadow: var(--focus-ring);
+  &:focus-visible {
+    outline: 2px solid transparent;
+    box-shadow: var(--focus-ring);
+  }
 }

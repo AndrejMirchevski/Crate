@@ -10,6 +10,8 @@ import { MusicBrainzError } from '../../core/musicbrainz.errors';
 import { RatingsError, RatingsService } from '../../core/ratings.service';
 import { ScoredCandidate, rankRecommendations, scoreCandidate } from '../../core/recommendation-scoring';
 import { buildTasteProfile, ratingsNeeded } from '../../core/taste-profile';
+import { Cover } from '../../shared/cover/cover';
+import { Win95Window } from '../../shared/window/window';
 import { ReleaseGroupListSkeleton } from '../artist/release-group-list-skeleton/release-group-list-skeleton';
 
 /** How many recommendations are shown at a time. */
@@ -35,7 +37,7 @@ const messageOf = (error: unknown): string =>
  * 4. score each one and rank them; show the top 10.
  */
 @Component({
-  imports: [RouterLink, ReleaseGroupListSkeleton],
+  imports: [RouterLink, ReleaseGroupListSkeleton, Cover, Win95Window],
   selector: 'app-for-you',
   styleUrl: './for-you.scss',
   templateUrl: './for-you.html',
@@ -78,11 +80,6 @@ export class ForYou {
 
   protected coverUrl(mbid: string): string {
     return this.coverArt.releaseGroupFront(mbid, 250);
-  }
-
-  protected readonly failedCovers = signal<ReadonlySet<string>>(new Set());
-  protected onCoverError(mbid: string): void {
-    this.failedCovers.update((ids) => new Set(ids).add(mbid));
   }
 
   /** "Not interested": hide it now, save it, and bring it back if saving fails. */

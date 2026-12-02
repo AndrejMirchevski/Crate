@@ -1,30 +1,33 @@
-.release-groups {
-  list-style: none;
-  padding: 0;
-  max-width: 36rem;
+// A list of albums as rows (look: .row-list in _layout.scss). Only theme/context variables.
 
-  a {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.25rem 0;
-  }
+.row-link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  color: var(--text);
+  text-decoration: none;
 
-  img,
-  .cover-placeholder {
-    flex-shrink: 0;
-    width: 64px;
-    height: 64px;
-    object-fit: cover;
-    background: var(--surface-placeholder);
+  &:hover .title {
+    color: var(--link);
+    text-decoration: underline;
   }
+}
 
-  .title {
-    flex: 1;
-  }
+.title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
 
-  .year {
-    color: var(--text-muted);
-    font-variant-numeric: tabular-nums;
-  }
+.year {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }

@@ -1,9 +1,18 @@
+<!-- One star shape (outline + fill), used for both layers: the empty star underneath and the
+     filled star on top, cut to 0%, 50% or 100% of its width. -->
+<ng-template #starShape>
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M12 2.4l2.95 6.1 6.65.85-4.88 4.62 1.25 6.6L12 17.35l-5.97 3.22 1.25-6.6L2.4 9.35l6.65-.85z" />
+  </svg>
+</ng-template>
+
 @if (readonly()) {
   <!-- Display only: one image with a text alternative. -->
   <span class="stars" role="img" [attr.aria-label]="valueText()">
     @for (star of stars; track star) {
       <span class="star" aria-hidden="true">
-        <span class="empty">★</span><span class="filled" [style.width]="fill(star)">★</span>
+        <span class="empty"><ng-container *ngTemplateOutlet="starShape" /></span>
+        <span class="filled" [style.width]="fill(star)"><ng-container *ngTemplateOutlet="starShape" /></span>
       </span>
     }
   </span>
@@ -23,7 +32,8 @@
   >
     @for (star of stars; track star) {
       <span class="star" aria-hidden="true">
-        <span class="empty">★</span><span class="filled" [style.width]="fill(star)">★</span>
+        <span class="empty"><ng-container *ngTemplateOutlet="starShape" /></span>
+        <span class="filled" [style.width]="fill(star)"><ng-container *ngTemplateOutlet="starShape" /></span>
         <span class="half left" (click)="pick(star - 0.5)" (mouseenter)="preview(star - 0.5)"></span>
         <span class="half right" (click)="pick(star)" (mouseenter)="preview(star)"></span>
       </span>

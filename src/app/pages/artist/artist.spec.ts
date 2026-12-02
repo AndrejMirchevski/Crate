@@ -166,7 +166,8 @@ describe('Artist page', () => {
       imgs[0].dispatchEvent(new Event('error'));
       await fixture.whenStable();
       expect(el.querySelectorAll('.discography img').length).toBe(4);
-      expect(el.querySelectorAll('.discography .cover-placeholder').length).toBe(1);
+      // The shared <app-cover> now shows a generated vaporwave cover instead of a grey box.
+      expect(el.querySelectorAll('.discography app-cover svg').length).toBe(1);
     });
 
     it('note when there are more than the 100 loaded', async () => {

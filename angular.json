@@ -37,10 +37,15 @@
             "production": {
               "budgets": [
                 {
-                  // Raised from 500kB (initial bundle was 554kB with accounts): supabase-js is part of
-                  // the initial bundle, because the nav needs to know at startup whether the user is logged in.
+                  // Raised from 500kB to 700kB (initial bundle was 554kB with accounts): supabase-js is part
+                  // of the initial bundle, because the nav needs to know at startup whether the user is
+                  // logged in.
+                  // Raised to 800kB for the Windows 95 / vaporwave restyle (667kB after step 1, more with
+                  // step 2): the theme, base styles and decorations are global CSS in the initial bundle,
+                  // and every page is eagerly loaded (no lazy routes). Lazy-loading the pages would be the
+                  // way to bring it down again.
                   "type": "initial",
-                  "maximumWarning": "700kB",
+                  "maximumWarning": "800kB",
                   "maximumError": "1MB"
                 },
                 {
