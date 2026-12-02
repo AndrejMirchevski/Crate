@@ -1,13 +1,162 @@
-nav {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
+// The app shell: header window and content area. Only theme variables.
+
+.shell {
+  position: relative;
+  z-index: var(--z-content);
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-3) var(--space-6);
+
+  @media (min-width: 640px) {
+    padding-inline: var(--space-5);
+  }
 }
 
-// Pushes the account links (Log in / username + Log out) to the right.
-.account {
+// ---- Header window --------------------------------------------------------------------------
+
+.app-header {
+  margin-bottom: var(--space-5);
+}
+
+.titlebar-icon {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+
+  .disc {
+    fill: var(--color-neon-cyan);
+    stroke: var(--color-win-light);
+    stroke-width: 2;
+  }
+
+  .hole {
+    fill: var(--color-link);
+    stroke: var(--color-neon-pink);
+    stroke-width: 1.5;
+  }
+}
+
+// minmax(0, 1fr) rather than 1fr: a plain 1fr column can't get narrower than its content,
+// which pushed the page wider than a 375px phone screen.
+.app-nav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  // Phone: one column. The areas must exist at every width, or the named items get lost.
+  grid-template-areas:
+    'brand'
+    'search'
+    'links';
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3);
+
+  // Tablet: brand and links on one row, search below.
+  @media (min-width: 640px) {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'brand links'
+      'search search';
+  }
+
+  // Desktop: brand, search, links in one row.
+  @media (min-width: 1024px) {
+    grid-template-columns: auto minmax(14rem, 24rem) minmax(0, 1fr);
+    grid-template-areas: 'brand search links';
+    padding: var(--space-4);
+  }
+}
+
+.brand {
+  grid-area: brand;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  margin-left: auto;
+  gap: var(--space-3);
+  color: var(--color-deep);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--color-deep);
+  }
+}
+
+.brand__logo {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 3.25rem;
+  height: 3.25rem;
+
+  svg {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .bust {
+    fill: var(--color-neon-pink);
+  }
+
+  .face {
+    stroke: var(--color-deep);
+  }
+
+  .visor {
+    fill: var(--color-neon-green);
+    opacity: 0.85;
+  }
+}
+
+.brand__text {
+  display: flex;
+  flex-direction: column;
+}
+
+.brand__name {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.35em; // "C R A T E" without real spaces, so screen readers say "Crate"
+  text-transform: uppercase;
+  text-shadow: var(--text-shadow-glow);
+}
+
+
+.brand__tagline {
+  margin-top: var(--space-1);
+  font-family: var(--font-vt);
+  font-size: var(--font-size-vt);
+  line-height: 1;
+  color: var(--color-text-muted);
+}
+
+.search {
+  grid-area: search;
+
+  input {
+    width: 100%;
+  }
+}
+
+.links {
+  grid-area: links;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+
+  @media (min-width: 640px) {
+    justify-content: flex-end;
+  }
+}
+
+.account {
+  display: contents;
+}
+
+// ---- Content -------------------------------------------------------------------------------
+
+.app-main {
+  display: block;
 }

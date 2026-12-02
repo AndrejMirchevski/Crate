@@ -1,11 +1,15 @@
 .meta,
-.genres,
 .note {
-  color: #666;
+  color: var(--text-muted);
+}
+
+// Genre chips (look: .chip in _win95.scss).
+.genres {
+  margin: var(--space-2) 0;
 }
 
 .error {
-  color: #b00020;
+  color: var(--text-error);
 }
 
 // Skeleton sizes that match the real header and section headings.

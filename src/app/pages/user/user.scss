@@ -1,5 +1,5 @@
 .meta {
-  color: #666;
+  color: var(--text-muted);
 }
 
 .sort {
@@ -18,7 +18,7 @@
     display: flex;
     gap: 0.75rem;
     padding: 0.5rem 0;
-    border-bottom: 1px solid #eee;
+    border-bottom: 1px solid var(--border-subtle);
   }
 
   img,
@@ -27,7 +27,7 @@
     width: 64px;
     height: 64px;
     object-fit: cover;
-    background: #eee;
+    background: var(--surface-placeholder);
   }
 }
 
@@ -48,7 +48,7 @@
   gap: 0.5rem;
 
   time {
-    color: #666;
+    color: var(--text-muted);
     font-size: 0.875rem;
   }
 }
@@ -74,7 +74,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: #1a73e8;
+  color: var(--link);
   cursor: pointer;
   text-decoration: underline;
 }
@@ -85,5 +85,5 @@
 }
 
 .error {
-  color: #b00020;
+  color: var(--text-error);
 }

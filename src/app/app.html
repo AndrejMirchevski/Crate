@@ -1,23 +1,82 @@
-<nav>
-  <a routerLink="/">Crate</a>
-  <a routerLink="/charts">Charts</a>
-  <a routerLink="/for-you">For you</a>
+<!-- Sun, grid floor and scanlines. Decoration only: delete this line to remove them. -->
+<app-vapor-background />
 
-  <span class="account">
-    <!-- Nothing while the saved session is being checked, so "Log in" doesn't flash on refresh. -->
-    @if (!auth.loading() || auth.isLoggedIn()) {
-      @if (auth.isLoggedIn()) {
-        @if (auth.profile(); as profile) {
-          <a [routerLink]="['/user', profile.username]">{{ profile.username }}</a>
-        }
-        <button type="button" (click)="logOut()">Log out</button>
-      } @else {
-        <a routerLink="/login">Log in</a>
-      }
-    }
-  </span>
-</nav>
+<div class="shell">
+  <!-- The app's main window: title bar, then brand, search and navigation. -->
+  <header class="win95-window app-header">
+    <div class="win95-titlebar">
+      <span class="win95-titlebar__title">
+        <svg class="titlebar-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle class="disc" cx="12" cy="12" r="10" />
+          <circle class="hole" cx="12" cy="12" r="3" />
+        </svg>
+        CRATE.EXE // ALBUM RATING DATABASE
+      </span>
+      <span class="win95-titlebar__controls" aria-hidden="true">
+        <span class="win95-control-box">_</span>
+        <span class="win95-control-box">□</span>
+        <span class="win95-control-box">×</span>
+      </span>
+    </div>
 
-<main>
-  <router-outlet />
-</main>
+    <nav class="app-nav" aria-label="Main">
+      <!-- Current page = the home page, whatever the search (?q=...) is. -->
+      <a
+        class="brand"
+        routerLink="/"
+        routerLinkActive
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }"
+      >
+        <span class="brand__logo win95-inset-dark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" focusable="false">
+            <path class="bust" d="M22 56 L42 56 L39 44 C45 40 47 32 46 24 C45 14 38 10 31 10 C23 10 18 16 18 25 C18 33 21 39 25 44 Z" />
+            <path class="face" d="M25 24 L29 24 M35 24 L39 24" stroke-width="2.5" stroke-linecap="round" />
+            <path class="face" d="M32 24 L31 32 L34 32" stroke-width="2" fill="none" />
+            <path class="face" d="M28 37 Q32 39 36 37" stroke-width="2" fill="none" />
+            <rect class="visor" x="14" y="21" width="36" height="5" />
+          </svg>
+        </span>
+        <span class="brand__text">
+          <span class="brand__name">Crate</span>
+          <span class="brand__tagline">RATE • REVIEW • COLLECT ALBUMS</span>
+        </span>
+      </a>
+
+      <form class="search" role="search" (submit)="$event.preventDefault()">
+        <label class="visually-hidden" for="app-search">Search albums</label>
+        <input
+          id="app-search"
+          type="search"
+          placeholder="Search artist or album…"
+          autocomplete="off"
+          [value]="searchText()"
+          (input)="onSearch($any($event.target).value)"
+        />
+      </form>
+
+      <div class="links">
+        <a class="win95-btn" routerLink="/charts" routerLinkActive="is-active" ariaCurrentWhenActive="page">Charts</a>
+        <a class="win95-btn" routerLink="/for-you" routerLinkActive="is-active" ariaCurrentWhenActive="page">For you</a>
+
+        <span class="account">
+          <!-- Nothing while the saved session is being checked, so "Log in" doesn't flash on refresh. -->
+          @if (!auth.loading() || auth.isLoggedIn()) {
+            @if (auth.isLoggedIn()) {
+              @if (auth.profile(); as profile) {
+                <a class="win95-btn" [routerLink]="['/user', profile.username]" routerLinkActive="is-active" ariaCurrentWhenActive="page">{{ profile.username }}</a>
+              }
+              <button type="button" (click)="logOut()">Log out</button>
+            } @else {
+              <a class="win95-btn win95-btn--neon" routerLink="/login" routerLinkActive="is-active" ariaCurrentWhenActive="page">Log in</a>
+            }
+          }
+        </span>
+      </div>
+    </nav>
+  </header>
+
+  <main class="app-main">
+    <router-outlet />
+  </main>
+</div>

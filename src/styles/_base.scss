@@ -1,0 +1,163 @@
+// Base styles: the page, text, links, headings and form controls.
+// Only theme variables (src/styles/_theme.scss) here, no raw colours.
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  // Explicit colours: browsers that force a dark mode (Chrome's "auto dark", Samsung Internet)
+  // otherwise recolour the page. index.html also says <meta name="color-scheme" content="only light">.
+  color-scheme: only light;
+  background-color: var(--page-background-color);
+  color: var(--text);
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: var(--page-background-color);
+  background-image: var(--page-background);
+  background-attachment: fixed;
+  color: var(--text); // the context colour: light on the background, black inside windows
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  overflow-x: hidden;
+}
+
+::selection {
+  background: var(--selection-background);
+  color: var(--selection-text);
+}
+
+// ---- Headings: album and page titles in Playfair Display ---------------------------------------
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+h1 {
+  font-size: var(--font-size-title);
+}
+
+h2 {
+  font-size: var(--font-size-title-small);
+}
+
+h3 {
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  font-weight: 700;
+}
+
+// ---- Links: colour by context (light cyan on the dark background, navy inside windows) -------
+
+a {
+  color: var(--link);
+  text-underline-offset: 0.15em;
+}
+
+// Hover: a different colour AND a thicker underline, so it doesn't rely on colour alone.
+a:hover {
+  color: var(--link-hover);
+  text-decoration-thickness: 2px;
+}
+
+// ---- Buttons: Windows 95 raised buttons by default --------------------------------------------
+
+button {
+  padding: var(--space-1) var(--space-3);
+  font-family: var(--font-body);
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  color: var(--color-text);
+  background-color: var(--color-win-face);
+  border: var(--bevel-width) solid;
+  border-color: var(--bevel-raised-light) var(--bevel-raised-dark) var(--bevel-raised-dark) var(--bevel-raised-light);
+  box-shadow: var(--shadow-raised);
+  border-radius: 0;
+  cursor: pointer;
+  transition: transform var(--duration-press) ease;
+}
+
+button:active:not(:disabled) {
+  border-color: var(--bevel-raised-dark) var(--bevel-raised-light) var(--bevel-raised-light) var(--bevel-raised-dark);
+  box-shadow: var(--shadow-sunken);
+  transform: translate(1px, 1px);
+}
+
+button:disabled {
+  color: var(--color-win-shadow);
+  text-shadow: 1px 1px 0 var(--color-win-light);
+  cursor: not-allowed;
+}
+
+// ---- Text fields, selects, text areas: sunken white fields -------------------------------------
+
+input,
+select,
+textarea {
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  color: var(--color-text);
+  background-color: var(--color-field);
+  border: var(--bevel-width) solid;
+  border-color: var(--bevel-sunken-light) var(--bevel-sunken-dark) var(--bevel-sunken-dark) var(--bevel-sunken-light);
+  box-shadow: var(--shadow-sunken);
+  border-radius: 0;
+}
+
+input:focus,
+textarea:focus {
+  background-color: var(--color-field-focus);
+}
+
+::placeholder {
+  color: var(--color-placeholder);
+  opacity: 1;
+}
+
+// ---- Focus: always visible, on grey windows and on the dark background -------------------------
+// Two rings: navy (shows on grey) and yellow (shows on the dark background).
+
+:focus-visible {
+  outline: 2px solid transparent; // still shows in Windows high-contrast mode
+  box-shadow: var(--focus-ring);
+}
+
+// ---- Reduced motion: switch off every animation and transition ---------------------------------
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+// ---- Scrollbars (WebKit/Blink) in the Windows 95 style ------------------------------------------
+
+::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-win-highlight);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-win-face);
+  border: var(--bevel-width) solid;
+  border-color: var(--bevel-raised-light) var(--bevel-raised-dark) var(--bevel-raised-dark) var(--bevel-raised-light);
+}

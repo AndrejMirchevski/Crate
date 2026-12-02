@@ -102,7 +102,8 @@ describe('Artist page', () => {
       expect(text(el.querySelector('h1'))).toBe('Radiohead');
       const meta = [...el.querySelectorAll('.artist .meta')].map(text);
       expect(meta).toEqual(['Group · United Kingdom', 'Active: 1985 – present']);
-      expect(text(el.querySelector('.genres'))).toBe('alternative rock, art rock');
+      // Genres are chips now (one per genre), still most voted first.
+      expect([...el.querySelectorAll('.genres .chip')].map((c) => text(c))).toEqual(['alternative rock', 'art rock']);
     });
 
     it('labels a person’s dates as birth and death, not years active', async () => {

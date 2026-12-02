@@ -1,10 +1,13 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, debounceTime, distinctUntilChanged, map, of, startWith, switchMap } from 'rxjs';
+import { CoverArtService } from '../../core/cover-art.service';
 import { MusicBrainzError } from '../../core/musicbrainz.errors';
 import { MusicBrainzService } from '../../core/musicbrainz.service';
 import { ReleaseGroup } from '../../core/musicbrainz.models';
+import { Cover } from '../../shared/cover/cover';
+import { Win95Window } from '../../shared/window/window';
 
 const MIN_QUERY_LENGTH = 2;
 const DEBOUNCE_MS = 400;
@@ -17,16 +20,21 @@ type SearchState =
   | { status: 'done'; results: ReleaseGroup[] };
 
 @Component({
-  imports: [RouterLink],
+  imports: [RouterLink, Cover, Win95Window],
   selector: 'app-home',
   styleUrl: './home.scss',
   templateUrl: './home.html',
 })
 export class Home {
   private readonly musicBrainz = inject(MusicBrainzService);
+  private readonly coverArt = inject(CoverArtService);
 
-  /** What is currently typed in the input (updates on every keystroke). */
-  protected readonly query = signal('');
+  /**
+   * The search text from the URL (/?q=...), bound by the router (withComponentInputBinding).
+   * The search box itself is in the app's header (app.html); typing there updates the URL.
+   */
+  readonly q = input<string>();
+  protected readonly query = computed(() => this.q() ?? '');
 
   /** The search state, produced by the RxJS pipeline below. */
   protected readonly state = toSignal(
@@ -46,17 +54,13 @@ export class Home {
     return s.status === 'done' ? s.results : [];
   });
 
-  /** Title widths of the placeholder result rows while searching. */
-  protected readonly skeletonTitleWidths = ['14rem', '10rem', '17rem', '12rem', '15rem'];
+  /** Title widths of the placeholder cards while searching. */
+  protected readonly skeletonTitleWidths = ['80%', '60%', '90%', '70%', '75%'];
 
   protected readonly errorMessage = computed(() => {
     const s = this.state();
     return s.status === 'error' ? s.message : '';
   });
-
-  protected onInput(event: Event): void {
-    this.query.set((event.target as HTMLInputElement).value);
-  }
 
   /** One search: emits 'loading' straight away, then 'done' or 'error'. */
   private search(q: string) {
@@ -81,5 +85,14 @@ export class Home {
 
   protected year(rg: ReleaseGroup): string {
     return rg['first-release-date']?.slice(0, 4) ?? '';
+  }
+
+  protected coverUrl(rg: ReleaseGroup): string {
+    return this.coverArt.releaseGroupFront(rg.id, 250);
+  }
+
+  /** Decorative "file name" for a card's title bar, e.g. ALBUM_2001.DAT. */
+  protected fileName(rg: ReleaseGroup): string {
+    return `${(rg['primary-type'] ?? 'Release').toUpperCase()}_${this.year(rg) || 'XXXX'}.DAT`;
   }
 }

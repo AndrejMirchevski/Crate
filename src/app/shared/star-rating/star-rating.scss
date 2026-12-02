@@ -19,7 +19,7 @@
 }
 
 .empty {
-  color: #ccc;
+  color: var(--star-empty);
 }
 
 // The filled star lies on top of the grey one, cut off at 0%, 50% or 100% of its width.
@@ -28,7 +28,7 @@
   top: 0;
   left: 0;
   overflow: hidden;
-  color: #e6a700;
+  color: var(--star-filled);
   white-space: nowrap;
 }
 
@@ -50,7 +50,7 @@
 }
 
 .interactive:focus-visible {
-  outline: 2px solid #1a73e8;
-  outline-offset: 2px;
-  border-radius: 2px;
+  // The app-wide focus ring (navy + yellow), from the theme.
+  outline: 2px solid transparent;
+  box-shadow: var(--focus-ring);
 }

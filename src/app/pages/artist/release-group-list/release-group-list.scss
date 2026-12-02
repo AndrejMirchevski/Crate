@@ -16,7 +16,7 @@
     width: 64px;
     height: 64px;
     object-fit: cover;
-    background: #eee;
+    background: var(--surface-placeholder);
   }
 
   .title {
@@ -24,7 +24,7 @@
   }
 
   .year {
-    color: #666;
+    color: var(--text-muted);
     font-variant-numeric: tabular-nums;
   }
 }

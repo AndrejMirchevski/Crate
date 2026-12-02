@@ -1,0 +1,95 @@
+// Colours of the generated covers: all theme variables (src/styles/_theme.scss).
+
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--cover-ground);
+}
+
+img,
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+img {
+  object-fit: cover;
+}
+
+// Fills
+.c-sun {
+  fill: var(--cover-sun);
+}
+.c-ground {
+  fill: var(--cover-ground);
+}
+.c-line-2 {
+  fill: var(--cover-line-2);
+}
+.c-purple {
+  fill: var(--cover-sky-middle);
+}
+.c-accent {
+  fill: var(--cover-accent);
+}
+.c-white {
+  fill: var(--color-win-light);
+}
+.c-none {
+  fill: none;
+}
+
+// Strokes
+.c-stroke-1 {
+  stroke: var(--cover-line-1);
+}
+.c-stroke-2 {
+  stroke: var(--cover-line-2);
+}
+.c-stroke-accent {
+  stroke: var(--cover-accent);
+}
+.c-stroke-sun {
+  stroke: var(--cover-sun);
+}
+.c-stroke-ground {
+  stroke: var(--cover-ground);
+}
+
+// Gradient stops
+.c-sky-top {
+  stop-color: var(--cover-sky-top);
+}
+.c-sky-middle {
+  stop-color: var(--cover-sky-middle);
+}
+.c-sky-low {
+  stop-color: var(--cover-sky-low);
+}
+.c-sun-stop {
+  stop-color: var(--cover-sun);
+}
+.c-line-1-stop {
+  stop-color: var(--cover-line-1);
+}
+
+// The album title on the cover
+.c-text {
+  fill: var(--cover-text);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.c-text--serif {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-style: italic;
+}
+
+.c-text--sun {
+  fill: var(--cover-sun);
+}

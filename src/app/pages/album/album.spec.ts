@@ -92,7 +92,8 @@ describe('Album page', () => {
     expect(el.querySelector('.artists')!.textContent).toBe('Radiohead & Guest');
     expect(el.querySelector('.meta')!.textContent).toContain('1997');
     expect(el.querySelector('.meta')!.textContent).toContain('Album');
-    expect(el.querySelector('.genres')!.textContent).toContain('alternative rock, art rock');
+    // Genres are chips now (one per genre), still most voted first.
+    expect([...el.querySelectorAll('.genres .chip')].map((c) => c.textContent!.trim())).toEqual(['alternative rock', 'art rock']);
     // The ratings section, for this album.
     expect(el.querySelector('app-album-ratings')).toBeTruthy();
     expect(getAlbumRatings).toHaveBeenCalledWith(OK_COMPUTER);

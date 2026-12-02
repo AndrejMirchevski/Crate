@@ -1,39 +1,167 @@
-input {
-  width: 100%;
-  max-width: 28rem;
-  padding: 0.5rem;
-  font-size: 1rem;
+// Home / search page. Only theme variables.
+
+// ---- Heading on the background ------------------------------------------------------------------
+
+.directory {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
+  padding: 0 var(--space-1);
 }
 
-.results {
-  list-style: none;
-  padding: 0;
+.directory__title {
+  margin: 0;
+  color: var(--text);
+  text-shadow: var(--text-shadow-glow);
+}
 
-  li {
-    padding: 0.4rem 0;
+.directory__count {
+  margin: 0;
+  color: var(--text);
+}
+
+.directory__number {
+  color: var(--text-accent);
+}
+
+// ---- Dialog windows (welcome, error, empty) ------------------------------------------------------
+
+.dialog {
+  max-width: 28rem;
+  margin: var(--space-6) auto;
+  text-align: center;
+
+  p {
+    margin: var(--space-2) 0;
   }
 }
 
-.meta {
-  margin-left: 0.5rem;
-  color: #666;
+.dialog__icon {
+  font-size: 2rem;
+}
+
+.dialog__headline {
+  color: var(--link);
 }
 
 .error {
-  color: #b00020;
+  color: var(--text-error);
+  font-weight: 700;
 }
 
-// Skeleton result rows: one line high, like a real result (title, then the grey meta text).
-.skeleton-result {
+// ---- Album grid ----------------------------------------------------------------------------------
+
+.album-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: 640px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (min-width: 1024px) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.album-card {
+  position: relative; // for the stretched link
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
+  flex-direction: column;
+  transition: transform var(--duration-hover) ease;
 
-  .skeleton-line {
-    margin: 0.1em 0;
+  &:hover {
+    transform: translateY(-2px);
   }
 
-  .meta-skeleton {
-    width: 9rem;
+  // Keyboard focus on the title link: ring around the whole card.
+  &:has(.album-card__link:focus-visible) {
+    box-shadow: var(--shadow-window), var(--focus-ring);
   }
+}
+
+.album-card__body {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.album-card__cover {
+  display: block;
+  flex-shrink: 0;
+  width: var(--cover-thumb-size);
+  height: var(--cover-thumb-size);
+  box-shadow: var(--shadow-cover);
+}
+
+.album-card__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.album-card__title {
+  margin: 0;
+  font-size: var(--font-size-title-small);
+  overflow-wrap: anywhere;
+}
+
+.album-card__link {
+  color: var(--text);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--link);
+    text-decoration: underline;
+  }
+
+  // The focus ring is drawn around the whole card instead (see .album-card:has(...)).
+  &:focus-visible {
+    box-shadow: none;
+  }
+
+  // Stretched link: the whole card is clickable, with only one tab stop.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+}
+
+.album-card__artist {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  color: var(--link-hover);
+  overflow-wrap: anywhere;
+}
+
+.album-card__meta {
+  align-self: flex-start;
+  margin: auto 0 0;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--font-size-tiny);
+}
+
+// ---- Skeleton cards -----------------------------------------------------------------------------
+
+.titlebar-skeleton {
+  width: 40%;
+  opacity: 0.5;
+}
+
+.title-skeleton {
+  height: 1.4em;
+}
+
+.meta-skeleton {
+  width: 50%;
 }

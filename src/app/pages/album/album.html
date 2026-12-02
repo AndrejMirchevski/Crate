@@ -68,7 +68,12 @@
         @if (album['primary-type']) { · {{ album['primary-type'] }} }
       </p>
       @if (genres().length > 0) {
-        <p class="genres">{{ genres().join(', ') }}</p>
+        <!-- Chips: readable on the dark background and in windows (.chip, _win95.scss). -->
+        <ul class="genres chips" aria-label="Genres">
+          @for (genre of genres(); track genre) {
+            <li class="chip">{{ genre }}</li>
+          }
+        </ul>
       }
     </div>
   </article>

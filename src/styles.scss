@@ -1,2 +1,5 @@
-/* You can add global styles to this file, and also import other style files */
-@use 'styles/skeleton';
+// Global styles. Order matters: the theme's variables first, then what uses them.
+@use 'styles/theme'; // every colour, font, size: change the look here
+@use 'styles/base'; // page, text, links, buttons, fields, focus, reduced motion
+@use 'styles/win95'; // .win95-window, .win95-titlebar, .win95-inset, .win95-btn ...
+@use 'styles/skeleton'; // loading placeholders, .visually-hidden

@@ -1,0 +1,1764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>C R A T E 95 // Album Rating Database</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Pixel, Editorial Serif, and Retro Monospace -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;1,600;1,800&family=Press+Start+2P&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=VT323&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            vaporPink: '#ff71ce',
+            vaporCyan: '#01cdfe',
+            vaporGreen: '#05ffa1',
+            vaporPurple: '#b967ff',
+            vaporYellow: '#fffb96',
+            winGray: '#c0c0c0',
+            winDark: '#808080',
+            winLight: '#ffffff',
+            winBlue: '#000080',
+            deepVoid: '#120428',
+          },
+          fontFamily: {
+            pixel: ['"Press Start 2P"', 'monospace'],
+            vt: ['"VT323"', 'monospace'],
+            serif: ['"Playfair Display"', 'serif'],
+            mono: ['"Space Mono"', 'monospace'],
+          },
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --pink: #ff71ce;
+      --cyan: #01cdfe;
+      --purple: #b967ff;
+      --green: #05ffa1;
+      --yellow: #fffb96;
+      --win-bg: #c0c0c0;
+      --win-light: #ffffff;
+      --win-shadow: #808080;
+      --win-dark: #404040;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #0d0221;
+      background-image: 
+        radial-gradient(circle at 50% 15%, rgba(255, 113, 206, 0.25) 0%, transparent 50%),
+        radial-gradient(circle at 85% 60%, rgba(1, 205, 254, 0.2) 0%, transparent 45%),
+        linear-gradient(180deg, #0d0221 0%, #1d083d 45%, #3a0ca3 80%, #f72585 100%);
+      background-attachment: fixed;
+      color: #f8f9fa;
+      font-family: 'Space Mono', monospace;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Animated 3D Perspective Wireframe Floor */
+    .vapor-grid-container {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 42vh;
+      perspective: 360px;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .vapor-grid {
+      position: absolute;
+      top: 0;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background-image: 
+        linear-gradient(to right, rgba(1, 205, 254, 0.45) 2px, transparent 2px),
+        linear-gradient(to bottom, rgba(255, 113, 206, 0.55) 2px, transparent 2px);
+      background-size: 60px 45px;
+      transform: rotateX(72deg);
+      transform-origin: top center;
+      animation: gridScroll 3.5s linear infinite;
+      mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,1) 30%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,1) 30%);
+    }
+
+    @keyframes gridScroll {
+      0% { background-position: 0 0; }
+      100% { background-position: 0 45px; }
+    }
+
+    /* Subtle CRT Scanline Overlay */
+    .crt-overlay {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%, 
+        rgba(0, 0, 0, 0.08) 50%
+      ), linear-gradient(
+        90deg,
+        rgba(255, 0, 0, 0.03),
+        rgba(0, 255, 0, 0.01),
+        rgba(0, 0, 255, 0.03)
+      );
+      background-size: 100% 3px, 6px 100%;
+      z-index: 9999;
+      pointer-events: none;
+    }
+
+    /* Windows 95/98 Classic Bevel Borders */
+    .win95-window {
+      background-color: var(--win-bg);
+      color: #000000;
+      border-top: 2px solid var(--win-light);
+      border-left: 2px solid var(--win-light);
+      border-right: 2px solid var(--win-dark);
+      border-bottom: 2px solid var(--win-dark);
+      box-shadow: 
+        inset 1px 1px 0px #dfdfdf,
+        inset -1px -1px 0px var(--win-shadow),
+        6px 6px 0px rgba(13, 2, 33, 0.75);
+    }
+
+    .win95-inset {
+      background-color: #ffffff;
+      border-top: 2px solid var(--win-shadow);
+      border-left: 2px solid var(--win-shadow);
+      border-right: 2px solid var(--win-light);
+      border-bottom: 2px solid var(--win-light);
+      box-shadow: inset 1px 1px 0px var(--win-dark);
+    }
+
+    .win95-inset-dark {
+      background-color: #130729;
+      color: #05ffa1;
+      border-top: 2px solid var(--win-shadow);
+      border-left: 2px solid var(--win-shadow);
+      border-right: 2px solid var(--win-light);
+      border-bottom: 2px solid var(--win-light);
+      box-shadow: inset 1px 1px 0px #000000;
+    }
+
+    .win95-btn {
+      background-color: var(--win-bg);
+      color: #000000;
+      border-top: 2px solid var(--win-light);
+      border-left: 2px solid var(--win-light);
+      border-right: 2px solid var(--win-dark);
+      border-bottom: 2px solid var(--win-dark);
+      box-shadow: inset -1px -1px 0px var(--win-shadow);
+      transition: transform 0.05s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .win95-btn:active, .win95-btn.active {
+      border-top: 2px solid var(--win-dark);
+      border-left: 2px solid var(--win-dark);
+      border-right: 2px solid var(--win-light);
+      border-bottom: 2px solid var(--win-light);
+      box-shadow: inset 1px 1px 0px var(--win-shadow);
+      transform: translate(1px, 1px);
+    }
+
+    .win95-btn-neon {
+      background: linear-gradient(90deg, #ff71ce 0%, #b967ff 50%, #01cdfe 100%);
+      color: #0d0221;
+      font-weight: 700;
+      border-top: 2px solid #ffffff;
+      border-left: 2px solid #ffffff;
+      border-right: 2px solid #2b0954;
+      border-bottom: 2px solid #2b0954;
+      text-shadow: 0px 1px 0px rgba(255,255,255,0.5);
+    }
+
+    .win95-btn-neon:active {
+      border-top: 2px solid #2b0954;
+      border-left: 2px solid #2b0954;
+      border-right: 2px solid #ffffff;
+      border-bottom: 2px solid #ffffff;
+      transform: translate(1px, 1px);
+    }
+
+    .win95-titlebar {
+      background: linear-gradient(90deg, #000080 0%, #ff71ce 65%, #01cdfe 100%);
+      color: #ffffff;
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: bold;
+      text-shadow: 1px 1px 0 #000040;
+    }
+
+    .win95-titlebar-inactive {
+      background: linear-gradient(90deg, #4b1d78 0%, #8b3a8d 100%);
+    }
+
+    .win95-control-box {
+      width: 18px;
+      height: 16px;
+      background: var(--win-bg);
+      color: #000;
+      font-size: 11px;
+      line-height: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-top: 1.5px solid #fff;
+      border-left: 1.5px solid #fff;
+      border-right: 1.5px solid #404040;
+      border-bottom: 1.5px solid #404040;
+      font-family: sans-serif;
+      font-weight: bold;
+    }
+
+    /* Spinning Vinyl / CD Animation */
+    @keyframes spinDisc {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .disc-spin {
+      animation: spinDisc 6s linear infinite;
+    }
+
+    .disc-spin-paused {
+      animation-play-state: paused;
+    }
+
+    /* Audio Visualizer Bars */
+    @keyframes eqBounce {
+      0%, 100% { height: 20%; }
+      50% { height: 95%; }
+    }
+
+    .eq-bar {
+      animation: eqBounce 0.8s ease-in-out infinite;
+    }
+
+    /* Custom Range Slider for Rating */
+    input[type="range"].vapor-slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 14px;
+      background: #1a0933;
+      border-top: 2px solid #404040;
+      border-left: 2px solid #404040;
+      border-right: 2px solid #ffffff;
+      border-bottom: 2px solid #ffffff;
+      outline: none;
+    }
+
+    input[type="range"].vapor-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 26px;
+      background: #c0c0c0;
+      border-top: 2px solid #ffffff;
+      border-left: 2px solid #ffffff;
+      border-right: 2px solid #404040;
+      border-bottom: 2px solid #404040;
+      cursor: pointer;
+    }
+
+    /* Glitch / Chromatic Text Shadow */
+    .vapor-text-glow {
+      text-shadow: 2px 2px 0px #ff71ce, -2px -1px 0px #01cdfe;
+    }
+
+    /* Respect reduced-motion settings */
+    @media (prefers-reduced-motion: reduce) {
+      .vapor-grid, .disc-spin, .eq-bar { animation: none !important; }
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 14px;
+      height: 14px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #dfdfdf;
+      border-left: 1px solid #808080;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #c0c0c0;
+      border-top: 2px solid #ffffff;
+      border-left: 2px solid #ffffff;
+      border-right: 2px solid #404040;
+      border-bottom: 2px solid #404040;
+    }
+  </style>
+</head>
+<body class="pb-14 selection:bg-vaporPink selection:text-deepVoid">
+
+  <!-- CRT Scanlines -->
+  <div class="crt-overlay" aria-hidden="true"></div>
+
+  <!-- Perspective Wireframe Floor -->
+  <div class="vapor-grid-container" aria-hidden="true">
+    <div class="vapor-grid"></div>
+  </div>
+
+  <!-- Retro Sun Horizon Glow -->
+  <div class="fixed top-20 left-1/2 -translate-x-1/2 w-[340px] h-[340px] sm:w-[480px] sm:h-[480px] rounded-full pointer-events-none z-0 opacity-35"
+       style="background: linear-gradient(180deg, #fffb96 0%, #ff71ce 55%, #b967ff 100%); filter: blur(2px); mask-image: repeating-linear-gradient(to bottom, black 0px, black 14px, transparent 14px, transparent 18px); -webkit-mask-image: repeating-linear-gradient(to bottom, black 0px, black 14px, transparent 14px, transparent 18px);">
+  </div>
+
+  <!-- MAIN APP CONTAINER -->
+  <div class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6">
+
+    <!-- TOP RETRO OS WINDOW NAVIGATION BAR -->
+    <header class="win95-window mb-6">
+      <div class="win95-titlebar">
+        <div class="flex items-center gap-2">
+          <!-- Mini CD Icon -->
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="10" fill="#01cdfe" stroke="#fff" stroke-width="2"/>
+            <circle cx="12" cy="12" r="3" fill="#000080" stroke="#ff71ce" stroke-width="1.5"/>
+          </svg>
+          <span class="font-pixel text-[10px] sm:text-xs tracking-wider truncate">CRATE_95.EXE // ALBUM RATING DATABASE</span>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <span class="win95-control-box">_</span>
+          <span class="win95-control-box">□</span>
+          <span class="win95-control-box">×</span>
+        </div>
+      </div>
+
+      <!-- Menu Strip -->
+      <div class="bg-[#c0c0c0] border-b border-[#808080] px-3 py-1 flex flex-wrap items-center justify-between text-xs font-mono text-black gap-2">
+        <div class="flex items-center gap-4">
+          <span class="cursor-pointer hover:bg-[#000080] hover:text-white px-1"><u>F</u>ile</span>
+          <span class="cursor-pointer hover:bg-[#000080] hover:text-white px-1"><u>E</u>dit</span>
+          <span class="cursor-pointer hover:bg-[#000080] hover:text-white px-1"><u>V</u>iew</span>
+          <span class="cursor-pointer hover:bg-[#000080] hover:text-white px-1"><u>A</u>esthetic</span>
+          <span class="hidden sm:inline cursor-pointer hover:bg-[#000080] hover:text-white px-1"><u>H</u>elp</span>
+        </div>
+        <div class="flex items-center gap-2 text-[11px] text-[#333]">
+          <span class="inline-block w-2 h-2 rounded-full bg-[#05ffa1] border border-black"></span>
+          <span>NETSCAPE_MALL_LINK: CONNECTED</span>
+        </div>
+      </div>
+
+      <!-- Brand & Controls Deck -->
+      <div class="p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <!-- Brand Logo -->
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 sm:w-14 sm:h-14 win95-inset-dark flex items-center justify-center shrink-0 relative overflow-hidden">
+            <!-- Helios Bust Mini SVG -->
+            <svg viewBox="0 0 64 64" class="w-11 h-11">
+              <defs>
+                <linearGradient id="bustGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#ff71ce"/>
+                  <stop offset="100%" stop-color="#01cdfe"/>
+                </linearGradient>
+              </defs>
+              <path d="M22 56 L42 56 L39 44 C45 40 47 32 46 24 C45 14 38 10 31 10 C23 10 18 16 18 25 C18 33 21 39 25 44 Z" fill="url(#bustGrad)"/>
+              <path d="M25 24 L29 24 M35 24 L39 24" stroke="#120428" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M32 24 L31 32 L34 32" stroke="#120428" stroke-width="2" fill="none"/>
+              <path d="M28 37 Q32 39 36 37" stroke="#120428" stroke-width="2" fill="none"/>
+              <rect x="14" y="21" width="36" height="5" fill="#05ffa1" opacity="0.85"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="font-serif italic font-extrabold text-2xl sm:text-3xl tracking-widest text-[#120428] leading-none"
+                style="text-shadow: 2px 2px 0px #ff71ce, -1px -1px 0px #01cdfe;">
+              C R A T E <span class="font-pixel text-sm sm:text-base not-italic text-[#000080]">95</span>
+            </h1>
+            <p class="font-vt text-lg sm:text-xl text-[#333] tracking-wider leading-tight mt-0.5">
+              音楽評価システム // RATE • REVIEW • COLLECT ALBUMS
+            </p>
+          </div>
+        </div>
+
+        <!-- Search & + Log Album Action -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+          <div class="relative flex-1 sm:w-64">
+            <input 
+              type="text" 
+              id="searchInput"
+              placeholder="Search artist, album, genre..." 
+              class="w-full win95-inset px-3 py-2 text-xs sm:text-sm font-mono text-black placeholder-gray-500 focus:outline-none focus:bg-[#fffdf0]"
+            />
+            <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-500 pointer-events-none">🔍</span>
+          </div>
+
+          <button 
+            id="openLogModalBtn"
+            class="win95-btn-neon px-4 py-2 font-pixel text-[10px] sm:text-xs flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer">
+            <span>+ LOG ALBUM</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Genre / Vibe Filter Pills & Sort Controls -->
+      <div class="px-3 sm:px-4 pb-3 pt-1 border-t border-[#808080] flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <!-- Genre Pills -->
+        <div class="flex flex-wrap items-center gap-1.5" id="genreFilterContainer">
+          <button data-genre="All" class="genre-pill win95-btn active px-3 py-1 text-xs font-bold bg-[#000080] text-white">ALL ALBUMS</button>
+          <button data-genre="Rock" class="genre-pill win95-btn px-3 py-1 text-xs font-bold">ROCK</button>
+          <button data-genre="Hip Hop" class="genre-pill win95-btn px-3 py-1 text-xs font-bold">HIP HOP</button>
+          <button data-genre="Jazz" class="genre-pill win95-btn px-3 py-1 text-xs font-bold">JAZZ</button>
+          <button data-genre="Electronic" class="genre-pill win95-btn px-3 py-1 text-xs font-bold">ELECTRONIC</button>
+          <button data-genre="Metal" class="genre-pill win95-btn px-3 py-1 text-xs font-bold">METAL</button>
+          <button data-genre="Pop" class="genre-pill win95-btn px-3 py-1 text-xs font-bold">POP</button>
+        </div>
+
+        <!-- Sort & Vibe Quick Filter -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <label for="vibeFilterSelect" class="font-bold text-[#222]">MOOD:</label>
+          <select id="vibeFilterSelect" class="win95-inset px-2 py-1 text-xs font-mono text-black cursor-pointer">
+            <option value="All">All Moods ✨</option>
+            <option value="Late Night">Late Night 🌙</option>
+            <option value="Energetic">Energetic ⚡</option>
+            <option value="Melancholic">Melancholic 🌧️</option>
+            <option value="Atmospheric">Atmospheric 🌌</option>
+            <option value="Nostalgic">Nostalgic 📼</option>
+            <option value="Dreamy">Dreamy ☁️</option>
+          </select>
+
+          <label for="sortSelect" class="font-bold text-[#222] ml-1">SORT:</label>
+          <select id="sortSelect" class="win95-inset px-2 py-1 text-xs font-mono text-black cursor-pointer">
+            <option value="highest">Highest Rated ★</option>
+            <option value="recent">Newest Release 🕒</option>
+            <option value="reviews">Most Rated 💬</option>
+          </select>
+        </div>
+      </div>
+    </header>
+
+    <!-- FEATURED "ALBUM OF THE DAY" HERO WINDOW -->
+    <section class="win95-window mb-8">
+      <div class="win95-titlebar">
+        <div class="flex items-center gap-2">
+          <span class="font-pixel text-[10px] sm:text-xs">★ FEATURED_DISC_OF_THE_DAY.WAV</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-vt tracking-widest bg-black/40 px-2 py-0.5 text-[#05ffa1]">BROADCASTING 432Hz</span>
+          <span class="win95-control-box">?</span>
+        </div>
+      </div>
+
+      <div class="p-4 sm:p-6 bg-gradient-to-br from-[#190836] via-[#2b0c54] to-[#120428] text-white relative overflow-hidden">
+        <!-- Decorative Checkered Floor Accent in Corner -->
+        <div class="hidden lg:block absolute right-0 bottom-0 w-64 h-24 opacity-25 pointer-events-none"
+             style="background-image: conic-gradient(#ff71ce 90deg, #01cdfe 90deg 180deg, #ff71ce 180deg 270deg, #01cdfe 270deg); background-size: 24px 24px; transform: skewX(-35deg);">
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center relative z-10">
+          
+          <!-- Left: Album Art + Spinning Vinyl Disc -->
+          <div class="lg:col-span-5 flex items-center justify-center sm:justify-start">
+            <div class="relative flex items-center">
+              <!-- Album Sleeve -->
+              <div id="heroCoverArt" class="w-44 h-44 sm:w-56 sm:h-56 relative z-10 border-2 border-white shadow-[0_0_25px_rgba(255,113,206,0.6)] shrink-0 overflow-hidden">
+                <!-- Populated by JS -->
+              </div>
+
+              <!-- Spinning CD / Vinyl protruding on right -->
+              <div id="heroVinylDisc" class="w-40 h-40 sm:w-52 sm:h-52 -ml-16 sm:-ml-20 rounded-full disc-spin relative flex items-center justify-center shadow-2xl border-2 border-[#01cdfe]"
+                   style="background: conic-gradient(from 0deg, #111, #3b1c63, #ff71ce, #01cdfe, #111, #2a0e4d, #05ffa1, #111);">
+                <!-- Vinyl Grooves -->
+                <div class="w-32 h-32 sm:w-40 sm:h-40 rounded-full border border-white/20 flex items-center justify-center">
+                  <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full border border-white/20 flex items-center justify-center">
+                    <!-- Center Label -->
+                    <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-tr from-[#ff71ce] to-[#fffb96] border-2 border-black flex items-center justify-center">
+                      <div class="w-4 h-4 rounded-full bg-[#120428] border border-white"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Hero Metadata, Equalizer, Tracklist & CTA -->
+          <div class="lg:col-span-7 flex flex-col justify-between space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="px-2 py-0.5 bg-[#ff71ce] text-[#120428] font-pixel text-[10px]">ALBUM OF THE DAY</span>
+                  <span id="heroGenreYear" class="font-vt text-lg text-[#01cdfe] tracking-wider">ROCK • 1997</span>
+                </div>
+                <h2 id="heroTitle" class="font-serif italic font-extrabold text-3xl sm:text-4xl text-white vapor-text-glow tracking-wide">
+                  OK Computer
+                </h2>
+                <p id="heroArtist" class="font-mono text-sm sm:text-base text-[#05ffa1] mt-0.5">
+                  RADIOHEAD
+                </p>
+              </div>
+
+              <!-- Community Score Box -->
+              <div class="win95-window p-2.5 text-center min-w-[105px]">
+                <div class="text-[10px] font-bold text-[#000080] uppercase">AVG RATING</div>
+                <div id="heroScore" class="font-pixel text-xl sm:text-2xl text-[#d60087] my-1">4.28</div>
+                <div id="heroRatingCount" class="text-[10px] font-mono text-gray-700">312 ratings</div>
+              </div>
+            </div>
+
+            <!-- Audio Visualizer & Interactive Play/Pause Toggle -->
+            <div class="win95-inset-dark p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <button id="toggleSpinBtn" class="win95-btn px-3 py-1.5 text-xs font-bold flex items-center gap-1.5">
+                  <span id="spinBtnIcon">❚❚</span> <span id="spinBtnText">PAUSE DECK</span>
+                </button>
+                <div>
+                  <div class="text-[11px] text-gray-400">FEATURED TRACK:</div>
+                  <div id="heroFeaturedTrack" class="font-vt text-xl text-[#fffb96] tracking-wide">Paranoid Android</div>
+                </div>
+              </div>
+
+              <!-- Animated Equalizer Bars -->
+              <div id="eqContainer" class="flex items-end gap-1 h-8 px-2">
+                <div class="eq-bar w-1.5 bg-[#ff71ce]" style="animation-delay: 0.1s"></div>
+                <div class="eq-bar w-1.5 bg-[#01cdfe]" style="animation-delay: 0.3s"></div>
+                <div class="eq-bar w-1.5 bg-[#05ffa1]" style="animation-delay: 0.0s"></div>
+                <div class="eq-bar w-1.5 bg-[#b967ff]" style="animation-delay: 0.4s"></div>
+                <div class="eq-bar w-1.5 bg-[#fffb96]" style="animation-delay: 0.2s"></div>
+                <div class="eq-bar w-1.5 bg-[#ff71ce]" style="animation-delay: 0.5s"></div>
+                <div class="eq-bar w-1.5 bg-[#01cdfe]" style="animation-delay: 0.15s"></div>
+                <div class="eq-bar w-1.5 bg-[#05ffa1]" style="animation-delay: 0.35s"></div>
+              </div>
+            </div>
+
+            <!-- Tracklist Snippet & Action Button -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+              <div id="heroVibes" class="flex flex-wrap gap-1.5">
+                <!-- Vibe tags populated by JS -->
+              </div>
+
+              <button id="heroRateBtn" class="win95-btn-neon px-5 py-2.5 font-pixel text-[10px] sm:text-xs cursor-pointer shrink-0">
+                ★ RATE & REVIEW DISC
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION HEADER FOR ALBUM GRID -->
+    <div class="flex items-center justify-between mb-4 px-1">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-3 h-3 bg-[#ff71ce] border border-white"></span>
+        <h3 class="font-pixel text-xs sm:text-sm text-white tracking-wider">
+          DIRECTORY: <span id="gridCountLabel" class="text-[#05ffa1]">6 ALBUMS FOUND</span>
+        </h3>
+      </div>
+      <div class="hidden sm:flex items-center gap-2 text-xs font-vt text-[#01cdfe] text-lg">
+        <span>CLICK ANY DISC TO INSPECT & LOG RATING</span>
+      </div>
+    </div>
+
+    <!-- INTERACTIVE ALBUM GRID -->
+    <main id="albumGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+      <!-- Album cards dynamically injected here -->
+    </main>
+
+    <!-- EMPTY STATE (HIDDEN BY DEFAULT) -->
+    <div id="emptyState" class="hidden win95-window max-w-md mx-auto my-12">
+      <div class="win95-titlebar">
+        <span class="font-pixel text-[10px]">ERROR_404.SYS</span>
+        <span class="win95-control-box">×</span>
+      </div>
+      <div class="p-6 text-center space-y-4">
+        <div class="text-4xl">📼</div>
+        <p class="font-pixel text-xs text-[#000080]">NO MATCHING DISCS IN ARCHIVE</p>
+        <p class="text-xs text-gray-700">Try clearing your search filters or log a new cassette into the database.</p>
+        <button id="resetFiltersBtn" class="win95-btn px-4 py-2 text-xs font-bold">RESET FILTERS</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- BOTTOM RETRO OS TASKBAR / STATUS BAR -->
+  <footer class="fixed bottom-0 left-0 right-0 z-40 bg-[#c0c0c0] border-t-2 border-white px-2 py-1 flex items-center justify-between text-xs text-black shadow-lg">
+    <div class="flex items-center gap-2">
+      <button id="startBtn" class="win95-btn px-2.5 py-0.5 font-bold flex items-center gap-1.5 text-xs">
+        <span class="inline-block w-3.5 h-3.5 bg-gradient-to-tr from-[#ff71ce] via-[#01cdfe] to-[#05ffa1] border border-black"></span>
+        <span class="font-pixel text-[9px]">Start</span>
+      </button>
+      <div class="h-5 w-[1px] bg-[#808080] mx-1"></div>
+      <div class="win95-inset px-2.5 py-0.5 text-[11px] font-mono hidden sm:flex items-center gap-2 bg-[#dfdfdf]">
+        <span>📀</span>
+        <span id="statusBarStats">ARCHIVE: 7 ALBUMS | AVG RATING: 4.12</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <span class="hidden md:inline font-vt text-base text-[#4b1d78] tracking-wider">「夢の音楽データベース」</span>
+      <div class="win95-inset px-3 py-0.5 font-mono text-[11px] bg-[#dfdfdf] flex items-center gap-2">
+        <span class="text-[#000080] font-bold">🔊 100%</span>
+        <span id="osClock">19:95 PM</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: ALBUM DETAIL, RATING & REVIEW DRAWER/MODAL                   -->
+  <!-- ===================================================================== -->
+  <div id="albumModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-xs overflow-y-auto">
+    <div class="win95-window w-full max-w-4xl my-auto max-h-[92vh] flex flex-col">
+      <!-- Window Header -->
+      <div class="win95-titlebar shrink-0">
+        <div class="flex items-center gap-2 truncate">
+          <span class="font-pixel text-[10px] sm:text-xs truncate" id="modalWindowTitle">DISC_INSPECTOR.EXE</span>
+        </div>
+        <button id="closeAlbumModalBtn" aria-label="Close" class="win95-control-box cursor-pointer hover:bg-red-500 hover:text-white">×</button>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div class="p-4 sm:p-6 overflow-y-auto space-y-6 bg-[#c0c0c0]">
+        
+        <!-- Top Info Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
+          <!-- Cover Art -->
+          <div class="md:col-span-4 flex flex-col items-center">
+            <div id="modalCoverArt" class="w-48 h-48 sm:w-56 sm:h-56 border-2 border-[#404040] shadow-md overflow-hidden">
+              <!-- Generative SVG Cover -->
+            </div>
+            <div class="mt-3 w-full win95-inset-dark p-2 text-center">
+              <div class="text-[10px] text-[#01cdfe]">COMMUNITY RATING</div>
+              <div class="flex items-baseline justify-center gap-2 mt-0.5">
+                <span id="modalAvgScore" class="font-pixel text-2xl text-[#ff71ce]">4.28</span>
+                <span class="text-xs text-gray-400">/ 5.0</span>
+              </div>
+              <div id="modalTotalReviews" class="text-[11px] text-[#05ffa1] mt-0.5">Based on 312 ratings</div>
+            </div>
+          </div>
+
+          <!-- Album Details & Tracklist -->
+          <div class="md:col-span-8 flex flex-col justify-between space-y-4">
+            <div>
+              <div class="flex flex-wrap items-center gap-2 mb-1">
+                <span id="modalGenreBadge" class="px-2 py-0.5 bg-[#000080] text-white font-pixel text-[9px]">ROCK</span>
+                <span id="modalYearBadge" class="px-2 py-0.5 bg-[#ff71ce] text-black font-bold text-xs">2011</span>
+              </div>
+              <h2 id="modalAlbumTitle" class="font-serif italic font-extrabold text-2xl sm:text-3xl text-black">
+                Floral Shoppe
+              </h2>
+              <p id="modalArtistName" class="font-mono text-sm font-bold text-[#4b1d78]">
+                Macintosh Plus
+              </p>
+              <p id="modalDescription" class="text-xs text-gray-800 mt-2 leading-relaxed">
+                Description goes here.
+              </p>
+            </div>
+
+            <!-- Tracklist Box -->
+            <div>
+              <div class="text-xs font-bold text-[#000080] mb-1">TRACKLIST PREVIEW:</div>
+              <div id="modalTracklist" class="win95-inset p-2.5 max-h-32 overflow-y-auto text-xs font-mono space-y-1">
+                <!-- Tracks injected by JS -->
+              </div>
+            </div>
+
+            <!-- Top Community Vibes -->
+            <div>
+              <div class="text-xs font-bold text-[#000080] mb-1">TOP MOODS:</div>
+              <div id="modalCurrentVibes" class="flex flex-wrap gap-1.5">
+                <!-- Vibes injected by JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Divider -->
+        <div class="border-t-2 border-[#808080] border-b border-white"></div>
+
+        <!-- INTERACTIVE RATING & REVIEW SUBMISSION FORM -->
+        <div class="win95-window p-4 bg-[#d4d0c8]">
+          <h3 class="font-pixel text-xs text-[#000080] mb-3 flex items-center gap-2">
+            <span>✍️ LOG YOUR RATING & REVIEW</span>
+          </h3>
+
+          <form id="ratingForm" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Left: Score Slider + Palm Tree Quick Selector -->
+              <div class="win95-inset p-3 bg-[#f4f4f4] space-y-3">
+                <div class="flex items-center justify-between">
+                  <label for="ratingSlider" class="text-xs font-bold text-black">YOUR RATING (0.5 – 5.0):</label>
+                  <span id="sliderValueDisplay" class="font-pixel text-base text-[#d60087] bg-[#120428] px-2.5 py-1 border border-black">4.0</span>
+                </div>
+
+                <input type="range" id="ratingSlider" min="0.5" max="5" step="0.5" value="4.0" class="vapor-slider" />
+
+                <!-- 5 Palm Tree / VHS Quick Rating Selector -->
+                <div class="flex items-center justify-between pt-1">
+                  <span class="text-[11px] text-gray-600 font-bold">QUICK RATING:</span>
+                  <div id="palmRatingGroup" class="flex items-center gap-1">
+                    <button type="button" data-val="1.0" class="palm-btn text-lg hover:scale-125 transition-transform cursor-pointer" title="1.0 - Not for me" aria-label="Rate 1.0 - Not for me">🌴</button>
+                    <button type="button" data-val="2.0" class="palm-btn text-lg hover:scale-125 transition-transform cursor-pointer" title="2.0 - Meh" aria-label="Rate 2.0 - Meh">🌴</button>
+                    <button type="button" data-val="3.0" class="palm-btn text-lg hover:scale-125 transition-transform cursor-pointer" title="3.0 - Solid" aria-label="Rate 3.0 - Solid">🌴</button>
+                    <button type="button" data-val="4.0" class="palm-btn text-lg hover:scale-125 transition-transform cursor-pointer" title="4.0 - Great" aria-label="Rate 4.0 - Great">🌴</button>
+                    <button type="button" data-val="5.0" class="palm-btn text-lg hover:scale-125 transition-transform cursor-pointer" title="5.0 - Masterpiece" aria-label="Rate 5.0 - Masterpiece">🌴</button>
+                    </div>
+                </div>
+              </div>
+
+              <!-- Right: Toggleable Vibe Tags -->
+              <div class="win95-inset p-3 bg-[#f4f4f4]">
+                <label class="block text-xs font-bold text-black mb-2">MOOD TAGS (OPTIONAL):</label>
+                <div id="selectableVibeTags" class="flex flex-wrap gap-1.5">
+                  <button type="button" data-vibe="Late Night" class="vibe-toggle win95-btn px-2 py-1 text-[11px]">🌙 Late Night</button>
+                  <button type="button" data-vibe="Energetic" class="vibe-toggle win95-btn px-2 py-1 text-[11px]">⚡ Energetic</button>
+                  <button type="button" data-vibe="Melancholic" class="vibe-toggle win95-btn px-2 py-1 text-[11px]">🌧️ Melancholic</button>
+                  <button type="button" data-vibe="Atmospheric" class="vibe-toggle win95-btn px-2 py-1 text-[11px]">🌌 Atmospheric</button>
+                  <button type="button" data-vibe="Nostalgic" class="vibe-toggle win95-btn px-2 py-1 text-[11px]">📼 Nostalgic</button>
+                  <button type="button" data-vibe="Dreamy" class="vibe-toggle win95-btn px-2 py-1 text-[11px]">☁️ Dreamy</button>
+                  </div>
+              </div>
+            </div>
+
+            <!-- Reviewer Handle & Mini Review -->
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div class="sm:col-span-1">
+                <label for="reviewerName" class="block text-xs font-bold text-black mb-1">HANDLE:</label>
+                <input type="text" id="reviewerName" placeholder="e.g. CyberSoul99" maxlength="20"
+                       class="w-full win95-inset px-2.5 py-2 text-xs font-mono text-black" />
+              </div>
+              <div class="sm:col-span-3">
+                <label for="reviewText" class="block text-xs font-bold text-black mb-1">MINI-REVIEW / THOUGHTS:</label>
+                <input type="text" id="reviewText" required placeholder="What stood out? Production, lyrics, favourite tracks..."
+                       class="w-full win95-inset px-2.5 py-2 text-xs font-mono text-black" />
+              </div>
+            </div>
+
+            <div class="flex justify-end">
+              <button type="submit" class="win95-btn-neon px-5 py-2 font-pixel text-[10px] sm:text-xs cursor-pointer">
+                💾 TRANSMIT LOG TO DATABASE
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- COMMUNITY REVIEWS FEED -->
+        <div>
+          <h4 class="font-pixel text-xs text-[#000080] mb-2">RECENT TRANSMISSION LOGS:</h4>
+          <div id="modalReviewsList" class="space-y-2.5 max-h-56 overflow-y-auto pr-1">
+            <!-- Reviews injected by JS -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: "+ LOG ALBUM" MODAL FOR ADDING NEW ALBUMS                    -->
+  <!-- ===================================================================== -->
+  <div id="logAlbumModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-xs overflow-y-auto">
+    <div class="win95-window w-full max-w-xl my-auto">
+      <div class="win95-titlebar">
+        <span class="font-pixel text-[10px] sm:text-xs">NEW_DISC_WIZARD.EXE // ADD ALBUM</span>
+        <button id="closeLogModalBtn" aria-label="Close" class="win95-control-box cursor-pointer hover:bg-red-500 hover:text-white">×</button>
+      </div>
+
+      <form id="newAlbumForm" class="p-4 sm:p-6 space-y-4 bg-[#c0c0c0]">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-black mb-1">ALBUM TITLE *</label>
+            <input type="text" id="newTitle" required placeholder="e.g. In Rainbows"
+                   class="w-full win95-inset px-2.5 py-1.5 text-xs font-mono text-black" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-black mb-1">ARTIST *</label>
+            <input type="text" id="newArtist" required placeholder="e.g. Radiohead"
+                   class="w-full win95-inset px-2.5 py-1.5 text-xs font-mono text-black" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-black mb-1">RELEASE YEAR *</label>
+            <input type="number" id="newYear" required min="1900" max="2030" value="2024"
+                   class="w-full win95-inset px-2.5 py-1.5 text-xs font-mono text-black" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-black mb-1">GENRE *</label>
+            <select id="newGenre" class="w-full win95-inset px-2 py-1.5 text-xs font-mono text-black">
+              <option value="Rock">Rock</option>
+              <option value="Hip Hop">Hip Hop</option>
+              <option value="Jazz">Jazz</option>
+              <option value="Electronic">Electronic</option>
+              <option value="Metal">Metal</option>
+              <option value="Pop">Pop</option>
+              </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-black mb-1">YOUR RATING (0.5–5) *</label>
+            <input type="number" id="newRating" required min="0.5" max="5" step="0.5" value="4.0"
+                   class="w-full win95-inset px-2.5 py-1.5 text-xs font-mono text-black" />
+          </div>
+        </div>
+
+        <!-- Cover Art Preset Selector with Live Mini Preview -->
+        <div>
+          <label class="block text-xs font-bold text-black mb-1.5">CHOOSE GENERATIVE COVER ART PRESET:</label>
+          <div class="grid grid-cols-5 gap-2" id="coverPresetSelector">
+            <button type="button" data-preset="bust" class="preset-choice win95-btn active p-1 flex flex-col items-center gap-1 border-2 border-[#000080]">
+              <div class="w-10 h-10 bg-gradient-to-br from-[#ff71ce] to-[#01cdfe] flex items-center justify-center text-base">🏛️</div>
+              <span class="text-[9px] font-bold">HELIOS</span>
+            </button>
+            <button type="button" data-preset="sunset" class="preset-choice win95-btn p-1 flex flex-col items-center gap-1">
+              <div class="w-10 h-10 bg-gradient-to-b from-[#fffb96] via-[#ff71ce] to-[#2b0c54] flex items-center justify-center text-base">🌴</div>
+              <span class="text-[9px] font-bold">SUNSET</span>
+            </button>
+            <button type="button" data-preset="tokyo" class="preset-choice win95-btn p-1 flex flex-col items-center gap-1">
+              <div class="w-10 h-10 bg-gradient-to-tr from-[#01cdfe] via-[#3a0ca3] to-[#ff71ce] flex items-center justify-center text-base">🗼</div>
+              <span class="text-[9px] font-bold">TOKYO</span>
+            </button>
+            <button type="button" data-preset="mall" class="preset-choice win95-btn p-1 flex flex-col items-center gap-1">
+              <div class="w-10 h-10 bg-gradient-to-r from-[#05ffa1] to-[#b967ff] flex items-center justify-center text-base">🏬</div>
+              <span class="text-[9px] font-bold">PLAZA</span>
+            </button>
+            <button type="button" data-preset="cyber" class="preset-choice win95-btn p-1 flex flex-col items-center gap-1">
+              <div class="w-10 h-10 bg-gradient-to-bl from-[#120428] via-[#b967ff] to-[#05ffa1] flex items-center justify-center text-base">💾</div>
+              <span class="text-[9px] font-bold">CYBER</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-black mb-1">FEATURED TRACK TITLE</label>
+          <input type="text" id="newTrack" placeholder="e.g. Reckoner"
+                 class="w-full win95-inset px-2.5 py-1.5 text-xs font-mono text-black" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-black mb-1">INITIAL REVIEW / NOTES *</label>
+          <textarea id="newReview" rows="2" required placeholder="Why should people listen to this album?"
+                    class="w-full win95-inset px-2.5 py-1.5 text-xs font-mono text-black"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="cancelLogModalBtn" class="win95-btn px-4 py-2 text-xs font-bold">CANCEL</button>
+          <button type="submit" class="win95-btn-neon px-5 py-2 font-pixel text-[10px] sm:text-xs cursor-pointer">
+            + COMMIT TO ARCHIVE
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CUSTOM RETRO TOAST MESSAGE BOX (NO ALERT())                           -->
+  <!-- ===================================================================== -->
+  <div id="retroToast" class="fixed bottom-12 right-4 z-50 hidden win95-window max-w-xs">
+    <div class="win95-titlebar">
+      <span class="font-pixel text-[9px]">SYSTEM_NOTICE.MSG</span>
+      <span class="win95-control-box">!</span>
+    </div>
+    <div class="p-3 flex items-center gap-3 bg-[#c0c0c0]">
+      <span class="text-2xl">💾</span>
+      <p id="retroToastText" class="text-xs font-mono text-black font-bold">Log successfully saved!</p>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC & GENERATIVE SVG ARTWORK ENGINE                     -->
+  <!-- ===================================================================== -->
+  <script>
+    // 1. INITIAL ICONIC ALBUMS DATABASE
+    let albums = [
+      {
+        id: 'ok-computer',
+        title: 'OK Computer',
+        artist: 'Radiohead',
+        year: 1997,
+        genre: 'Rock',
+        artPreset: 'cyber',
+        score: 4.28,
+        ratingCount: 312,
+        featured: true,
+        featuredTrack: 'Paranoid Android',
+        description: "Radiohead's third album: anxious, widescreen alt-rock about technology and alienation, built on layered guitars and spacious production.",
+        tracks: [
+          '01. Airbag',
+          '02. Paranoid Android',
+          '03. Subterranean Homesick Alien',
+          '04. Exit Music (For a Film)',
+          '05. Let Down'
+        ],
+        vibes: ['Melancholic', 'Atmospheric', 'Late Night'],
+        reviews: [
+          { user: 'static_bloom', rating: 5.0, text: 'Still sounds like the future, almost 30 years later. Let Down is the hidden peak.', vibes: ['Melancholic'], date: '12 mins ago' },
+          { user: 'tapeworm_fm', rating: 4.0, text: 'Brilliant, but I reach for In Rainbows more often these days.', vibes: ['Atmospheric'], date: '2 hrs ago' }
+        ]
+      },
+      {
+        id: 'to-pimp-a-butterfly',
+        title: 'To Pimp a Butterfly',
+        artist: 'Kendrick Lamar',
+        year: 2015,
+        genre: 'Hip Hop',
+        artPreset: 'sunset',
+        score: 4.31,
+        ratingCount: 287,
+        featured: false,
+        featuredTrack: 'King Kunta',
+        description: 'A dense, jazz- and funk-soaked hip hop record about fame, race and self-worth, played largely by live musicians.',
+        tracks: [
+          "01. Wesley's Theory",
+          '02. For Free? (Interlude)',
+          '03. King Kunta',
+          '04. Institutionalized',
+          '05. These Walls'
+        ],
+        vibes: ['Energetic', 'Atmospheric'],
+        reviews: [
+          { user: 'loopdigga', rating: 5.0, text: 'Every listen reveals another layer in the arrangements. The bass playing alone is worth it.', vibes: ['Energetic'], date: '35 mins ago' }
+        ]
+      },
+      {
+        id: 'kind-of-blue',
+        title: 'Kind of Blue',
+        artist: 'Miles Davis',
+        year: 1959,
+        genre: 'Jazz',
+        artPreset: 'tokyo',
+        score: 4.35,
+        ratingCount: 264,
+        featured: false,
+        featuredTrack: 'So What',
+        description: 'The modal jazz landmark with John Coltrane, Cannonball Adderley and Bill Evans: relaxed, spacious and endlessly replayable.',
+        tracks: [
+          '01. So What',
+          '02. Freddie Freeloader',
+          '03. Blue in Green',
+          '04. All Blues',
+          '05. Flamenco Sketches'
+        ],
+        vibes: ['Late Night', 'Dreamy', 'Nostalgic'],
+        reviews: [
+          { user: 'bluenote_kid', rating: 5.0, text: 'The perfect first jazz album and somehow still the one I come back to.', vibes: ['Late Night'], date: '1 hr ago' }
+        ]
+      },
+      {
+        id: 'discovery',
+        title: 'Discovery',
+        artist: 'Daft Punk',
+        year: 2001,
+        genre: 'Electronic',
+        artPreset: 'mall',
+        score: 4.02,
+        ratingCount: 241,
+        featured: false,
+        featuredTrack: 'Digital Love',
+        description: 'French house colliding with disco, soft rock and vocoder-heavy pop hooks.',
+        tracks: [
+          '01. One More Time',
+          '02. Aerodynamic',
+          '03. Digital Love',
+          '04. Harder, Better, Faster, Stronger',
+          '05. Crescendolls'
+        ],
+        vibes: ['Energetic', 'Nostalgic'],
+        reviews: [
+          { user: 'robot_rock', rating: 4.5, text: 'Front-loaded with classics, and the deep cuts hold up better than people say.', vibes: ['Energetic'], date: '3 hrs ago' }
+        ]
+      },
+      {
+        id: 'master-of-puppets',
+        title: 'Master of Puppets',
+        artist: 'Metallica',
+        year: 1986,
+        genre: 'Metal',
+        artPreset: 'cyber',
+        score: 4.12,
+        ratingCount: 198,
+        featured: false,
+        featuredTrack: 'Battery',
+        description: 'Thrash metal at its most ambitious: fast, technical and surprisingly epic in scope.',
+        tracks: [
+          '01. Battery',
+          '02. Master of Puppets',
+          '03. The Thing That Should Not Be',
+          '04. Welcome Home (Sanitarium)',
+          '05. Disposable Heroes'
+        ],
+        vibes: ['Energetic'],
+        reviews: [
+          { user: 'doom.diary', rating: 4.5, text: 'The title track is eight minutes and never drags once.', vibes: ['Energetic'], date: '4 hrs ago' }
+        ]
+      },
+      {
+        id: 'for-you',
+        title: 'For You',
+        artist: 'Tatsuro Yamashita',
+        year: 1982,
+        genre: 'Pop',
+        artPreset: 'sunset',
+        score: 4.05,
+        ratingCount: 176,
+        featured: false,
+        featuredTrack: 'Sparkle',
+        description: 'Sun-drenched Japanese city pop: crisp slap bass, shimmering brass and coastal summer euphoria.',
+        tracks: [
+          '01. Sparkle',
+          '02. Music Book',
+          '03. Interlude A Part I',
+          '04. Morning Glory',
+          "05. Love Talkin' (Honey It's You)"
+        ],
+        vibes: ['Nostalgic', 'Energetic', 'Late Night'],
+        reviews: [
+          { user: 'ShibuyaCruiser', rating: 5.0, text: 'That opening guitar riff on Sparkle cures every bad mood instantly.', vibes: ['Nostalgic'], date: '5 hrs ago' }
+        ]
+      },
+      {
+        id: 'floral-shoppe',
+        title: 'Floral Shoppe',
+        artist: 'Macintosh Plus',
+        year: 2011,
+        genre: 'Electronic',
+        artPreset: 'bust',
+        score: 3.71,
+        ratingCount: 142,
+        featured: false,
+        featuredTrack: 'リサフランク420 / 現代のコンピュー',
+        description: 'The foundational vaporwave record: slowed-down 80s samples and pitched vocals turned into a hazy nostalgic dream.',
+        tracks: [
+          '01. ブート (Boot)',
+          '02. リサフランク420 / 現代のコンピュー',
+          '03. 花の専門店 (Floral Shoppe)',
+          '04. ライブラリ (Library)',
+          '05. 地理 (Geography)'
+        ],
+        vibes: ['Dreamy', 'Nostalgic', 'Atmospheric'],
+        reviews: [
+          { user: 'PlazaWalker', rating: 4.0, text: 'Sounds like wandering through an empty department store at 2 AM.', vibes: ['Dreamy'], date: '6 hrs ago' }
+        ]
+      }
+    ];
+
+
+    // HTML escaping: every user-provided value goes through esc() before innerHTML
+    function esc(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // 2. GENERATIVE SVG COVER ART ENGINE (Zero broken external URLs)
+    function generateCoverSVG(preset, title, artist) {
+      const safeTitle = esc(title.slice(0, 18).toUpperCase());
+      if (preset === 'bust') {
+        return `
+          <svg viewBox="0 0 200 200" class="w-full h-full block">
+            <defs>
+              <linearGradient id="bgBust" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ff71ce"/>
+                <stop offset="55%" stop-color="#b967ff"/>
+                <stop offset="100%" stop-color="#01cdfe"/>
+              </linearGradient>
+              <pattern id="checker" width="20" height="20" patternUnits="userSpaceOnUse">
+                <rect width="10" height="10" fill="#120428"/>
+                <rect x="10" width="10" height="10" fill="#ffffff"/>
+                <rect y="10" width="10" height="10" fill="#ffffff"/>
+                <rect x="10" y="10" width="10" height="10" fill="#120428"/>
+              </pattern>
+            </defs>
+            <rect width="200" height="200" fill="url(#bgBust)"/>
+            <polygon points="0,145 200,145 200,200 0,200" fill="url(#checker)" opacity="0.85"/>
+            <circle cx="150" cy="48" r="28" fill="#fffb96" opacity="0.9"/>
+            <!-- Classical Bust Silhouette -->
+            <path d="M68 175 L132 175 L122 142 C138 130 144 108 140 84 C136 54 116 40 96 40 C74 40 58 58 58 86 C58 110 66 128 78 142 Z" fill="#f8f9fa" stroke="#120428" stroke-width="3"/>
+            <path d="M80 84 L92 84 M108 84 L120 84" stroke="#120428" stroke-width="4" stroke-linecap="round"/>
+            <path d="M100 84 L96 106 L106 106" stroke="#120428" stroke-width="3" fill="none"/>
+            <path d="M88 122 Q100 128 112 122" stroke="#120428" stroke-width="3" fill="none"/>
+            <rect x="46" y="75" width="108" height="12" fill="#05ffa1" opacity="0.9"/>
+            <text x="100" y="192" text-anchor="middle" fill="#ff71ce" font-family="monospace" font-weight="bold" font-size="11">${safeTitle}</text>
+          </svg>
+        `;
+      } else if (preset === 'sunset') {
+        return `
+          <svg viewBox="0 0 200 200" class="w-full h-full block">
+            <defs>
+              <linearGradient id="skySun" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#120428"/>
+                <stop offset="45%" stop-color="#b967ff"/>
+                <stop offset="75%" stop-color="#ff71ce"/>
+                <stop offset="100%" stop-color="#fffb96"/>
+              </linearGradient>
+            </defs>
+            <rect width="200" height="200" fill="url(#skySun)"/>
+            <!-- Striped Outrun Sun -->
+            <circle cx="100" cy="105" r="52" fill="#fffb96"/>
+            <rect x="40" y="105" width="120" height="4" fill="#ff71ce"/>
+            <rect x="40" y="115" width="120" height="5" fill="#ff71ce"/>
+            <rect x="40" y="127" width="120" height="6" fill="#b967ff"/>
+            <rect x="40" y="140" width="120" height="8" fill="#120428"/>
+            <!-- Ocean Horizon -->
+            <rect x="0" y="145" width="200" height="55" fill="#120428"/>
+            <line x1="0" y1="145" x2="200" y2="145" stroke="#01cdfe" stroke-width="3"/>
+            <line x1="20" y1="160" x2="180" y2="160" stroke="#01cdfe" stroke-width="1.5" opacity="0.7"/>
+            <line x1="40" y1="175" x2="160" y2="175" stroke="#ff71ce" stroke-width="1.5" opacity="0.7"/>
+            <!-- Palm Tree Silhouette -->
+            <path d="M35 165 Q45 120 38 80" stroke="#090117" stroke-width="6" fill="none"/>
+            <path d="M38 80 Q15 75 8 92 M38 80 Q20 60 5 68 M38 80 Q60 62 72 75 M38 80 Q58 80 65 96" stroke="#090117" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <text x="100" y="24" text-anchor="middle" fill="#05ffa1" font-family="serif" font-style="italic" font-weight="bold" font-size="14">${safeTitle}</text>
+          </svg>
+        `;
+      } else if (preset === 'tokyo') {
+        return `
+          <svg viewBox="0 0 200 200" class="w-full h-full block">
+            <defs>
+              <linearGradient id="tokyoBg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#090117"/>
+                <stop offset="50%" stop-color="#2b0c54"/>
+                <stop offset="100%" stop-color="#01cdfe"/>
+              </linearGradient>
+            </defs>
+            <rect width="200" height="200" fill="url(#tokyoBg)"/>
+            <!-- Neon Skyscrapers -->
+            <rect x="18" y="65" width="32" height="135" fill="#120428" stroke="#01cdfe" stroke-width="1.5"/>
+            <rect x="58" y="40" width="42" height="160" fill="#190836" stroke="#ff71ce" stroke-width="1.5"/>
+            <rect x="110" y="55" width="35" height="145" fill="#120428" stroke="#05ffa1" stroke-width="1.5"/>
+            <rect x="152" y="80" width="32" height="120" fill="#190836" stroke="#b967ff" stroke-width="1.5"/>
+            <!-- Lit Windows -->
+            <rect x="66" y="52" width="8" height="8" fill="#fffb96"/>
+            <rect x="82" y="52" width="8" height="8" fill="#01cdfe"/>
+            <rect x="66" y="70" width="8" height="8" fill="#ff71ce"/>
+            <rect x="118" y="70" width="18" height="6" fill="#05ffa1"/>
+            <rect x="25" y="85" width="16" height="6" fill="#ff71ce"/>
+            <!-- Vertical Katakana Sign -->
+            <rect x="92" y="78" width="18" height="75" fill="#ff71ce" stroke="#fff" stroke-width="1"/>
+            <text x="101" y="96" text-anchor="middle" fill="#120428" font-weight="bold" font-size="12">東</text>
+            <text x="101" y="114" text-anchor="middle" fill="#120428" font-weight="bold" font-size="12">京</text>
+            <text x="101" y="132" text-anchor="middle" fill="#120428" font-weight="bold" font-size="12">夢</text>
+            <text x="101" y="148" text-anchor="middle" fill="#120428" font-weight="bold" font-size="12">88</text>
+          </svg>
+        `;
+      } else if (preset === 'mall') {
+        return `
+          <svg viewBox="0 0 200 200" class="w-full h-full block">
+            <defs>
+              <linearGradient id="mallBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#05ffa1"/>
+                <stop offset="50%" stop-color="#01cdfe"/>
+                <stop offset="100%" stop-color="#ff71ce"/>
+              </linearGradient>
+            </defs>
+            <rect width="200" height="200" fill="url(#mallBg)"/>
+            <!-- Atrium Arches -->
+            <path d="M20 180 L20 75 A80 80 0 0 1 180 75 L180 180" fill="none" stroke="#ffffff" stroke-width="6"/>
+            <path d="M45 180 L45 85 A55 55 0 0 1 155 85 L155 180" fill="none" stroke="#120428" stroke-width="4"/>
+            <!-- Fountain & Pillars -->
+            <rect x="55" y="145" width="90" height="25" rx="6" fill="#ffffff" stroke="#120428" stroke-width="2"/>
+            <path d="M100 145 Q85 115 70 135 M100 145 Q115 115 130 135 M100 145 L100 105" stroke="#01cdfe" stroke-width="3" fill="none"/>
+            <rect x="0" y="170" width="200" height="30" fill="#120428"/>
+            <text x="100" y="189" text-anchor="middle" fill="#05ffa1" font-family="monospace" font-weight="bold" font-size="11">${safeTitle}</text>
+          </svg>
+        `;
+      } else {
+        // 'cyber' preset
+        return `
+          <svg viewBox="0 0 200 200" class="w-full h-full block">
+            <rect width="200" height="200" fill="#120428"/>
+            <!-- Perspective Wireframe -->
+            <line x1="0" y1="100" x2="200" y2="100" stroke="#05ffa1" stroke-width="2"/>
+            <line x1="100" y1="100" x2="0" y2="200" stroke="#01cdfe" stroke-width="1.5"/>
+            <line x1="100" y1="100" x2="50" y2="200" stroke="#01cdfe" stroke-width="1.5"/>
+            <line x1="100" y1="100" x2="100" y2="200" stroke="#01cdfe" stroke-width="1.5"/>
+            <line x1="100" y1="100" x2="150" y2="200" stroke="#01cdfe" stroke-width="1.5"/>
+            <line x1="100" y1="100" x2="200" y2="200" stroke="#01cdfe" stroke-width="1.5"/>
+            <line x1="0" y1="130" x2="200" y2="130" stroke="#ff71ce" stroke-width="1.5"/>
+            <line x1="0" y1="165" x2="200" y2="165" stroke="#ff71ce" stroke-width="1.5"/>
+            <!-- Floating Floppy Disk / Diamond -->
+            <polygon points="100,22 148,70 100,118 52,70" fill="#b967ff" stroke="#05ffa1" stroke-width="3"/>
+            <rect x="82" y="52" width="36" height="36" fill="#120428" stroke="#fffb96" stroke-width="2"/>
+            <text x="100" y="190" text-anchor="middle" fill="#fffb96" font-family="monospace" font-weight="bold" font-size="11">${safeTitle}</text>
+          </svg>
+        `;
+      }
+    }
+
+    // 3. APPLICATION STATE
+    let state = {
+      selectedGenre: 'All',
+      selectedVibe: 'All',
+      searchQuery: '',
+      sortBy: 'highest',
+      activeAlbumId: null,
+      selectedModalVibes: new Set(),
+      selectedNewArtPreset: 'bust',
+      isSpinning: true
+    };
+
+    // 4. DOM REFERENCES
+    const albumGrid = document.getElementById('albumGrid');
+    const emptyState = document.getElementById('emptyState');
+    const gridCountLabel = document.getElementById('gridCountLabel');
+    const searchInput = document.getElementById('searchInput');
+    const vibeFilterSelect = document.getElementById('vibeFilterSelect');
+    const sortSelect = document.getElementById('sortSelect');
+    const statusBarStats = document.getElementById('statusBarStats');
+
+    // Hero Elements
+    const heroCoverArt = document.getElementById('heroCoverArt');
+    const heroVinylDisc = document.getElementById('heroVinylDisc');
+    const heroTitle = document.getElementById('heroTitle');
+    const heroArtist = document.getElementById('heroArtist');
+    const heroGenreYear = document.getElementById('heroGenreYear');
+    const heroScore = document.getElementById('heroScore');
+    const heroRatingCount = document.getElementById('heroRatingCount');
+    const heroFeaturedTrack = document.getElementById('heroFeaturedTrack');
+    const heroVibes = document.getElementById('heroVibes');
+    const heroRateBtn = document.getElementById('heroRateBtn');
+    const toggleSpinBtn = document.getElementById('toggleSpinBtn');
+    const spinBtnIcon = document.getElementById('spinBtnIcon');
+    const spinBtnText = document.getElementById('spinBtnText');
+    const eqContainer = document.getElementById('eqContainer');
+
+    // Album Detail Modal Elements
+    const albumModal = document.getElementById('albumModal');
+    const closeAlbumModalBtn = document.getElementById('closeAlbumModalBtn');
+    const modalWindowTitle = document.getElementById('modalWindowTitle');
+    const modalCoverArt = document.getElementById('modalCoverArt');
+    const modalAvgScore = document.getElementById('modalAvgScore');
+    const modalTotalReviews = document.getElementById('modalTotalReviews');
+    const modalGenreBadge = document.getElementById('modalGenreBadge');
+    const modalYearBadge = document.getElementById('modalYearBadge');
+    const modalAlbumTitle = document.getElementById('modalAlbumTitle');
+    const modalArtistName = document.getElementById('modalArtistName');
+    const modalDescription = document.getElementById('modalDescription');
+    const modalTracklist = document.getElementById('modalTracklist');
+    const modalCurrentVibes = document.getElementById('modalCurrentVibes');
+    const modalReviewsList = document.getElementById('modalReviewsList');
+    const ratingForm = document.getElementById('ratingForm');
+    const ratingSlider = document.getElementById('ratingSlider');
+    const sliderValueDisplay = document.getElementById('sliderValueDisplay');
+    const reviewerName = document.getElementById('reviewerName');
+    const reviewText = document.getElementById('reviewText');
+
+    // Log Album Modal Elements
+    const logAlbumModal = document.getElementById('logAlbumModal');
+    const openLogModalBtn = document.getElementById('openLogModalBtn');
+    const closeLogModalBtn = document.getElementById('closeLogModalBtn');
+    const cancelLogModalBtn = document.getElementById('cancelLogModalBtn');
+    const newAlbumForm = document.getElementById('newAlbumForm');
+
+    // 5. RENDER FUNCTIONS
+    function renderHero() {
+      const heroAlbum = albums.find(a => a.featured) || albums[0];
+      if (!heroAlbum) return;
+
+      heroCoverArt.innerHTML = generateCoverSVG(heroAlbum.artPreset, heroAlbum.title, heroAlbum.artist);
+      heroTitle.textContent = heroAlbum.title;
+      heroArtist.textContent = `${heroAlbum.artist.toUpperCase()} // 仮想サウンド`;
+      heroGenreYear.textContent = `${heroAlbum.genre.toUpperCase()} • ${heroAlbum.year}`;
+      heroScore.textContent = heroAlbum.score.toFixed(2);
+      heroRatingCount.textContent = `${heroAlbum.ratingCount} ratings`;
+      heroFeaturedTrack.textContent = heroAlbum.featuredTrack;
+
+      heroVibes.innerHTML = heroAlbum.vibes.map(v => `
+        <span class="px-2 py-0.5 text-[11px] font-mono bg-[#01cdfe]/20 border border-[#01cdfe] text-[#01cdfe]">
+          #${esc(v.replace(/\s+/g, ''))}
+        </span>
+      `).join('');
+
+      heroRateBtn.onclick = () => openAlbumDetailModal(heroAlbum.id);
+    }
+
+    function getFilteredAndSortedAlbums() {
+      return albums
+        .filter(album => {
+          const matchesGenre = state.selectedGenre === 'All' || album.genre === state.selectedGenre;
+          const matchesVibe = state.selectedVibe === 'All' || album.vibes.includes(state.selectedVibe);
+          const q = state.searchQuery.toLowerCase().trim();
+          const matchesQuery = !q || 
+            album.title.toLowerCase().includes(q) || 
+            album.artist.toLowerCase().includes(q) ||
+            album.genre.toLowerCase().includes(q) ||
+            album.vibes.some(v => v.toLowerCase().includes(q));
+          return matchesGenre && matchesVibe && matchesQuery;
+        })
+        .sort((a, b) => {
+          if (state.sortBy === 'highest') return b.score - a.score;
+          if (state.sortBy === 'recent') return b.year - a.year;
+          if (state.sortBy === 'reviews') return b.ratingCount - a.ratingCount;
+          return 0;
+        });
+    }
+
+    function renderAlbumGrid() {
+      const filtered = getFilteredAndSortedAlbums();
+      gridCountLabel.textContent = `${filtered.length} ALBUM${filtered.length === 1 ? '' : 'S'} FOUND`;
+
+      // Update status bar stats
+      const avgAll = albums.length ? (albums.reduce((acc, a) => acc + a.score, 0) / albums.length).toFixed(2) : '0.00';
+      statusBarStats.textContent = `ARCHIVE: ${albums.length} ALBUMS | AVG RATING: ${avgAll}`;
+
+      if (filtered.length === 0) {
+        albumGrid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      albumGrid.innerHTML = filtered.map(album => {
+        const latestReview = album.reviews[0];
+        return `
+          <article class="win95-window flex flex-col justify-between group transition-transform duration-150 hover:-translate-y-1 cursor-pointer"
+                   onclick="openAlbumDetailModal('${album.id}')"
+                   tabindex="0" role="button" aria-label="Open ${esc(album.title)} by ${esc(album.artist)}"
+                   onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openAlbumDetailModal('${album.id}'); }">
+            <div>
+              <!-- Card Title Bar -->
+              <div class="win95-titlebar">
+                <span class="font-pixel text-[9px] truncate pr-2">${esc(album.genre.toUpperCase())}_${album.year}.DAT</span>
+                <div class="flex items-center gap-1 shrink-0">
+                  <span class="win95-control-box">_</span>
+                  <span class="win95-control-box">□</span>
+                </div>
+              </div>
+
+              <!-- Card Content -->
+              <div class="p-3.5 space-y-3">
+                <div class="flex gap-3.5">
+                  <!-- Cover Thumbnail -->
+                  <div class="w-24 h-24 sm:w-28 sm:h-28 shrink-0 border-2 border-[#404040] overflow-hidden relative shadow-sm">
+                    ${generateCoverSVG(album.artPreset, album.title, album.artist)}
+                  </div>
+
+                  <!-- Title, Artist & Score Badge -->
+                  <div class="flex-1 min-w-0 flex flex-col justify-between">
+                    <div>
+                      <div class="flex items-start justify-between gap-1">
+                        <h4 class="font-serif italic font-extrabold text-lg sm:text-xl text-black leading-tight truncate group-hover:text-[#000080]">
+                          ${esc(album.title)}
+                        </h4>
+                      </div>
+                      <p class="font-mono text-xs font-bold text-[#4b1d78] truncate mt-0.5">
+                        ${esc(album.artist)}
+                      </p>
+                    </div>
+
+                    <!-- Score Pill -->
+                    <div class="flex items-center justify-between bg-[#120428] px-2.5 py-1.5 border border-[#404040] mt-2">
+                      <div>
+                        <span class="text-[9px] font-mono text-[#01cdfe] block leading-none">AVG</span>
+                        <span class="text-[10px] font-mono text-gray-400">${album.ratingCount} ratings</span>
+                      </div>
+                      <span class="font-pixel text-base sm:text-lg text-[#05ffa1]">
+                        ${album.score.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Vibe Tags -->
+                <div class="flex flex-wrap gap-1">
+                  ${album.vibes.slice(0, 3).map(vibe => `
+                    <span class="px-2 py-0.5 text-[10px] font-mono bg-[#dfdfdf] border border-[#808080] text-black">
+                      ✦ ${esc(vibe)}
+                    </span>
+                  `).join('')}
+                </div>
+
+                <!-- Latest Mini-Review Snippet -->
+                ${latestReview ? `
+                  <div class="win95-inset p-2 bg-[#f8f8f8] text-[11px] font-mono text-gray-800">
+                    <div class="flex items-center justify-between text-[10px] text-[#000080] font-bold mb-0.5">
+                      <span>@${esc(latestReview.user)}</span>
+                      <span>★ ${latestReview.rating.toFixed(1)}</span>
+                    </div>
+                    <p class="line-clamp-2 italic">"${esc(latestReview.text)}"</p>
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+
+            <!-- Card Footer Action -->
+            <div class="px-3.5 pb-3 pt-1 flex items-center justify-between">
+              <span class="text-[10px] font-mono text-gray-600 truncate max-w-[55%]">
+                ♪ ${esc(album.featuredTrack)}
+              </span>
+              <button type="button" tabindex="-1" aria-hidden="true" class="win95-btn px-3 py-1 text-[11px] font-bold group-hover:bg-[#000080] group-hover:text-white">
+                RATE / LOG →
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // 6. MODAL INTERACTIONS (INSPECT, RATE & REVIEW)
+    function openAlbumDetailModal(albumId) {
+      const album = albums.find(a => a.id === albumId);
+      if (!album) return;
+
+      state.activeAlbumId = albumId;
+      state.selectedModalVibes.clear();
+
+      // Reset vibe toggle buttons
+      document.querySelectorAll('.vibe-toggle').forEach(btn => {
+        btn.classList.remove('active', 'bg-[#000080]', 'text-white');
+      });
+
+      // Populate Modal Details
+      modalWindowTitle.textContent = `${album.title.toUpperCase().replace(/\s+/g, '_')}.EXE // INSPECTOR`;
+      modalCoverArt.innerHTML = generateCoverSVG(album.artPreset, album.title, album.artist);
+      modalAvgScore.textContent = album.score.toFixed(2);
+      modalTotalReviews.textContent = `Based on ${album.ratingCount} ratings`;
+      modalGenreBadge.textContent = album.genre.toUpperCase();
+      modalYearBadge.textContent = album.year;
+      modalAlbumTitle.textContent = album.title;
+      modalArtistName.textContent = album.artist;
+      modalDescription.textContent = album.description;
+
+      // Populate Tracklist
+      modalTracklist.innerHTML = album.tracks.map(t => `
+        <div class="flex items-center justify-between py-0.5 border-b border-gray-200 last:border-0">
+          <span>${esc(t)}</span>
+          <span class="text-[10px] text-[#ff71ce] font-bold">▶ WAV</span>
+        </div>
+      `).join('');
+
+      // Populate Current Vibes
+      renderModalVibes(album);
+
+      // Populate Reviews List
+      renderModalReviews(album);
+
+      // Reset form inputs
+      ratingSlider.value = '4.0';
+      sliderValueDisplay.textContent = '4.0';
+      reviewText.value = '';
+
+      albumModal.classList.remove('hidden');
+      albumModal.classList.add('flex');
+    }
+
+    function renderModalVibes(album) {
+      modalCurrentVibes.innerHTML = album.vibes.map(v => `
+        <span class="px-2.5 py-0.5 text-xs font-mono bg-[#120428] text-[#05ffa1] border border-[#01cdfe]">
+          ✦ ${esc(v)}
+        </span>
+      `).join('');
+    }
+
+    function renderModalReviews(album) {
+      if (!album.reviews.length) {
+        modalReviewsList.innerHTML = `<div class="win95-inset p-3 text-xs text-gray-500 text-center">No logs recorded yet. Be the first to rate!</div>`;
+        return;
+      }
+
+      modalReviewsList.innerHTML = album.reviews.map(rev => `
+        <div class="win95-inset p-3 bg-white space-y-1">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-xs text-[#000080]">@${esc(rev.user)}</span>
+              <span class="text-[10px] text-gray-500">${esc(rev.date)}</span>
+            </div>
+            <span class="px-2 py-0.5 bg-[#120428] text-[#ff71ce] font-pixel text-[10px]">
+              ★ ${rev.rating.toFixed(1)}
+            </span>
+          </div>
+          <p class="text-xs text-gray-900 font-mono">${esc(rev.text)}</p>
+          ${rev.vibes && rev.vibes.length ? `
+            <div class="flex flex-wrap gap-1 pt-1">
+              ${rev.vibes.map(v => `<span class="text-[10px] px-1.5 bg-[#dfdfdf] text-[#4b1d78] font-bold">#${esc(v)}</span>`).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+    }
+
+    function closeAlbumModal() {
+      albumModal.classList.add('hidden');
+      albumModal.classList.remove('flex');
+      state.activeAlbumId = null;
+    }
+
+    // 7. EVENT LISTENERS & INTERACTIVITY
+    // Slider value update
+    ratingSlider.addEventListener('input', (e) => {
+      sliderValueDisplay.textContent = parseFloat(e.target.value).toFixed(1);
+    });
+
+    // Quick Palm Tree Rating Buttons
+    document.querySelectorAll('.palm-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = parseFloat(btn.dataset.val).toFixed(1);
+        ratingSlider.value = val;
+        sliderValueDisplay.textContent = val;
+      });
+    });
+
+    // Toggle Vibe Tags in Rating Form
+    document.querySelectorAll('.vibe-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const vibe = btn.dataset.vibe;
+        if (state.selectedModalVibes.has(vibe)) {
+          state.selectedModalVibes.delete(vibe);
+          btn.classList.remove('active', 'bg-[#000080]', 'text-white');
+        } else {
+          state.selectedModalVibes.add(vibe);
+          btn.classList.add('active', 'bg-[#000080]', 'text-white');
+        }
+      });
+    });
+
+    // Submit Rating & Review
+    ratingForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!state.activeAlbumId) return;
+
+      const album = albums.find(a => a.id === state.activeAlbumId);
+      if (!album) return;
+
+      const newRating = parseFloat(ratingSlider.value);
+      const handle = reviewerName.value.trim() || 'AnonDreamer95';
+      const comment = reviewText.value.trim();
+      const chosenVibes = Array.from(state.selectedModalVibes);
+
+      // Recalculate weighted average score dynamically
+      const totalPoints = (album.score * album.ratingCount) + newRating;
+      album.ratingCount += 1;
+      album.score = parseFloat((totalPoints / album.ratingCount).toFixed(2));
+
+      // Merge any new vibe tags into the album's vibes
+      chosenVibes.forEach(v => {
+        if (!album.vibes.includes(v)) {
+          album.vibes.unshift(v);
+        }
+      });
+
+      // Prepend new review
+      album.reviews.unshift({
+        user: handle,
+        rating: newRating,
+        text: comment,
+        vibes: chosenVibes,
+        date: 'Just now'
+      });
+
+      // Update UI across modal, hero, and grid
+      modalAvgScore.textContent = album.score.toFixed(2);
+      modalTotalReviews.textContent = `Based on ${album.ratingCount} ratings`;
+      renderModalVibes(album);
+      renderModalReviews(album);
+      renderHero();
+      renderAlbumGrid();
+
+      // Clear form
+      reviewText.value = '';
+      state.selectedModalVibes.clear();
+      document.querySelectorAll('.vibe-toggle').forEach(btn => {
+        btn.classList.remove('active', 'bg-[#000080]', 'text-white');
+      });
+
+      showToast(`Logged ${newRating.toFixed(1)}/5 for "${album.title}"!`);
+    });
+
+    // Genre Filter Pills
+    document.querySelectorAll('.genre-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('.genre-pill').forEach(p => {
+          p.classList.remove('active', 'bg-[#000080]', 'text-white');
+        });
+        pill.classList.add('active', 'bg-[#000080]', 'text-white');
+        state.selectedGenre = pill.dataset.genre;
+        renderAlbumGrid();
+      });
+    });
+
+    // Search, Vibe Select, and Sort Controls
+    searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      renderAlbumGrid();
+    });
+
+    vibeFilterSelect.addEventListener('change', (e) => {
+      state.selectedVibe = e.target.value;
+      renderAlbumGrid();
+    });
+
+    sortSelect.addEventListener('change', (e) => {
+      state.sortBy = e.target.value;
+      renderAlbumGrid();
+    });
+
+    document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+      state.selectedGenre = 'All';
+      state.selectedVibe = 'All';
+      state.searchQuery = '';
+      searchInput.value = '';
+      vibeFilterSelect.value = 'All';
+      document.querySelectorAll('.genre-pill').forEach(p => {
+        p.classList.toggle('active', p.dataset.genre === 'All');
+        p.classList.toggle('bg-[#000080]', p.dataset.genre === 'All');
+        p.classList.toggle('text-white', p.dataset.genre === 'All');
+      });
+      renderAlbumGrid();
+    });
+
+    // Hero Turntable Play/Pause Toggle
+    toggleSpinBtn.addEventListener('click', () => {
+      state.isSpinning = !state.isSpinning;
+      if (state.isSpinning) {
+        heroVinylDisc.classList.remove('disc-spin-paused');
+        spinBtnIcon.textContent = '❚❚';
+        spinBtnText.textContent = 'PAUSE DECK';
+        eqContainer.querySelectorAll('.eq-bar').forEach(b => b.style.animationPlayState = 'running');
+      } else {
+        heroVinylDisc.classList.add('disc-spin-paused');
+        spinBtnIcon.textContent = '▶';
+        spinBtnText.textContent = 'SPIN DECK';
+        eqContainer.querySelectorAll('.eq-bar').forEach(b => b.style.animationPlayState = 'paused');
+      }
+    });
+
+    // "+ Log Album" Modal Controls
+    openLogModalBtn.addEventListener('click', () => {
+      logAlbumModal.classList.remove('hidden');
+      logAlbumModal.classList.add('flex');
+    });
+
+    function closeNewAlbumModal() {
+      logAlbumModal.classList.add('hidden');
+      logAlbumModal.classList.remove('flex');
+    }
+
+    closeLogModalBtn.addEventListener('click', closeNewAlbumModal);
+    cancelLogModalBtn.addEventListener('click', closeNewAlbumModal);
+    closeAlbumModalBtn.addEventListener('click', closeAlbumModal);
+
+    // Close modals when clicking backdrop
+    albumModal.addEventListener('click', (e) => {
+      if (e.target === albumModal) closeAlbumModal();
+    });
+    logAlbumModal.addEventListener('click', (e) => {
+      if (e.target === logAlbumModal) closeNewAlbumModal();
+    });
+
+    // Cover Art Preset Selection in "+ Log Album" Modal
+    document.querySelectorAll('.preset-choice').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.preset-choice').forEach(b => {
+          b.classList.remove('active', 'border-2', 'border-[#000080]');
+        });
+        btn.classList.add('active', 'border-2', 'border-[#000080]');
+        state.selectedNewArtPreset = btn.dataset.preset;
+      });
+    });
+
+    // Handle "+ Log Album" Form Submission
+    newAlbumForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const title = document.getElementById('newTitle').value.trim();
+      const artist = document.getElementById('newArtist').value.trim();
+      const year = parseInt(document.getElementById('newYear').value, 10) || 2024;
+      const genre = document.getElementById('newGenre').value;
+      const initialScore = Math.min(5, Math.max(0.5, parseFloat(document.getElementById('newRating').value) || 4.0));
+      const track = document.getElementById('newTrack').value.trim() || 'Untitled Track 01';
+      const initialReview = document.getElementById('newReview').value.trim();
+
+      const genreVibeMap = {
+        'Rock': ['Energetic', 'Melancholic'],
+        'Hip Hop': ['Energetic', 'Late Night'],
+        'Jazz': ['Late Night', 'Atmospheric'],
+        'Electronic': ['Energetic', 'Dreamy'],
+        'Metal': ['Energetic'],
+        'Pop': ['Nostalgic', 'Energetic']
+      };
+
+      const newAlbum = {
+        id: 'album-' + Date.now(),
+        title,
+        artist,
+        year,
+        genre,
+        artPreset: state.selectedNewArtPreset,
+        score: initialScore,
+        ratingCount: 1,
+        featured: false,
+        featuredTrack: track,
+        description: `Added to CRATE 95 by the community.`,
+        tracks: [`01. ${track}`],
+        vibes: genreVibeMap[genre] || ['Nostalgic'],
+        reviews: [
+          {
+            user: 'ArchiveCurator',
+            rating: initialScore,
+            text: initialReview,
+            vibes: genreVibeMap[genre] || ['Nostalgic'],
+            date: 'Just now'
+          }
+        ]
+      };
+
+      albums.unshift(newAlbum);
+      newAlbumForm.reset();
+      closeNewAlbumModal();
+      renderAlbumGrid();
+      showToast(`"${title}" added to the archive!`);
+    });
+
+    // Escape closes whichever window is open
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (!albumModal.classList.contains('hidden')) closeAlbumModal();
+      if (!logAlbumModal.classList.contains('hidden')) closeNewAlbumModal();
+    });
+
+    // Start button fun toast
+    document.getElementById('startBtn').addEventListener('click', () => {
+      showToast('CRATE 95 // ALL SYSTEMS GO');
+    });
+
+    // Custom Toast Notification Helper
+    let toastTimeout;
+    function showToast(message) {
+      const toast = document.getElementById('retroToast');
+      const toastText = document.getElementById('retroToastText');
+      toastText.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3200);
+    }
+
+    // Live Retro OS Clock
+    function updateClock() {
+      const now = new Date();
+      const hrs = String(now.getHours()).padStart(2, '0');
+      const mins = String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('osClock').textContent = `${hrs}:${mins} // 1995`;
+    }
+
+    // INITIALIZE APP
+    window.addEventListener('DOMContentLoaded', () => {
+      renderHero();
+      renderAlbumGrid();
+      updateClock();
+      setInterval(updateClock, 15000);
+    });
+  </script>
+</body>
+</html>

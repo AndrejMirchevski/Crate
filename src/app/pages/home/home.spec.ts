@@ -29,11 +29,12 @@ describe('Home search', () => {
     });
     const fixture = TestBed.createComponent(Home);
     const el = fixture.nativeElement as HTMLElement;
-    /** Types into the input, like a user would. */
+    /**
+     * "Types" a search. The search box is in the app's header and puts the text in the URL
+     * (/?q=...); the router hands it to this page as the `q` input, which is what we set here.
+     */
     const type = (text: string) => {
-      const input = el.querySelector('input')!;
-      input.value = text;
-      input.dispatchEvent(new Event('input'));
+      fixture.componentRef.setInput('q', text);
       fixture.detectChanges();
     };
     return { fixture, el, type };
@@ -59,6 +60,34 @@ describe('Home search', () => {
     vi.advanceTimersByTime(100);
     expect(searchAlbums).toHaveBeenCalledTimes(1);
     expect(searchAlbums).toHaveBeenCalledWith('disc');
+  });
+
+  it('before searching, shows a welcome window pointing to the search box', () => {
+    const { fixture, el } = setup();
+    fixture.detectChanges();
+    expect(el.querySelector('app-window')!.textContent).toContain('Type an artist or album in the search box above');
+  });
+
+  it('shows results as cards: cover, title link, artist, year and type, and the number found', () => {
+    searchAlbums.mockReturnValue(of(response('Discovery')));
+    const { fixture, el, type } = setup();
+    type('disc');
+    vi.advanceTimersByTime(400);
+    fixture.detectChanges();
+
+    const card = el.querySelector('.album-card')!;
+    expect(card.querySelector('app-cover img')!.getAttribute('src')).toBe(
+      'https://coverartarchive.org/release-group/abc/front-250',
+    );
+    expect(card.querySelector('h2 a')!.textContent).toBe('Discovery');
+    expect(card.querySelector('.album-card__artist')!.textContent).toBe('Daft Punk');
+    expect(card.querySelector('.album-card__meta')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('2001 · Album');
+    // The title bar "file name" is decoration: hidden from screen readers.
+    expect(card.querySelector('.win95-titlebar')!.getAttribute('aria-hidden')).toBe('true');
+    expect(card.querySelector('.win95-titlebar')!.textContent).toContain('ALBUM_2001.DAT');
+    expect(el.querySelector('.directory__count')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+      'Directory: 1 album found',
+    );
   });
 
   it('ignores queries shorter than 2 characters', () => {

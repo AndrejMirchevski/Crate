@@ -1,44 +1,84 @@
-<h1>Search albums</h1>
-
-<input
-  type="search"
-  placeholder="Search for an album…"
-  aria-label="Search albums"
-  [value]="query()"
-  (input)="onInput($event)"
-/>
+<!-- On the background, near the top of the page where it's darkest (white text: 19:1). -->
+<div class="directory">
+  <h1 class="directory__title">Search albums</h1>
+  @if (state().status === 'done') {
+    <p class="directory__count pixel-label">
+      Directory: <span class="directory__number">{{ results().length }} {{ results().length === 1 ? 'album' : 'albums' }} found</span>
+    </p>
+  }
+</div>
 
 @switch (state().status) {
+  @case ('idle') {
+    <app-window class="dialog" caption="WELCOME.TXT" controls="close">
+      <p class="dialog__icon" aria-hidden="true">📀</p>
+      <p>Type an artist or album in the search box above. Results appear as you type.</p>
+    </app-window>
+  }
   @case ('loading') {
-    <!-- Skeleton rows in the shape of search results: title, then artist · year · type. -->
+    <!-- Skeleton cards in the shape of the results. -->
     <div role="status">
       <span class="visually-hidden">Searching…</span>
-      <ul class="results" aria-hidden="true">
+      <ul class="results album-grid" aria-hidden="true">
         @for (width of skeletonTitleWidths; track $index) {
-          <li class="skeleton-result">
-            <span class="skeleton skeleton-line" [style.width]="width"></span>
-            <span class="skeleton skeleton-line meta-skeleton"></span>
+          <li class="skeleton-result win95-window album-card">
+            <div class="win95-titlebar"><span class="skeleton skeleton-line titlebar-skeleton"></span></div>
+            <div class="album-card__body">
+              <span class="album-card__cover skeleton"></span>
+              <div class="album-card__text">
+                <span class="skeleton skeleton-line title-skeleton" [style.width]="width"></span>
+                <span class="skeleton skeleton-line meta-skeleton"></span>
+              </div>
+            </div>
           </li>
         }
       </ul>
     </div>
   }
   @case ('error') {
-    <p class="error">{{ errorMessage() }}</p>
+    <app-window class="dialog" caption="ERROR.SYS" controls="close">
+      <p class="dialog__icon" aria-hidden="true">⚠️</p>
+      <p class="error" role="alert">{{ errorMessage() }}</p>
+    </app-window>
   }
   @case ('done') {
     @if (results().length === 0) {
-      <p>No results found.</p>
+      <app-window class="dialog" caption="ERROR_404.SYS" controls="close">
+        <p class="dialog__icon" aria-hidden="true">📼</p>
+        <p class="dialog__headline pixel-label">No matching discs in archive</p>
+        <p>No results found.</p>
+      </app-window>
     } @else {
-      <ul class="results">
+      <ul class="results album-grid">
         @for (rg of results(); track rg.id) {
-          <li>
-            <a [routerLink]="['/album', rg.id]">{{ rg.title }}</a>
-            <span class="meta">
-              {{ artistNames(rg) }}
-              @if (year(rg)) { · {{ year(rg) }} }
-              @if (rg['primary-type']) { · {{ rg['primary-type'] }} }
-            </span>
+          <li class="win95-window album-card">
+            <!-- The "file name" repeats year and type: hidden from screen readers to avoid noise. -->
+            <div class="win95-titlebar" aria-hidden="true">
+              <span class="win95-titlebar__title">{{ fileName(rg) }}</span>
+              <span class="win95-titlebar__controls">
+                <span class="win95-control-box">_</span>
+                <span class="win95-control-box">□</span>
+              </span>
+            </div>
+            <div class="album-card__body">
+              <div class="album-card__cover">
+                <app-cover [src]="coverUrl(rg)" [albumTitle]="rg.title" />
+              </div>
+              <div class="album-card__text">
+                <!-- The title link stretches over the whole card (see .album-card__link::after). -->
+                <h2 class="album-card__title">
+                  <a class="album-card__link" [routerLink]="['/album', rg.id]">{{ rg.title }}</a>
+                </h2>
+                <p class="album-card__artist">{{ artistNames(rg) }}</p>
+                @if (year(rg) || rg['primary-type']) {
+                  <p class="album-card__meta win95-inset-dark">
+                    @if (year(rg)) { {{ year(rg) }} }
+                    @if (year(rg) && rg['primary-type']) { · }
+                    @if (rg['primary-type']) { {{ rg['primary-type'] }} }
+                  </p>
+                }
+              </div>
+            </div>
           </li>
         }
       </ul>

@@ -1,0 +1,201 @@
+// Windows 95 building blocks, usable anywhere in a template:
+//
+//   .win95-window          a raised grey window (with a hard shadow)
+//   .win95-titlebar        its gradient title bar (+ __title, __controls)
+//   .win95-control-box     the _ □ × boxes in a title bar (decorative: aria-hidden)
+//   .win95-window__body    padding inside a window
+//   .win95-inset           a sunken white panel
+//   .win95-inset-dark      a sunken dark "LCD" panel
+//   .win95-btn             a raised button look, for links that act as buttons
+//   .win95-btn--neon       the neon gradient call-to-action button
+//   .pixel-label           small caps in the pixel font (labels only, never long text)
+//   .chips / .chip         a list of small tags (e.g. genres), readable on dark and in windows
+//
+// The <app-window> component (src/app/shared/window) puts the first four together.
+// Only theme variables here.
+
+// ---- Context: light surfaces switch every context variable to the window values ------------------
+// (the dark-background values are the defaults, on :root in _theme.scss). Everything inside,
+// including components that know nothing about windows, then gets readable colours.
+
+.win95-window,
+.win95-inset {
+  --text: var(--color-text-on-window);
+  --text-muted: var(--color-muted-on-window);
+  --text-error: var(--color-error-on-window);
+  --text-accent: var(--link-on-window);
+  --link: var(--link-on-window);
+  --link-hover: var(--link-on-window-hover);
+  --chip-background: var(--chip-background-on-window);
+  --chip-text: var(--chip-text-on-window);
+  --chip-border: var(--chip-border-on-window);
+  --star-filled: var(--star-filled-on-window);
+  --star-empty: var(--star-empty-on-window);
+  --border-subtle: var(--border-subtle-on-window);
+}
+
+// A dark panel inside a window: back to the dark values.
+.win95-inset-dark {
+  --text: var(--color-text-on-dark);
+  --text-muted: var(--color-muted-on-dark);
+  --text-error: var(--color-error-on-dark);
+  --text-accent: var(--color-accent-on-dark);
+  --link: var(--link-on-dark);
+  --link-hover: var(--link-on-dark-hover);
+  --chip-background: var(--chip-background-on-dark);
+  --chip-text: var(--chip-text-on-dark);
+  --chip-border: var(--chip-border-on-dark);
+  --star-filled: var(--star-filled-on-dark);
+  --star-empty: var(--star-empty-on-dark);
+  --border-subtle: var(--border-subtle-on-dark);
+}
+
+// ---- Surfaces ----------------------------------------------------------------------------------
+
+.win95-window {
+  color: var(--text);
+  background-color: var(--color-win-face);
+  border: var(--bevel-width) solid;
+  border-color: var(--bevel-raised-light) var(--bevel-raised-dark) var(--bevel-raised-dark) var(--bevel-raised-light);
+  box-shadow: var(--shadow-window);
+}
+
+.win95-window__body {
+  padding: var(--space-4);
+}
+
+.win95-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  background: var(--titlebar-background);
+  color: var(--titlebar-text);
+  text-shadow: var(--titlebar-text-shadow);
+}
+
+.win95-titlebar--inactive {
+  background: var(--titlebar-background-inactive);
+}
+
+.win95-titlebar__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-pixel);
+  font-size: var(--font-size-pixel);
+  letter-spacing: 0.05em;
+  line-height: 1.6;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.win95-titlebar__controls {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
+.win95-control-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-box-size);
+  height: var(--control-box-size);
+  font-family: var(--font-body);
+  font-size: var(--font-size-tiny);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-text);
+  text-shadow: none;
+  background: var(--color-win-face);
+  border: 1px solid;
+  border-color: var(--bevel-raised-light) var(--bevel-raised-dark) var(--bevel-raised-dark) var(--bevel-raised-light);
+}
+
+.win95-inset {
+  color: var(--text);
+  background-color: var(--color-field);
+  border: var(--bevel-width) solid;
+  border-color: var(--bevel-sunken-light) var(--bevel-sunken-dark) var(--bevel-sunken-dark) var(--bevel-sunken-light);
+  box-shadow: var(--shadow-sunken);
+}
+
+.win95-inset-dark {
+  color: var(--text-accent);
+  background-color: var(--color-panel-dark);
+  border: var(--bevel-width) solid;
+  border-color: var(--bevel-sunken-light) var(--bevel-sunken-dark) var(--bevel-sunken-dark) var(--bevel-sunken-light);
+  box-shadow: var(--shadow-sunken-dark);
+}
+
+// For links styled as buttons (real <button>s get this look from _base.scss).
+.win95-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  font-family: var(--font-body);
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  color: var(--color-text);
+  text-decoration: none;
+  background-color: var(--color-win-face);
+  border: var(--bevel-width) solid;
+  border-color: var(--bevel-raised-light) var(--bevel-raised-dark) var(--bevel-raised-dark) var(--bevel-raised-light);
+  box-shadow: var(--shadow-raised);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--color-text);
+  }
+
+  // Pressed: while clicking, and for the current page in the nav.
+  &:active,
+  &.is-active {
+    border-color: var(--bevel-raised-dark) var(--bevel-raised-light) var(--bevel-raised-light) var(--bevel-raised-dark);
+    box-shadow: var(--shadow-sunken);
+    background-color: var(--color-win-highlight);
+  }
+
+  &:active {
+    transform: translate(1px, 1px);
+  }
+}
+
+.win95-btn--neon {
+  background: linear-gradient(90deg, var(--color-neon-pink) 0%, var(--color-neon-purple) 50%, var(--color-neon-cyan) 100%);
+  color: var(--color-void);
+}
+
+.pixel-label {
+  font-family: var(--font-pixel);
+  font-size: var(--font-size-pixel);
+  letter-spacing: 0.05em;
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+
+// ---- Chips: small tags such as genres. Opaque, so readable wherever they are. -------------------
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-block;
+  padding: 0.1rem var(--space-2);
+  font-size: var(--font-size-small);
+  line-height: 1.5;
+  color: var(--chip-text);
+  background: var(--chip-background);
+  border: 1px solid var(--chip-border);
+}

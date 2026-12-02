@@ -1,10 +1,15 @@
-// Skeleton loading placeholders: grey blocks in the shape of the content that is coming.
+// Skeleton loading placeholders: blocks in the shape of the content that is coming.
 // Each page sizes them to match its real layout, so nothing jumps when the data arrives.
+// Colours come from the theme (src/styles/_theme.scss).
 
 .skeleton {
   display: block;
-  border-radius: 4px;
-  background: linear-gradient(90deg, #eee 25%, #f6f6f6 37%, #eee 63%);
+  background: linear-gradient(
+    90deg,
+    var(--color-win-shadow) 25%,
+    var(--color-win-highlight) 37%,
+    var(--color-win-shadow) 63%
+  );
   background-size: 400% 100%;
   animation: skeleton-shimmer 1.4s ease infinite;
 }

@@ -394,3 +394,66 @@
   `luceneQuote` (fixed, and tested).
 - Not yet confirmed with a real request: that the artist browse returns genres
   with `inc=genres` (MusicBrainz answered 503 every time I tried).
+- Restyle, step 1 (Windows 95 windows over a vaporwave background, after
+  `design-reference/crate_95.html`). Plain SCSS. Every colour, font, bevel,
+  shadow, size and decoration setting is a CSS custom property in
+  `src/styles/_theme.scss`; components only use the variables, so the theme can
+  be swapped in one file. Base styles (`_base.scss`): explicit page colours plus
+  `<meta name="color-scheme" content="only light">` against forced dark modes,
+  Space Mono body text, Playfair Display titles, Win95 buttons and sunken fields,
+  a two-colour focus ring (navy for grey windows, yellow for the dark
+  background), and every animation switched off under `prefers-reduced-motion`.
+  Reusable classes in `_win95.scss` (window, title bar, control boxes, insets,
+  buttons). Fonts load once in `index.html` with `display=swap`.
+- Contrast was calculated, not guessed: every text colour used meets WCAG AA.
+  The reference's white text on its pink/cyan title bar is only 2.5:1 and 1.9:1,
+  so the title bar uses darker versions of the same hues (lowest 5.8:1). The
+  bottom of the page gradient is too light for white text (3.6:1), so all
+  content sits in windows.
+- Decorations are separate and easy to remove: `<app-vapor-background>` (striped
+  sun, grid floor, scanlines at 8% like crate_95, not vapordisc_95's 22%),
+  `<app-window>` (a window with a title bar; the input is `caption`, not
+  `title`, because a static title="..." would also become a tooltip) and
+  `<app-cover>` (the real cover, or a generated vaporwave SVG with the album
+  title when it fails to load; each instance gets its own gradient ids).
+- App shell: the nav is a Win95 window with the title bar "CRATE.EXE", logo,
+  the brand ("Crate" spaced out with CSS letter-spacing, so screen readers say
+  "Crate" rather than five letters), a search box and real links (Charts, For
+  you, user menu, with `aria-current` on the current page). The home page is restyled as the
+  reference: a directory heading, album cards as windows (cover, title,
+  artist, year/type), skeleton cards, and the welcome, empty and error states as
+  small dialog windows.
+- One behaviour change, needed for the search box in the header: the search
+  text now lives in the URL (`/?q=...`) and the home page reads it as a route
+  input, so searches can be shared and survive a refresh. Typing on the home
+  page replaces the URL (no history per keystroke). The home tests now set the
+  `q` input instead of typing into the page's own input.
+- Checked with screenshots in headless Chrome at 1280, 768 and 375 px (375
+  through a 375px-wide iframe, because Chrome windows can't be that narrow).
+  Found and fixed: the reference's grid floor tilts towards the viewer, so part
+  of it ends up behind the "eye" and it rendered as a few broken lines (even the
+  reference itself); the floor now recedes away from the viewer instead. And at
+  375px the header's grid areas only existed from 640px up, and `1fr` columns
+  couldn't shrink below their content (fixed with `minmax(0, 1fr)`).
+- Fixes before committing step 1: the name is just "CRATE" (no "95" in the
+  logo or title bar). The bottom taskbar from the reference (Start button,
+  window tab, clock) is removed completely, with its styles, the clock code and
+  the page padding it needed. Colours now depend on where an element is, not
+  on the page: the theme defines context variables (`--text`, `--text-muted`,
+  `--link`, `--link-hover`, `--text-error`, chip and star colours) with
+  dark-background values on `:root`, and `.win95-window`/`.win95-inset` switch
+  them to window values; CSS inheritance does the rest. So links are light
+  cyan on the dark background and navy in windows, and muted text is light
+  lavender on the dark background and grey only in windows. The hard-coded
+  greys in the other pages' styles now use these variables. Genre tags on the
+  album and artist pages are chips (opaque, readable anywhere); the two tests
+  that read them as one comma-separated string now read the chips. Scanlines,
+  sun and grid are all in the background layer, under the content, so nothing
+  is drawn over windows or form fields.
+- Contrast on the dark background, measured against every colour a pixel
+  behind the text can have (gradient, glows, sun bands, grid lines): with the
+  reference's background even white text fell to 2.9:1 where a grid line
+  crosses the bright pink bottom (the background is fixed, so the bottom of
+  the screen is always pink). Fixed by ending the gradient in a darker magenta
+  (#5a0f4f), a fainter sun (22%) and fainter grid lines (25%/28%). Worst cases
+  now: text 6.6, muted 4.9, links 5.2, link hover 6.5, errors 4.7.

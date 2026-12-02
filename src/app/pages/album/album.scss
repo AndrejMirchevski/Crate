@@ -11,20 +11,24 @@
   width: 250px;
   height: 250px;
   object-fit: cover;
-  background: #eee;
+  background: var(--surface-placeholder);
 }
 
 .cover-placeholder {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #888;
+  color: var(--text-muted);
 }
 
 .meta,
-.genres,
 .edition {
-  color: #666;
+  color: var(--text-muted);
+}
+
+// Genre chips (look: .chip in _win95.scss).
+.genres {
+  margin: var(--space-2) 0;
 }
 
 
@@ -41,7 +45,7 @@
 
   .number {
     min-width: 2rem;
-    color: #888;
+    color: var(--text-muted);
   }
 
   .title {
@@ -49,13 +53,13 @@
   }
 
   .duration {
-    color: #666;
+    color: var(--text-muted);
     font-variant-numeric: tabular-nums;
   }
 }
 
 .error {
-  color: #b00020;
+  color: var(--text-error);
 }
 
 // Skeleton sizes that match the real layout (cover 250px, h1, track rows).

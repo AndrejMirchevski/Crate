@@ -1,0 +1,218 @@
+// =============================================================================================
+// THE THEME: every colour, font, bevel, shadow and size used by the app's styles.
+// Components only use these variables, never raw values, so the whole look can be
+// changed (or replaced) by editing this one file.
+//
+// Look: Windows 95 windows over a vaporwave background (design-reference/crate_95.html).
+// Two contexts, chosen by where an element is, not by page:
+//   - on the dark page background (the default, set on :root below),
+//   - inside a light Windows 95 window or inset (.win95-window / .win95-inset switch the values).
+// Components use the CONTEXT variables (--text, --text-muted, --link, ...), which CSS inherits,
+// so the same component is readable in both places.
+//
+// Contrast (WCAG AA, 4.5:1) was calculated, not guessed:
+//   - Inside windows: against the window grey.
+//   - On the dark background: against every colour a pixel behind the text can have: each part
+//     of the gradient, the pink/cyan glows, the sun bands at their opacity, and the grid lines
+//     blended over the bottom of the gradient. The worst case for every light text colour is
+//     the sun's yellow band; the numbers below are those worst cases.
+// The reference failed in places: white on its pink/cyan title bar (2.5:1, 1.9:1), and even white
+// text over its bright pink gradient bottom crossed by a grid line (2.9:1). So the title bar uses
+// darker versions of its hues, the gradient ends in a darker magenta, and the sun and grid are
+// a little fainter.
+// =============================================================================================
+
+:root {
+  // ---- Palette -------------------------------------------------------------------------------
+  --color-void: #0d0221; // darkest background
+  --color-night: #1d083d;
+  --color-indigo: #3a0ca3;
+  --color-deep: #120428; // dark panels inside windows
+  --color-neon-pink: #ff71ce;
+  --color-neon-cyan: #01cdfe;
+  --color-neon-green: #05ffa1;
+  --color-neon-purple: #b967ff;
+  --color-neon-yellow: #fffb96;
+  --color-magenta-dark: #5a0f4f; // end of the page gradient
+
+  // ---- Windows 95 surfaces ------------------------------------------------------------------
+  --color-win-face: #c0c0c0; // window and button background
+  --color-win-light: #ffffff; // top/left edge of raised things
+  --color-win-highlight: #dfdfdf; // inner top/left edge, and panels inside windows
+  --color-win-shadow: #808080; // inner bottom/right edge
+  --color-win-dark: #404040; // outer bottom/right edge
+  --color-field: #ffffff; // inside text fields and insets
+  --color-field-focus: #fffdf0;
+  --color-panel-dark: #130729; // dark "LCD" insets
+
+  // ---- Text on the dark page background (worst case over the whole background) --------------
+  --color-text-on-dark: #f8f9fa; // 6.6:1
+  --color-muted-on-dark: #ddd3fa; // light lavender: 4.9:1
+  --link-on-dark: #8eecff; // light cyan: 5.2:1
+  --link-on-dark-hover: #fffb96; // yellow (+ thicker underline): 6.5:1
+  --color-error-on-dark: #ffc2e2; // 4.7:1
+  --color-accent-on-dark: #05ffa1; // green: 5.2:1 (14.5:1 on --color-panel-dark)
+
+  // ---- Text inside windows (on the window grey #c0c0c0) -------------------------------------
+  --color-text-on-window: #000000; // 11.5:1
+  --color-muted-on-window: #333333; // 6.9:1
+  --link-on-window: #000080; // navy: 8.8:1
+  --link-on-window-hover: #6b0f78; // 5.9:1
+  --color-error-on-window: #8b0000; // 5.5:1
+  --color-placeholder: #555555; // on white fields: 7.5:1
+
+  // Kept for the few places that always sit on grey (buttons, control boxes, the brand).
+  --color-text: var(--color-text-on-window);
+  --color-text-muted: var(--color-muted-on-window);
+  --color-link: var(--link-on-window);
+  --color-link-hover: var(--link-on-window-hover);
+  --color-text-accent-on-dark: var(--color-accent-on-dark);
+
+  // ---- Chips (genre tags and similar), per context ---------------------------------------------
+  // On dark: an opaque dark chip, so its text doesn't depend on the background behind it.
+  --chip-background-on-dark: #130729;
+  --chip-text-on-dark: #ddd3fa; // 13.6:1
+  --chip-border-on-dark: #01cdfe;
+  --chip-background-on-window: #dfdfdf;
+  --chip-text-on-window: #000000; // 15.8:1
+  --chip-border-on-window: #808080;
+
+  // ---- Stars (StarRating), per context --------------------------------------------------------
+  // Filled vs empty is clear in both (7.3:1 in windows, 3.4:1 on dark), and the score is always
+  // also given as text. Empty stars are faint against their surroundings (white on grey 1.8:1);
+  // the star component is restyled properly in step 2.
+  --star-filled-on-dark: #fffb96; // 18.6:1 on the darkest background
+  --star-empty-on-dark: #8d7cc0; // 5.5:1 on the darkest background
+  --star-filled-on-window: #a3156d; // 4.0:1 on window grey
+  --star-empty-on-window: #ffffff;
+
+  // ---- Lines and placeholders, per context ---------------------------------------------------
+  --border-subtle-on-dark: rgb(221 211 250 / 25%);
+  --border-subtle-on-window: #808080;
+  --surface-placeholder: #808080; // grey box where a cover or image would be
+
+  // ---- Title bars ------------------------------------------------------------------------------
+  // Reference: navy -> #ff71ce -> #01cdfe. White text on those light pinks/cyans is only 2:1,
+  // so the same hues are used darker: white text is at least 5.8:1 everywhere on the bar
+  // (navy 16:1, purple 10.7:1, magenta 7.3:1, teal 5.8:1).
+  --titlebar-background: linear-gradient(90deg, #000080 0%, #5b1a8c 40%, #a3156d 70%, #0b6e8a 100%);
+  --titlebar-background-inactive: linear-gradient(90deg, #4b1d78 0%, #6e2c70 100%);
+  --titlebar-text: #ffffff;
+  --titlebar-text-shadow: 1px 1px 0 #000040;
+
+  // ---- Fonts ---------------------------------------------------------------------------------
+  // Loaded once in src/index.html (Google Fonts, font-display: swap).
+  --font-pixel: 'Press Start 2P', ui-monospace, monospace; // small labels and title bars only
+  --font-vt: 'VT323', ui-monospace, monospace; // short retro captions
+  --font-display: 'Playfair Display', Georgia, serif; // album and page titles
+  --font-body: 'Space Mono', ui-monospace, monospace; // all body text
+
+  --font-size-body: 1rem;
+  --font-size-small: 0.875rem;
+  --font-size-tiny: 0.75rem;
+  --font-size-pixel: 0.625rem; // Press Start 2P is large for its size: 10px reads like 13px
+  --font-size-pixel-large: 0.75rem;
+  --font-size-vt: 1.25rem; // VT323 is small for its size
+  --font-size-title: 2rem;
+  --font-size-title-small: 1.35rem;
+  --line-height-body: 1.6;
+
+  // ---- Bevels (Windows 95 borders) ------------------------------------------------------------
+  --bevel-width: 2px;
+  // Raised (windows, buttons): light top/left, dark bottom/right.
+  --bevel-raised-light: var(--color-win-light);
+  --bevel-raised-dark: var(--color-win-dark);
+  // Sunken (text fields, insets, pressed buttons): the other way round.
+  --bevel-sunken-light: var(--color-win-shadow);
+  --bevel-sunken-dark: var(--color-win-light);
+
+  // ---- Shadows ---------------------------------------------------------------------------------
+  --shadow-window: inset 1px 1px 0 var(--color-win-highlight), inset -1px -1px 0 var(--color-win-shadow),
+    6px 6px 0 rgb(13 2 33 / 75%);
+  --shadow-raised: inset -1px -1px 0 var(--color-win-shadow);
+  --shadow-sunken: inset 1px 1px 0 var(--color-win-dark);
+  --shadow-sunken-dark: inset 1px 1px 0 #000000;
+  --shadow-cover: 0 0 0 2px var(--color-win-dark);
+  --text-shadow-glow: 2px 2px 0 var(--color-neon-pink), -1px -1px 0 var(--color-neon-cyan);
+
+  // ---- Focus (must be visible on grey windows AND on the dark background) ---------------------
+  --focus-ring-inner: #000080; // 8.8:1 on window grey
+  --focus-ring-outer: #fffb96; // 18.6:1 on the dark background
+  --focus-ring: 0 0 0 2px var(--focus-ring-inner), 0 0 0 4px var(--focus-ring-outer);
+
+  // ---- Selection -----------------------------------------------------------------------------
+  --selection-background: #ff71ce;
+  --selection-text: #120428;
+
+  // ---- Page background -------------------------------------------------------------------------
+  --page-background-color: var(--color-void);
+  --page-background: radial-gradient(circle at 50% 15%, rgb(255 113 206 / 25%) 0%, transparent 50%),
+    radial-gradient(circle at 85% 60%, rgb(1 205 254 / 20%) 0%, transparent 45%),
+    linear-gradient(180deg, #0d0221 0%, #1d083d 45%, #3a0ca3 80%, #5a0f4f 100%);
+
+  // ---- Decorations (src/app/shared/vapor-background) -----------------------------------------
+  --sun-gradient: linear-gradient(180deg, #fffb96 0%, #ff71ce 55%, #b967ff 100%);
+  --sun-size: min(80vw, 30rem);
+  --sun-opacity: 0.22; // reference: 0.35
+  --sun-stripe: 14px; // visible band
+  --sun-gap: 4px; // stripe between bands
+  --grid-line-vertical: rgb(1 205 254 / 25%); // reference: 45%
+  --grid-line-horizontal: rgb(255 113 206 / 28%); // reference: 55%
+  --grid-cell-width: 60px;
+  --grid-cell-height: 45px;
+  --grid-height: 42vh;
+  --grid-perspective: 300px;
+  --grid-tilt: 75deg;
+  --grid-speed: 3.5s;
+  // Subtle, like crate_95 (8%), not vapordisc_95 (22%). Behind the content, never over it.
+  --scanline-dark: rgb(0 0 0 / 8%);
+  --scanline-tint: linear-gradient(90deg, rgb(255 0 0 / 3%), rgb(0 255 0 / 1%), rgb(0 0 255 / 3%));
+
+  // ---- Generated covers (src/app/shared/cover) -----------------------------------------------
+  --cover-sky-top: #120428;
+  --cover-sky-middle: #b967ff;
+  --cover-sky-low: #ff71ce;
+  --cover-sun: #fffb96;
+  --cover-ground: #120428;
+  --cover-line-1: #01cdfe;
+  --cover-line-2: #ff71ce;
+  --cover-accent: #05ffa1;
+  --cover-text: #05ffa1;
+
+  // ---- Spacing and layout ----------------------------------------------------------------------
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --content-max-width: 80rem;
+  --control-box-size: 1.15rem;
+  --cover-thumb-size: 6.5rem;
+
+  // ---- Stacking --------------------------------------------------------------------------------
+  // Decorations (sun, grid, scanlines) all live in the background layer, under the content,
+  // so nothing is drawn on top of windows, text or form fields.
+  --z-background: 0;
+  --z-scanlines: 1;
+  --z-content: 10;
+
+  // ---- THE CONTEXT: what components use. Dark-background values here; .win95-window and
+  // .win95-inset switch them to the window values (_win95.scss). CSS inherits them. ----------------
+  --text: var(--color-text-on-dark);
+  --text-muted: var(--color-muted-on-dark);
+  --text-error: var(--color-error-on-dark);
+  --text-accent: var(--color-accent-on-dark);
+  --link: var(--link-on-dark);
+  --link-hover: var(--link-on-dark-hover);
+  --chip-background: var(--chip-background-on-dark);
+  --chip-text: var(--chip-text-on-dark);
+  --chip-border: var(--chip-border-on-dark);
+  --star-filled: var(--star-filled-on-dark);
+  --star-empty: var(--star-empty-on-dark);
+  --border-subtle: var(--border-subtle-on-dark);
+
+  // ---- Motion ----------------------------------------------------------------------------------
+  --duration-press: 0.05s;
+  --duration-hover: 0.15s;
+}

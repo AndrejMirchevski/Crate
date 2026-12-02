@@ -1,0 +1,96 @@
+// Every value comes from the theme (src/styles/_theme.scss). The only literal colour, #000 in
+// the masks, isn't a colour you see: in a mask it just means "show this part".
+
+:host {
+  display: contents;
+}
+
+// Striped retro sun: a gradient disc, cut into horizontal bands with a repeating mask.
+.vapor-sun {
+  position: fixed;
+  top: 5rem;
+  left: 50%;
+  z-index: var(--z-background);
+  width: var(--sun-size);
+  height: var(--sun-size);
+  border-radius: 50%;
+  background: var(--sun-gradient);
+  opacity: var(--sun-opacity);
+  transform: translateX(-50%);
+  pointer-events: none;
+  $mask: repeating-linear-gradient(
+    to bottom,
+    #000 0,
+    #000 var(--sun-stripe),
+    transparent var(--sun-stripe),
+    transparent calc(var(--sun-stripe) + var(--sun-gap))
+  );
+  mask-image: $mask;
+  -webkit-mask-image: $mask;
+}
+
+// Perspective grid floor: a flat grid, hinged at the bottom of the screen and tilted back,
+// so it recedes AWAY from the viewer to a horizon (perspective-origin at the top).
+// Not the reference's geometry: that one tilts the grid TOWARDS the viewer, so part of it ends
+// up behind the "eye", which browsers render badly (headless Chrome drew only a few broken
+// lines of it). This version never crosses the eye.
+.vapor-grid-floor {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  z-index: var(--z-background);
+  width: 100%;
+  height: var(--grid-height);
+  overflow: hidden;
+  perspective: var(--grid-perspective);
+  perspective-origin: 50% 0%;
+  pointer-events: none;
+}
+
+.vapor-grid {
+  position: absolute;
+  bottom: 0;
+  left: -100%;
+  width: 300%;
+  height: 300%;
+  background-image: linear-gradient(to right, var(--grid-line-vertical) 2px, transparent 2px),
+    linear-gradient(to bottom, var(--grid-line-horizontal) 2px, transparent 2px);
+  background-size: var(--grid-cell-width) var(--grid-cell-height);
+  background-position: 50% 0;
+  transform: rotateX(var(--grid-tilt));
+  transform-origin: 50% 100%;
+  animation: vapor-grid-scroll var(--grid-speed) linear infinite;
+  // Fade out towards the horizon (the top of the element is the far end).
+  $fade: linear-gradient(to bottom, transparent 0%, #000 45%);
+  mask-image: $fade;
+  -webkit-mask-image: $fade;
+}
+
+// Moving the lines down = towards the viewer.
+@keyframes vapor-grid-scroll {
+  from {
+    background-position: 50% 0;
+  }
+  to {
+    background-position: 50% var(--grid-cell-height);
+  }
+}
+
+// Subtle CRT scanlines (8%, like crate_95, not vapordisc_95). In the background layer
+// (--z-scanlines, under --z-content): over the sun and grid, never over windows, text or fields.
+.crt-scanlines {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-scanlines);
+  background: linear-gradient(transparent 50%, var(--scanline-dark) 50%), var(--scanline-tint);
+  background-size:
+    100% 3px,
+    6px 100%;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vapor-grid {
+    animation: none;
+  }
+}
