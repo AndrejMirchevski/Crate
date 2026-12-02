@@ -1,1 +1,45 @@
-<p>for-you works!</p>
+<h1>For you</h1>
+
+@let s = state();
+@if (s.status === 'loading') {
+  <p class="intro">Finding albums for you…</p>
+  <app-release-group-list-skeleton label="Finding albums for you…" [rows]="10" />
+} @else if (s.status === 'locked') {
+  <p class="locked">
+    Rate {{ s.needed }} more {{ s.needed === 1 ? 'album' : 'albums' }} to get recommendations.
+    <a routerLink="/">Search for albums to rate</a>
+  </p>
+} @else if (s.status === 'error') {
+  <p class="error" role="alert">{{ s.message }}</p>
+  <button type="button" (click)="reload()">Try again</button>
+} @else if (shown().length === 0) {
+  <p class="empty">No recommendations right now. Rate a few more albums, or check back later.</p>
+} @else {
+  <p class="intro">Based on your ratings.</p>
+  @if (dismissError()) {
+    <p class="error" role="alert">{{ dismissError() }}</p>
+  }
+  <ul class="recommendations">
+    @for (rec of shown(); track rec.mbid) {
+      <li>
+        @if (!failedCovers().has(rec.mbid)) {
+          <img [src]="coverUrl(rec.mbid)" alt="" width="64" height="64" loading="lazy" (error)="onCoverError(rec.mbid)" />
+        } @else {
+          <span class="cover-placeholder" aria-hidden="true"></span>
+        }
+        <div class="details">
+          <a class="album-title" [routerLink]="['/album', rec.mbid]">{{ rec.title }}</a>
+          <span class="meta">
+            {{ rec.artistCredit }}@if (rec.year) {
+              · {{ rec.year }}
+            }
+          </span>
+          <span class="reason">{{ rec.reason }}</span>
+        </div>
+        <button type="button" class="dismiss" (click)="notInterested(rec)" [attr.aria-label]="'Not interested in ' + rec.title">
+          Not interested
+        </button>
+      </li>
+    }
+  </ul>
+}

@@ -131,6 +131,7 @@ describe('RatingsService', () => {
             album_artist: 'Radiohead',
             album_year: 1997,
             album_type: 'Album',
+            album_genres: ['alternative rock', 'art rock'],
           },
         ],
         error: null,
@@ -139,6 +140,7 @@ describe('RatingsService', () => {
 
       expect(fake.queries[0].table).toBe('ratings');
       expect(String(fake.args(0, 'select')![0])).toContain('album_title');
+      expect(String(fake.args(0, 'select')![0])).toContain('album_genres'); // needed for the taste profile
       expect(String(fake.args(0, 'select')![0])).not.toContain('profiles'); // no username join needed
       expect(fake.args(0, 'eq')).toEqual(['user_id', 'user-9']);
       expect(fake.args(0, 'order')).toEqual(['created_at', { ascending: false }]);
@@ -149,7 +151,13 @@ describe('RatingsService', () => {
           score: 4.5, // a number, not '4.5'
           review: null,
           createdAt: '2026-12-01T10:00:00Z',
-          album: { title: 'OK Computer', artist: 'Radiohead', year: 1997, type: 'Album' },
+          album: {
+            title: 'OK Computer',
+            artist: 'Radiohead',
+            year: 1997,
+            type: 'Album',
+            genres: ['alternative rock', 'art rock'],
+          },
         },
       ]);
     });

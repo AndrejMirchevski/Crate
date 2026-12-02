@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { MUSICBRAINZ_DEBUG } from './musicbrainz.debug';
 import { MusicBrainzError } from './musicbrainz.errors';
-import { DETAILS_TTL_MS, MIN_GAP_MS, MusicBrainzService, SEARCH_TTL_MS } from './musicbrainz.service';
+import { DETAILS_TTL_MS, MIN_GAP_MS, MusicBrainzService, SEARCH_TTL_MS, luceneQuote } from './musicbrainz.service';
 import { ReleaseGroupSearchResponse } from './musicbrainz.models';
 import { PersistentCache } from './persistent-cache';
 import { FakePersistentCache } from './persistent-cache.fake';
@@ -149,6 +149,7 @@ describe('MusicBrainzService queue', () => {
       expect(req.request.url).toBe('https://musicbrainz.org/ws/2/release-group');
       expect(req.request.params.get('artist')).toBe(MBID);
       expect(req.request.params.get('type')).toBe('album|ep');
+      expect(req.request.params.get('inc')).toBe('genres'); // for recommendations; shared with the artist page
       expect(req.request.params.get('limit')).toBe('100');
       expect(req.request.params.has('query')).toBe(false); // browse, not search
       req.flush({});
@@ -156,6 +157,27 @@ describe('MusicBrainzService queue', () => {
       vi.advanceTimersByTime(DETAILS_TTL_MS - 1);
       service.getArtistReleaseGroups(MBID, ['album', 'ep']).subscribe();
       expect(takeSent().length).toBe(0);
+    });
+
+    it('searchAlbumsByTags: one search for all tags, albums only, with at least 5 editions', () => {
+      service.searchAlbumsByTags(['Shoegaze', 'dream pop']).subscribe();
+      const [req] = takeSent();
+      expect(req.request.url).toBe('https://musicbrainz.org/ws/2/release-group');
+      expect(req.request.params.get('query')).toBe(
+        '(tag:"shoegaze" OR tag:"dream pop") AND primarytype:album AND releases:[5 TO 9999]',
+      );
+      expect(req.request.params.get('limit')).toBe('100');
+      req.flush({});
+
+      vi.advanceTimersByTime(DETAILS_TTL_MS - 1);
+      service.searchAlbumsByTags(['shoegaze', 'dream pop']).subscribe();
+      expect(takeSent().length).toBe(0); // cached
+    });
+
+    it('luceneQuote escapes quotes and backslashes, so a tag can’t change the query', () => {
+      expect(luceneQuote('dream pop')).toBe('"dream pop"');
+      expect(luceneQuote('a"b')).toBe('"a\\"b"');
+      expect(luceneQuote('x\\" OR tag:"y')).toBe('"x\\\\\\" OR tag:\\"y"');
     });
 
     it('different types are different requests with their own cache entries', () => {

@@ -45,6 +45,14 @@ export const DETAILS_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 /** How many release groups getArtistReleaseGroups asks for (100 is MusicBrainz's maximum per page). */
 export const ARTIST_RELEASE_GROUPS_LIMIT = 100;
 
+/** searchAlbumsByTags only returns albums with at least this many editions (see there). */
+export const TAG_SEARCH_MIN_EDITIONS = 5;
+
+/** A value as a quoted Lucene phrase: "dream pop". Backslashes and quotes inside are escaped. */
+export function luceneQuote(value: string): string {
+  return `"${value.replace(/[\\"]/g, '\\$&')}"`;
+}
+
 
 /**
  * Extra wait before each retry of a "busy" request, when there is no Retry-After header.
@@ -162,6 +170,8 @@ export class MusicBrainzService {
    * The artist's release groups of the given primary types (the browse endpoint),
    * e.g. ['album', 'ep'] -> type=album|ep. Max 100: no paging yet.
    * Each combination of types is its own request and its own cache entry.
+   * Includes each release group's genres (used by recommendations), so the artist page and
+   * the recommendations share one cached response.
    */
   getArtistReleaseGroups(
     mbid: string,
@@ -169,9 +179,24 @@ export class MusicBrainzService {
   ): Observable<ReleaseGroupBrowseResponse> {
     return this.get<ReleaseGroupBrowseResponse>(
       '/release-group',
-      { artist: mbid, type: types.join('|'), limit: String(ARTIST_RELEASE_GROUPS_LIMIT) },
+      { artist: mbid, type: types.join('|'), inc: 'genres', limit: String(ARTIST_RELEASE_GROUPS_LIMIT) },
       DETAILS_TTL_MS,
     );
+  }
+
+  /**
+   * Well-known albums tagged with any of these tags (genres are tags), up to 100.
+   *
+   * MusicBrainz search sorts by text relevance, not popularity: on their own, tag searches
+   * return obscure releases whose only tag is the one searched for (measured: the top 100
+   * "shoegaze" albums all had 1–2 votes). Requiring at least TAG_SEARCH_MIN_EDITIONS
+   * editions (`releases:[5 TO 9999]`) keeps albums with reissues and other countries,
+   * which is a usable sign of being known.
+   */
+  searchAlbumsByTags(tags: readonly string[]): Observable<ReleaseGroupSearchResponse> {
+    const tagQuery = tags.map((tag) => `tag:${luceneQuote(tag.toLowerCase())}`).join(' OR ');
+    const query = `(${tagQuery}) AND primarytype:album AND releases:[${TAG_SEARCH_MIN_EDITIONS} TO 9999]`;
+    return this.get<ReleaseGroupSearchResponse>('/release-group', { query, limit: '100' }, DETAILS_TTL_MS);
   }
 
   /**

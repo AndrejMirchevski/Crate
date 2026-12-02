@@ -16,7 +16,7 @@ const rating = (id: string, extra: Partial<UserRating> = {}): UserRating => ({
   score: 4,
   review: null,
   createdAt: '2026-11-01T10:00:00Z',
-  album: { title: `Album ${id}`, artist: 'Radiohead', year: 1997, type: 'Album' },
+  album: { title: `Album ${id}`, artist: 'Radiohead', year: 1997, type: 'Album', genres: [] },
   ...extra,
 });
 
@@ -200,7 +200,7 @@ describe('User page', () => {
 
     it('leaves out the year when the snapshot has none, and shows a placeholder for a missing cover', async () => {
       getUserRatings.mockResolvedValue([
-        rating('a', { album: { title: 'No Year', artist: 'Someone', year: null, type: null } }),
+        rating('a', { album: { title: 'No Year', artist: 'Someone', year: null, type: null, genres: [] } }),
       ]);
       const { el, text, settle } = await open('andrej');
       expect(text('.details .meta')).toBe('Someone');

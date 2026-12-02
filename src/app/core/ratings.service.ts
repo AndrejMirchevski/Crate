@@ -35,7 +35,7 @@ export interface UserRating {
   score: number;
   review: string | null;
   createdAt: string;
-  album: { title: string; artist: string; year: number | null; type: string | null };
+  album: { title: string; artist: string; year: number | null; type: string | null; genres: string[] };
 }
 
 /** An error with a message that can be shown to the user as it is. */
@@ -46,7 +46,8 @@ export class RatingsError extends Error {
 /** The columns we read, plus the username through the user_id -> profiles foreign key. */
 const COLUMNS = 'id, user_id, release_group_mbid, score, review, created_at, updated_at, profiles(username)';
 
-const USER_COLUMNS = 'id, release_group_mbid, score, review, created_at, album_title, album_artist, album_year, album_type';
+const USER_COLUMNS =
+  'id, release_group_mbid, score, review, created_at, album_title, album_artist, album_year, album_type, album_genres';
 
 interface UserRatingRow {
   id: string;
@@ -58,6 +59,7 @@ interface UserRatingRow {
   album_artist: string;
   album_year: number | null;
   album_type: string | null;
+  album_genres: string[] | null;
 }
 
 interface RatingRow {
@@ -156,7 +158,13 @@ export class RatingsService {
       score: Number(row.score), // Postgres numeric may arrive as a string
       review: row.review,
       createdAt: row.created_at,
-      album: { title: row.album_title, artist: row.album_artist, year: row.album_year, type: row.album_type },
+      album: {
+        title: row.album_title,
+        artist: row.album_artist,
+        year: row.album_year,
+        type: row.album_type,
+        genres: row.album_genres ?? [],
+      },
     }));
   }
 

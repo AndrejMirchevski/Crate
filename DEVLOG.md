@@ -348,3 +348,49 @@
   does.
 - Tested against the real Supabase project: it works. I first named the
   migration 004 by mistake (there was no 003) and renamed it to 003.
+- Recommendations at `/for-you` (logged-in users only). Steps: load my ratings
+  (with the snapshot's genres, now included in `getUserRatings`) and my
+  dismissals from Supabase, build a taste profile, find candidate albums, score
+  and rank them, show the top 10. Below 5 ratings the page says "Rate X more
+  albums to get recommendations" and makes no MusicBrainz calls.
+- Taste profile (`taste-profile.ts`, a pure function): my average score; genre
+  weights where each rating adds (score − my average) to its album's genres,
+  then liked genres are scaled so my favourite is +1 and disliked ones so the
+  worst is −1 (separately, so one strongly disliked genre doesn't shrink the
+  liked ones); liked artists = artists I rate above my own average, each with my
+  favourite album by them; and the albums I've rated.
+- Candidates (`CandidatesService`): other studio albums/EPs by my top 3 liked
+  artists (the artist browse, now with `inc=genres` and shared with the artist
+  page's cache), well-known albums tagged with my top 3 genres (one MusicBrainz
+  search), and Crate albums averaging 3.5+ from `album_stats`. Albums found by
+  several sources are merged; rated and dismissed albums are left out; a source
+  that fails is skipped. Snapshots store the artist's name, not their id, so the
+  id comes from `getAlbum` on my favourite album by them (usually already cached).
+  A first visit makes at most 7 MusicBrainz requests (3 album lookups, 3 browses,
+  1 search; about 8 s through the queue, fewer when cached) and a repeat visit
+  within 7 days makes none.
+- What real requests showed about tag search: MusicBrainz sorts by text
+  relevance, not popularity, so "shoegaze" returned obscure releases whose only
+  tag was shoegaze (all top 100 had 1–2 votes). Requiring at least 5 editions
+  (`releases:[5 TO 9999]`) gave real shoegaze bands (Catherine Wheel, Nothing,
+  Swervedriver).
+- Scoring (`recommendation-scoring.ts`): genre match (sum of my weights for the
+  album's first 5 genres) + 2 for a liked artist + 0.5 per star the Crate
+  average is above 3 (with 2+ ratings). Albums already rated or scoring below
+  0.5 are dropped; at most 2 per artist in the ranking. The reason is the part
+  that added the most: "Because you rated In Rainbows 5★", "Matches your taste
+  for shoegaze and dream pop", or "Rated 4.5★ by 3 people on Crate". All weights
+  are named constants at the top of the file. Worked example in the tests: Kid A
+  2.23, Heaven or Las Vegas 1.67, Pet Sounds 1.0, Discovery not recommended.
+- Dismissals (`supabase/migrations/004_dismissals.sql`): user + album, private
+  (RLS: read, insert, delete only your own; anon gets nothing). "Not interested"
+  hides the album at once, saves it, and the 11th recommendation moves up; if
+  saving fails it comes back with an error message.
+- Mistakes found by the tests: one strongly disliked genre made every liked
+  genre too weak to count (fixed by scaling liked and disliked separately); MusicBrainz
+  errors on this page showed "Something went wrong" instead of their own message;
+  a worked example imported from a spec file ran that file's tests twice (moved
+  to `taste-profile.fixtures.ts`); and a Python edit broke the escaping in
+  `luceneQuote` (fixed, and tested).
+- Not yet confirmed with a real request: that the artist browse returns genres
+  with `inc=genres` (MusicBrainz answered 503 every time I tried).

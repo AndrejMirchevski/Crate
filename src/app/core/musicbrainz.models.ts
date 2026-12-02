@@ -22,6 +22,10 @@ export interface ReleaseGroup {
   /** "Album", "Single", "EP", "Broadcast" or "Other". Missing when unknown. */
   'primary-type'?: string;
   'artist-credit': ArtistCredit[];
+  /** "Live", "Compilation"... Present only when the album has any. */
+  'secondary-types'?: string[];
+  /** Search results only: the user tags (genres are a subset of tags), with vote counts. */
+  tags?: { name: string; count: number }[];
 }
 
 /** A genre tag; `count` = how many users voted for it. */
@@ -98,6 +102,8 @@ export interface ArtistReleaseGroup {
   'primary-type'?: string | null;
   /** "Compilation", "Live", "Soundtrack", "Remix"... */
   'secondary-types'?: string[];
+  /** Included because the browse asks for inc=genres. Most-voted is not guaranteed first. */
+  genres?: Genre[];
 }
 
 /** Primary types the browse endpoint can filter by (`type=album|ep`). Lowercase, unlike in responses. */

@@ -1,0 +1,51 @@
+.intro,
+.meta {
+  color: #666;
+}
+
+.recommendations {
+  list-style: none;
+  padding: 0;
+  max-width: 44rem;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #eee;
+  }
+
+  img,
+  .cover-placeholder {
+    flex-shrink: 0;
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    background: #eee;
+  }
+}
+
+.details {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.album-title {
+  font-weight: 600;
+}
+
+.reason {
+  font-size: 0.875rem;
+  font-style: italic;
+}
+
+.dismiss {
+  flex-shrink: 0;
+}
+
+.error {
+  color: #b00020;
+}
