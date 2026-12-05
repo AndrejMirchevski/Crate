@@ -31,6 +31,40 @@
   font-weight: 700;
 }
 
+// ---- Tabs: Windows "property sheet" tabs --------------------------------------------------------
+// A line under the tabs; the selected tab is taller and covers the line, so it looks joined to
+// its panel. The selected state is also told apart by height and border, not by colour alone.
+
+.tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  margin: 0 0 var(--space-3);
+  border-bottom: var(--bevel-width) solid var(--bevel-raised-dark);
+
+  [role='tab'] {
+    margin-bottom: calc(-1 * var(--bevel-width));
+    border-bottom-color: var(--bevel-raised-dark);
+    box-shadow: none;
+
+    &[aria-selected='true'] {
+      padding-top: var(--space-2);
+      padding-bottom: calc(var(--space-1) + var(--bevel-width));
+      border-bottom-color: var(--color-win-face);
+    }
+
+    &:active:not(:disabled) {
+      transform: none; // tabs don't "press" like buttons
+    }
+  }
+}
+
+// Song titles aren't links (there is no song page): no hover effect from .row-title.
+.track-title:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+
 // Rows here can be tall (reviews): cover at the top, not centred.
 .rating-list > li {
   align-items: flex-start;

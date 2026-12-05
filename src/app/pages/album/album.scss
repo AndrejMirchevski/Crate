@@ -48,6 +48,7 @@
 }
 
 // ---- Tracklist --------------------------------------------------------------------------------------
+// The real rows are styled in tracklist/tracklist.scss; these rules are for the skeleton rows.
 
 .tracklist h2 {
   margin: 0 0 var(--space-3);
@@ -85,12 +86,6 @@
     color: var(--text-muted);
     font-variant-numeric: tabular-nums;
   }
-}
-
-.edition {
-  margin: var(--space-3) 0 0;
-  font-size: var(--font-size-small);
-  color: var(--text-muted);
 }
 
 // ---- Skeleton (same shapes as above) --------------------------------------------------------------

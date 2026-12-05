@@ -53,6 +53,10 @@ export interface ReleaseGroupDetails extends ReleaseGroup {
   releases: ReleaseSummary[];
 }
 
+/**
+ * One track = one position on one release (edition). Every edition has its own track ids;
+ * the `recording` is the song itself, shared by all editions and compilations that contain it.
+ */
 export interface Track {
   id: string;
   /** As printed on the release: "1", "2"... but "A1", "B2" on vinyl. */
@@ -60,6 +64,8 @@ export interface Track {
   title: string;
   /** Length in milliseconds. null when unknown. */
   length: number | null;
+  /** Included because the release lookup asks for inc=recordings. Track ratings use its id. */
+  recording: { id: string; title: string };
 }
 
 /** One disc / side / medium of a release. */

@@ -8,6 +8,7 @@ import { AuthService, Profile } from '../../core/auth.service';
 import { CoverArtService } from '../../core/cover-art.service';
 import { ProfilesService } from '../../core/profiles.service';
 import { RatingsError, RatingsService, UserRating, summarize } from '../../core/ratings.service';
+import { TrackRatingsService, UserTrackRating } from '../../core/track-ratings.service';
 import { Cover } from '../../shared/cover/cover';
 import { StarRating } from '../../shared/star-rating/star-rating';
 import { Win95Window } from '../../shared/window/window';
@@ -25,7 +26,17 @@ type RatingsState =
   | { status: 'error'; message: string }
   | { status: 'done'; ratings: UserRating[] };
 
+type TracksState =
+  | { status: 'idle' } // the profile isn't loaded yet
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'done'; ratings: UserTrackRating[] };
+
 export type SortOrder = 'newest' | 'high' | 'low';
+
+/** The two lists on the profile: album ratings and song ratings. */
+export type RatingsTab = 'albums' | 'tracks';
+const TABS: readonly RatingsTab[] = ['albums', 'tracks'];
 
 /** Reviews longer than this are collapsed until "Show more" is clicked. */
 export const LONG_REVIEW_LENGTH = 240;
@@ -33,11 +44,13 @@ export const LONG_REVIEW_LENGTH = 240;
 const messageOf = (error: unknown): string =>
   error instanceof RatingsError ? error.message : 'Something went wrong. Please try again.';
 
-/** Sorted copy (the list may be shared state): by date, or by score with the newest first among equals. */
-export function sortRatings(ratings: readonly UserRating[], order: SortOrder): UserRating[] {
-  const newest = (a: UserRating, b: UserRating) => b.createdAt.localeCompare(a.createdAt);
-  const byScore = (direction: 1 | -1) => (a: UserRating, b: UserRating) =>
-    (b.score - a.score) * direction || newest(a, b);
+/**
+ * Sorted copy (the list may be shared state): by date, or by score with the newest first among equals.
+ * Generic, so album ratings and song ratings are sorted by the same rules.
+ */
+export function sortRatings<T extends { score: number; createdAt: string }>(ratings: readonly T[], order: SortOrder): T[] {
+  const newest = (a: T, b: T) => b.createdAt.localeCompare(a.createdAt);
+  const byScore = (direction: 1 | -1) => (a: T, b: T) => (b.score - a.score) * direction || newest(a, b);
   return [...ratings].sort(order === 'newest' ? newest : byScore(order === 'high' ? 1 : -1));
 }
 
@@ -50,6 +63,7 @@ export function sortRatings(ratings: readonly UserRating[], order: SortOrder): U
 export class User {
   private readonly profiles = inject(ProfilesService);
   private readonly ratingsService = inject(RatingsService);
+  private readonly trackRatings = inject(TrackRatingsService);
   private readonly coverArt = inject(CoverArtService);
   private readonly title = inject(Title);
   private readonly auth = inject(AuthService);
@@ -95,16 +109,44 @@ export class User {
     { initialValue: { status: 'idle' } as RatingsState },
   );
 
+  /** Step 2b: their song ratings, loaded at the same time, so switching tabs is instant. */
+  protected readonly tracksState = toSignal(
+    toObservable(computed(() => ({ profile: this.profile(), reload: this.reloads() }))).pipe(
+      switchMap(({ profile }) =>
+        profile
+          ? defer(() => this.trackRatings.getUserTrackRatings(profile.id)).pipe(
+              map((ratings): TracksState => ({ status: 'done', ratings })),
+              catchError((error) => of<TracksState>({ status: 'error', message: messageOf(error) })),
+              startWith<TracksState>({ status: 'loading' }),
+            )
+          : of<TracksState>({ status: 'idle' }),
+      ),
+    ),
+    { initialValue: { status: 'idle' } as TracksState },
+  );
+
   protected readonly isMe = computed(() => {
     const profile = this.profile();
     return profile !== null && this.auth.user()?.id === profile.id;
   });
 
+  protected readonly tab = signal<RatingsTab>('albums');
+
+  /** One sort order for both tabs: the dropdown sits above them. */
   protected readonly sort = signal<SortOrder>('newest');
   protected readonly sortedRatings = computed(() => {
     const s = this.ratingsState();
     return s.status === 'done' ? sortRatings(s.ratings, this.sort()) : [];
   });
+  protected readonly sortedTracks = computed(() => {
+    const s = this.tracksState();
+    return s.status === 'done' ? sortRatings(s.ratings, this.sort()) : [];
+  });
+
+  /** The sort dropdown is only shown when the open tab has something to sort. */
+  protected readonly canSort = computed(() =>
+    this.tab() === 'albums' ? this.sortedRatings().length > 0 : this.sortedTracks().length > 0,
+  );
 
   /** Number of ratings and average score given. */
   protected readonly summary = computed(() => {
@@ -126,6 +168,40 @@ export class User {
 
   protected reload(): void {
     this.reloads.update((n) => n + 1);
+  }
+
+  protected selectTab(tab: RatingsTab): void {
+    this.tab.set(tab);
+  }
+
+  /**
+   * Keyboard for the tabs (the ARIA "tabs" pattern): only the selected tab is in the Tab order;
+   * Left/Right move to the other tab (wrapping around), Home/End to the first/last. The tab gets
+   * focus and its panel is shown at once.
+   */
+  protected onTabKeydown(event: KeyboardEvent): void {
+    const current = TABS.indexOf(this.tab());
+    let next: number;
+    switch (event.key) {
+      case 'ArrowRight':
+        next = (current + 1) % TABS.length;
+        break;
+      case 'ArrowLeft':
+        next = (current - 1 + TABS.length) % TABS.length;
+        break;
+      case 'Home':
+        next = 0;
+        break;
+      case 'End':
+        next = TABS.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    this.tab.set(TABS[next]);
+    const tablist = event.currentTarget as HTMLElement;
+    tablist.querySelector<HTMLElement>(`#tab-${TABS[next]}`)?.focus();
   }
 
   protected onSort(event: Event): void {

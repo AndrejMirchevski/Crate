@@ -94,25 +94,7 @@
         } @else if (tracks.status === 'error') {
           <p class="error" role="alert">{{ tracks.message }}</p>
         } @else {
-          @for (medium of tracks.release.media; track medium.position) {
-            @if (tracks.release.media.length > 1) {
-              <h3>{{ medium.format || 'Disc' }} {{ medium.position }}</h3>
-            }
-            <ol class="tracks win95-inset">
-              @for (track of medium.tracks; track track.id) {
-                <li>
-                  <span class="number">{{ track.number }}</span>
-                  <span class="title">{{ track.title }}</span>
-                  <span class="duration">{{ formatDuration(track.length) }}</span>
-                </li>
-              }
-            </ol>
-          }
-          <p class="edition">
-            Tracklist of the {{ tracks.edition.date || 'undated' }}
-            @if (tracks.edition.country) { {{ tracks.edition.country }} }
-            edition.
-          </p>
+          <app-tracklist [release]="tracks.release" [edition]="tracks.edition" [album]="album" />
         }
       </app-window>
 

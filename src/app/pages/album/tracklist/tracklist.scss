@@ -1,0 +1,132 @@
+// The album's tracklist with song ratings. Only theme and context variables (_theme.scss).
+
+h3 {
+  margin: var(--space-3) 0 var(--space-2);
+}
+
+.tracks {
+  // The layout below depends on the list's own width, not the screen's: the tracklist is a full
+  // column on phones and half the page from 1024px.
+  container: tracklist / inline-size;
+  --clear-size: 1.5rem;
+  --avg-width: 6rem; // "★ 4.5 (999)" at the small font size
+  // My rating's cell: 5 stars (+ 4 gaps of 2px and 2px padding each side), a gap, the clear button.
+  // Fixed, so the averages line up whether or not a row has a clear button.
+  --mine-width: calc(5 * var(--star-size-compact) + 12px + var(--space-1) + var(--clear-size));
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  list-style: none;
+
+  li {
+    // Narrow (phones, the half-page column): two lines per song.
+    //   1  Airbag                         4:44
+    //      [★★★★☆] ×   ★ 3.8 (4)
+    display: grid;
+    grid-template-columns: 2rem auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'number title title duration'
+      '.      mine  avg   avg';
+    column-gap: var(--space-3);
+    // Number and duration line up with the first line of a long, wrapping title.
+    align-items: baseline;
+    padding: var(--space-1) 0;
+    border-bottom: 1px solid var(--border-subtle);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  .number {
+    grid-area: number;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .title {
+    grid-area: title;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .avg {
+    grid-area: avg;
+    align-self: center;
+    font-size: var(--font-size-small);
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .mine {
+    grid-area: mine;
+    align-self: center;
+    width: var(--mine-width);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+  }
+
+  .duration {
+    grid-area: duration;
+    justify-self: end;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// Logged out there is no rating cell: the average starts right under the title.
+.tracks:not(.can-rate) li {
+  grid-template-areas:
+    'number title title duration'
+    '.      avg   avg   avg';
+}
+
+// Wide enough: one line per song, every column lined up across the rows.
+@container tracklist (min-width: 36rem) {
+  .tracks:not(.can-rate) li {
+    grid-template-columns: 2rem minmax(0, 1fr) var(--avg-width) 2.75rem;
+    grid-template-areas: 'number title avg duration';
+  }
+
+  .tracks.can-rate li {
+    grid-template-columns: 2rem minmax(0, 1fr) var(--avg-width) var(--mine-width) 2.75rem;
+    grid-template-areas: 'number title avg mine duration';
+  }
+}
+
+// Smaller stars than the album rating's, so a row stays one line on wide screens.
+.mine app-star-rating {
+  --star-size: var(--star-size-compact);
+}
+
+// A small square Windows button with "×".
+.clear {
+  flex-shrink: 0;
+  width: var(--clear-size);
+  height: var(--clear-size);
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.load-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+
+  .error {
+    margin: 0;
+  }
+}
+
+.save-error {
+  margin: var(--space-3) 0 0;
+}
+
+.edition {
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-size-small);
+  color: var(--text-muted);
+}

@@ -9,6 +9,7 @@ import { Release, ReleaseGroupDetails } from '../../core/musicbrainz.models';
 import { MusicBrainzService } from '../../core/musicbrainz.service';
 import { AuthService } from '../../core/auth.service';
 import { RatingsService } from '../../core/ratings.service';
+import { TrackRatingsService } from '../../core/track-ratings.service';
 
 const OK_COMPUTER = 'b1392450-e666-3926-a536-22c65f834433';
 const KID_A = 'b8048f24-c026-3398-b23a-b5e30716a5d5';
@@ -41,9 +42,9 @@ const release: Release = {
       position: 1,
       format: 'CD',
       tracks: [
-        { id: 't1', number: '1', title: 'Airbag', length: 284_000 },
-        { id: 't2', number: '2', title: 'Paranoid Android', length: 383_000 },
-        { id: 't3', number: '3', title: 'Unknown Length', length: null },
+        { id: 't1', number: '1', title: 'Airbag', length: 284_000, recording: { id: 'rec-1', title: 'Airbag' } },
+        { id: 't2', number: '2', title: 'Paranoid Android', length: 383_000, recording: { id: 'rec-2', title: 'Paranoid Android' } },
+        { id: 't3', number: '3', title: 'Unknown Length', length: null, recording: { id: 'rec-3', title: 'Unknown Length' } },
       ],
     },
   ],
@@ -53,9 +54,11 @@ describe('Album page', () => {
   let getAlbum: ReturnType<typeof vi.fn>;
   let getRelease: ReturnType<typeof vi.fn>;
   let getAlbumRatings: ReturnType<typeof vi.fn>;
+  let getForRecordings: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     getAlbumRatings = vi.fn(async () => []);
+    getForRecordings = vi.fn(async () => ({ stats: new Map(), mine: new Map() }));
     getAlbum = vi.fn((id: string) => of(album(id, id === KID_A ? 'Kid A' : 'OK Computer')));
     getRelease = vi.fn(() => of(release));
     TestBed.configureTestingModule({
@@ -64,6 +67,8 @@ describe('Album page', () => {
         { provide: MusicBrainzService, useValue: { getAlbum, getRelease } },
         // The ratings section has its own spec; here it only needs to not touch Supabase.
         { provide: RatingsService, useValue: { getAlbumRatings } },
+        // Same for the song ratings in the tracklist (tracklist.spec.ts).
+        { provide: TrackRatingsService, useValue: { getForRecordings } },
         { provide: AuthService, useValue: { user: signal(null), loading: signal(false), isLoggedIn: signal(false) } },
       ],
     });
@@ -103,9 +108,10 @@ describe('Album page', () => {
     const { el } = await open(OK_COMPUTER);
 
     expect(getRelease).toHaveBeenCalledExactlyOnceWith('rel-original');
-    // Each row as [number, title, duration] (spacing between them is done with CSS).
+    // Each row as [number, title, duration] (spacing between them is done with CSS). Read by
+    // class: rows also contain the song's average and rating now.
     const rows = [...el.querySelectorAll('.tracks li')].map((li) =>
-      [...li.querySelectorAll('span')].map((span) => span.textContent!.trim()),
+      ['.number', '.title', '.duration'].map((cls) => li.querySelector(cls)!.textContent!.trim()),
     );
     expect(rows).toEqual([
       ['1', 'Airbag', '4:44'],
@@ -113,6 +119,8 @@ describe('Album page', () => {
       ['3', 'Unknown Length', ''],
     ]);
     expect(el.querySelector('.edition')!.textContent).toContain('1997-05-21');
+    // The song ratings for the whole tracklist: one call with every recording id.
+    expect(getForRecordings).toHaveBeenCalledExactlyOnceWith(['rec-1', 'rec-2', 'rec-3']);
   });
 
   it('shows the Cover Art Archive image, and a placeholder if it fails to load', async () => {

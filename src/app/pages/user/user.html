@@ -51,9 +51,8 @@
 
     <app-window class="ratings" caption="RATINGS.LOG">
       <div class="ratings__header">
-        <h2>{{ isMe() ? 'Your ratings' : 'Ratings' }}</h2>
-        @let loaded = ratingsState();
-        @if (loaded.status === 'done' && loaded.ratings.length > 0) {
+        <h2 id="ratings-heading">{{ isMe() ? 'Your ratings' : 'Ratings' }}</h2>
+        @if (canSort()) {
           <label class="sort">
             Sort by
             <select [value]="sort()" (change)="onSort($event)">
@@ -65,56 +64,123 @@
         }
       </div>
 
-      @let list = ratingsState();
-      @if (list.status === 'loading' || list.status === 'idle') {
-        <app-release-group-list-skeleton label="Loading ratings…" />
-      } @else if (list.status === 'error') {
-        <p class="error" role="alert">{{ list.message }}</p>
-        <button type="button" (click)="reload()">Try again</button>
-      } @else if (list.ratings.length === 0) {
-        <p class="muted">No ratings yet.</p>
-      } @else {
-        <ul class="rating-list row-list">
-          @for (rating of sortedRatings(); track rating.id) {
-            <li>
-              <span class="row-cover">
-                <app-cover [src]="coverUrl(rating.releaseGroupMbid)" [albumTitle]="rating.album.title" />
-              </span>
+      <!-- Tabs (the ARIA tabs pattern): one Tab stop for the pair, arrow keys to switch. -->
+      <div class="tabs" role="tablist" aria-labelledby="ratings-heading" (keydown)="onTabKeydown($event)">
+        <button
+          type="button"
+          role="tab"
+          id="tab-albums"
+          aria-controls="panel-albums"
+          [attr.aria-selected]="tab() === 'albums'"
+          [tabIndex]="tab() === 'albums' ? 0 : -1"
+          (click)="selectTab('albums')"
+        >
+          Albums
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="tab-tracks"
+          aria-controls="panel-tracks"
+          [attr.aria-selected]="tab() === 'tracks'"
+          [tabIndex]="tab() === 'tracks' ? 0 : -1"
+          (click)="selectTab('tracks')"
+        >
+          Tracks
+        </button>
+      </div>
 
-              <div class="details row-details">
-                <a class="album-title row-title" [routerLink]="['/album', rating.releaseGroupMbid]">{{ rating.album.title }}</a>
-                <span class="meta row-meta">
-                  {{ rating.album.artist }}@if (rating.album.year) {
-                    · {{ rating.album.year }}
-                  }
-                </span>
-                <div class="score-line">
-                  <app-star-rating [value]="rating.score" readonly />
-                  <time [attr.datetime]="rating.createdAt">{{ rating.createdAt | date: 'mediumDate' }}</time>
-                </div>
+      <!-- Both panels always exist (aria-controls points at them); only the open one has content. -->
+      <div class="tab-panel" role="tabpanel" id="panel-albums" aria-labelledby="tab-albums" [hidden]="tab() !== 'albums'">
+        @if (tab() === 'albums') {
+          @let list = ratingsState();
+          @if (list.status === 'loading' || list.status === 'idle') {
+            <app-release-group-list-skeleton label="Loading ratings…" />
+          } @else if (list.status === 'error') {
+            <p class="error" role="alert">{{ list.message }}</p>
+            <button type="button" (click)="reload()">Try again</button>
+          } @else if (list.ratings.length === 0) {
+            <p class="muted">No ratings yet.</p>
+          } @else {
+            <ul class="rating-list row-list">
+              @for (rating of sortedRatings(); track rating.id) {
+                <li>
+                  <span class="row-cover">
+                    <app-cover [src]="coverUrl(rating.releaseGroupMbid)" [albumTitle]="rating.album.title" />
+                  </span>
 
-                @if (rating.review) {
-                  @let long = rating.review.length > longReviewLength;
-                  @let open = expanded().has(rating.id);
-                  <!-- Interpolation escapes HTML, so a review can't inject markup. -->
-                  <p class="review-text win95-inset" [class.collapsed]="long && !open" [id]="'review-' + rating.id">{{ rating.review }}</p>
-                  @if (long) {
-                    <button
-                      type="button"
-                      class="link-button"
-                      [attr.aria-expanded]="open"
-                      [attr.aria-controls]="'review-' + rating.id"
-                      (click)="toggle(rating.id)"
-                    >
-                      {{ open ? 'Show less' : 'Show more' }}
-                    </button>
-                  }
-                }
-              </div>
-            </li>
+                  <div class="details row-details">
+                    <a class="album-title row-title" [routerLink]="['/album', rating.releaseGroupMbid]">{{ rating.album.title }}</a>
+                    <span class="meta row-meta">
+                      {{ rating.album.artist }}@if (rating.album.year) {
+                        · {{ rating.album.year }}
+                      }
+                    </span>
+                    <div class="score-line">
+                      <app-star-rating [value]="rating.score" readonly />
+                      <time [attr.datetime]="rating.createdAt">{{ rating.createdAt | date: 'mediumDate' }}</time>
+                    </div>
+
+                    @if (rating.review) {
+                      @let long = rating.review.length > longReviewLength;
+                      @let open = expanded().has(rating.id);
+                      <!-- Interpolation escapes HTML, so a review can't inject markup. -->
+                      <p class="review-text win95-inset" [class.collapsed]="long && !open" [id]="'review-' + rating.id">{{ rating.review }}</p>
+                      @if (long) {
+                        <button
+                          type="button"
+                          class="link-button"
+                          [attr.aria-expanded]="open"
+                          [attr.aria-controls]="'review-' + rating.id"
+                          (click)="toggle(rating.id)"
+                        >
+                          {{ open ? 'Show less' : 'Show more' }}
+                        </button>
+                      }
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
           }
-        </ul>
-      }
+        }
+      </div>
+
+      <div class="tab-panel" role="tabpanel" id="panel-tracks" aria-labelledby="tab-tracks" [hidden]="tab() !== 'tracks'">
+        @if (tab() === 'tracks') {
+          @let tracks = tracksState();
+          @if (tracks.status === 'loading' || tracks.status === 'idle') {
+            <app-release-group-list-skeleton label="Loading song ratings…" />
+          } @else if (tracks.status === 'error') {
+            <p class="error" role="alert">{{ tracks.message }}</p>
+            <button type="button" (click)="reload()">Try again</button>
+          } @else if (tracks.ratings.length === 0) {
+            <p class="muted">No song ratings yet.</p>
+          } @else {
+            <ul class="track-list row-list">
+              @for (rating of sortedTracks(); track rating.id) {
+                <li>
+                  <span class="row-cover">
+                    <app-cover [src]="coverUrl(rating.releaseGroupMbid)" [albumTitle]="rating.albumTitle" />
+                  </span>
+
+                  <div class="details row-details">
+                    <!-- Not a link: there is no song page. The album is the link. -->
+                    <span class="track-title row-title">{{ rating.trackTitle }}</span>
+                    <span class="meta row-meta">
+                      {{ rating.albumArtist }} · <a [routerLink]="['/album', rating.releaseGroupMbid]">{{ rating.albumTitle }}</a>
+                    </span>
+                    <div class="score-line">
+                      <app-star-rating [value]="rating.score" readonly />
+                      <time [attr.datetime]="rating.createdAt">{{ rating.createdAt | date: 'mediumDate' }}</time>
+                    </div>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        }
+      </div>
     </app-window>
   </div>
 }

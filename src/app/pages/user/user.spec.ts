@@ -6,6 +6,7 @@ import { LONG_REVIEW_LENGTH, User, sortRatings } from './user';
 import { AuthService, AuthUser, Profile } from '../../core/auth.service';
 import { ProfilesService } from '../../core/profiles.service';
 import { RatingsError, RatingsService, UserRating } from '../../core/ratings.service';
+import { TrackRatingsService, UserTrackRating } from '../../core/track-ratings.service';
 
 const ANDREJ: Profile = { id: 'u-andrej', username: 'andrej', created_at: '2026-03-15T10:00:00Z' };
 const MARIA: Profile = { id: 'u-maria', username: 'maria', created_at: '2026-06-01T10:00:00Z' };
@@ -20,6 +21,18 @@ const rating = (id: string, extra: Partial<UserRating> = {}): UserRating => ({
   ...extra,
 });
 
+const trackRating = (id: string, extra: Partial<UserTrackRating> = {}): UserTrackRating => ({
+  id,
+  recordingMbid: `rec-${id}`,
+  releaseGroupMbid: `mbid-${id}`,
+  score: 4,
+  createdAt: '2026-11-01T10:00:00Z',
+  trackTitle: `Song ${id}`,
+  albumTitle: `Album ${id}`,
+  albumArtist: 'Radiohead',
+  ...extra,
+});
+
 function deferred<T>() {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((res) => (resolve = res));
@@ -29,17 +42,20 @@ function deferred<T>() {
 describe('User page', () => {
   let getByUsername: ReturnType<typeof vi.fn>;
   let getUserRatings: ReturnType<typeof vi.fn>;
+  let getUserTrackRatings: ReturnType<typeof vi.fn>;
   const me = signal<AuthUser | null>(null);
 
   beforeEach(() => {
     me.set(null);
     getByUsername = vi.fn(async (name: string) => ({ andrej: ANDREJ, maria: MARIA })[name.toLowerCase()] ?? null);
     getUserRatings = vi.fn(async () => [] as UserRating[]);
+    getUserTrackRatings = vi.fn(async () => [] as UserTrackRating[]);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: ProfilesService, useValue: { getByUsername } },
         { provide: RatingsService, useValue: { getUserRatings } },
+        { provide: TrackRatingsService, useValue: { getUserTrackRatings } },
         { provide: AuthService, useValue: { user: me, isLoggedIn: computed(() => me() !== null) } },
       ],
     });
@@ -67,7 +83,13 @@ describe('User page', () => {
       select.dispatchEvent(new Event('change'));
       await settle();
     };
-    return { fixture, el, settle, text, titles, goTo, sortBy };
+    const songTitles = () => [...el.querySelectorAll('.track-title')].map((s) => s.textContent!.trim());
+    const tab = (name: string) => el.querySelector<HTMLButtonElement>(`#tab-${name}`)!;
+    const openTab = async (name: string) => {
+      tab(name).click();
+      await settle();
+    };
+    return { fixture, el, settle, text, titles, goTo, sortBy, songTitles, tab, openTab };
   };
 
   describe('profile', () => {
@@ -167,7 +189,8 @@ describe('User page', () => {
       expect(text('h1')).toBe('andrej');
       expect(text('.ratings [role="alert"]')).toBe('Something went wrong. Please try again.');
 
-      el.querySelector<HTMLButtonElement>('.ratings button')!.click();
+      // The "Try again" inside the panel (the first buttons in .ratings are now the tabs).
+      el.querySelector<HTMLButtonElement>('.ratings [role="tabpanel"] button')!.click();
       await settle();
       expect(el.querySelectorAll('.rating-list li').length).toBe(1);
     });
@@ -303,6 +326,125 @@ describe('User page', () => {
       expect(el.querySelector('.review-text img')).toBeNull();
       expect(el.querySelector('.review-text b')).toBeNull();
       expect(el.querySelector('.review-text')!.textContent).toBe('<img src=x onerror=alert(1)><b>hi</b>');
+    });
+  });
+
+  describe('tracks tab', () => {
+    it('loads the user’s song ratings with their album ratings, and shows albums first', async () => {
+      getUserRatings.mockResolvedValue([rating('a')]);
+      getUserTrackRatings.mockResolvedValue([trackRating('s')]);
+      const { el, tab, titles, songTitles } = await open('andrej');
+
+      expect(getUserTrackRatings).toHaveBeenCalledWith('u-andrej');
+      expect(tab('albums').getAttribute('aria-selected')).toBe('true');
+      expect(tab('tracks').getAttribute('aria-selected')).toBe('false');
+      expect(titles()).toEqual(['Album a']);
+      expect(songTitles()).toEqual([]); // not rendered until the tab is opened
+      expect(el.querySelector<HTMLElement>('#panel-tracks')!.hidden).toBe(true);
+    });
+
+    it('shows each song with stars, artist, a link to its album, cover and date', async () => {
+      getUserTrackRatings.mockResolvedValue([
+        trackRating('s', { trackTitle: 'Airbag', albumTitle: 'OK Computer', score: 4.5, createdAt: '2026-11-20T10:00:00Z' }),
+      ]);
+      const { el, openTab, tab } = await open('andrej');
+      await openTab('tracks');
+
+      expect(tab('tracks').getAttribute('aria-selected')).toBe('true');
+      expect(el.querySelector<HTMLElement>('#panel-albums')!.hidden).toBe(true);
+      const item = el.querySelector('.track-list li')!;
+      expect(item.querySelector('.track-title')!.textContent!.trim()).toBe('Airbag');
+      expect(item.querySelector('.track-title')!.tagName).toBe('SPAN'); // no song page to link to
+      expect(item.querySelector('.meta')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Radiohead · OK Computer');
+      expect(item.querySelector('.meta a')!.getAttribute('href')).toBe('/album/mbid-s');
+      expect(item.querySelector('[role="img"]')!.getAttribute('aria-label')).toBe('4.5 out of 5 stars');
+      expect(item.querySelector('time')!.textContent).toBe('Nov 20, 2026');
+      expect(item.querySelector('img')!.getAttribute('src')).toBe(
+        'https://coverartarchive.org/release-group/mbid-s/front-250',
+      );
+    });
+
+    it('sorts songs with the same dropdown and rules as albums', async () => {
+      getUserTrackRatings.mockResolvedValue([
+        trackRating('old-5', { score: 5, createdAt: '2026-01-01T10:00:00Z' }),
+        trackRating('new-3', { score: 3, createdAt: '2026-11-01T10:00:00Z' }),
+        trackRating('mid-5', { score: 5, createdAt: '2026-06-01T10:00:00Z' }),
+      ]);
+      const { openTab, sortBy, songTitles } = await open('andrej');
+      await openTab('tracks');
+      expect(songTitles()).toEqual(['Song new-3', 'Song mid-5', 'Song old-5']);
+
+      await sortBy('high');
+      expect(songTitles()).toEqual(['Song mid-5', 'Song old-5', 'Song new-3']);
+      await sortBy('low');
+      expect(songTitles()).toEqual(['Song new-3', 'Song mid-5', 'Song old-5']);
+    });
+
+    it('shows the sort dropdown only when the open tab has something to sort', async () => {
+      getUserRatings.mockResolvedValue([rating('a')]);
+      const { el, openTab } = await open('andrej');
+      expect(el.querySelector('select')).toBeTruthy();
+      await openTab('tracks'); // no song ratings
+      expect(el.querySelector('select')).toBeNull();
+    });
+
+    it('says "No song ratings yet." when there are none', async () => {
+      const { text, openTab } = await open('andrej');
+      await openTab('tracks');
+      expect(text('#panel-tracks')).toBe('No song ratings yet.');
+    });
+
+    it('a song ratings error stays in its tab, with "Try again"', async () => {
+      getUserRatings.mockResolvedValue([rating('a')]);
+      getUserTrackRatings
+        .mockRejectedValueOnce(new RatingsError("Can't reach the server. Check your connection."))
+        .mockResolvedValue([trackRating('s')]);
+      const { el, text, openTab, settle, titles, songTitles } = await open('andrej');
+      expect(titles()).toEqual(['Album a']); // the albums tab is fine
+
+      await openTab('tracks');
+      expect(text('#panel-tracks [role="alert"]')).toBe("Can't reach the server. Check your connection.");
+      el.querySelector<HTMLButtonElement>('#panel-tracks button')!.click();
+      await settle();
+      expect(songTitles()).toEqual(['Song s']);
+    });
+
+    it('works with the keyboard: one Tab stop, arrows (wrapping), Home and End', async () => {
+      const { el, tab, settle } = await open('andrej');
+      const press = async (key: string) => {
+        (document.activeElement as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+        await settle();
+      };
+      document.body.appendChild(el); // focus only works on elements in the document
+      // Only the selected tab is in the Tab order.
+      expect(tab('albums').tabIndex).toBe(0);
+      expect(tab('tracks').tabIndex).toBe(-1);
+
+      tab('albums').focus();
+      await press('ArrowRight');
+      expect(document.activeElement).toBe(tab('tracks'));
+      expect(tab('tracks').getAttribute('aria-selected')).toBe('true');
+      expect(tab('tracks').tabIndex).toBe(0);
+      expect(tab('albums').tabIndex).toBe(-1);
+
+      await press('ArrowRight'); // wraps around
+      expect(document.activeElement).toBe(tab('albums'));
+      await press('End');
+      expect(document.activeElement).toBe(tab('tracks'));
+      await press('Home');
+      expect(document.activeElement).toBe(tab('albums'));
+      await press('ArrowLeft'); // wraps the other way
+      expect(document.activeElement).toBe(tab('tracks'));
+      el.remove();
+    });
+
+    it('the tabs and panels are linked for screen readers', async () => {
+      const { el, tab } = await open('andrej');
+      expect(el.querySelector('[role="tablist"]')!.getAttribute('aria-labelledby')).toBe('ratings-heading');
+      expect(tab('albums').getAttribute('aria-controls')).toBe('panel-albums');
+      expect(tab('tracks').getAttribute('aria-controls')).toBe('panel-tracks');
+      expect(el.querySelector('#panel-tracks')!.getAttribute('aria-labelledby')).toBe('tab-tracks');
+      expect(el.querySelector('#panel-tracks')!.getAttribute('role')).toBe('tabpanel');
     });
   });
 });

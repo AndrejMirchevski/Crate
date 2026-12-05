@@ -1,0 +1,61 @@
+@let load = loadState();
+@if (load.status === 'error') {
+  <!-- The songs are still listed; only their ratings are missing. -->
+  <div class="load-error">
+    <p class="error" role="alert">{{ load.message }}</p>
+    <button type="button" (click)="reload()">Try again</button>
+  </div>
+}
+
+@for (medium of release().media; track medium.position) {
+  @if (release().media.length > 1) {
+    <h3>{{ medium.format || 'Disc' }} {{ medium.position }}</h3>
+  }
+  <ol class="tracks win95-inset" [class.can-rate]="auth.isLoggedIn()">
+    @for (track of medium.tracks; track track.id) {
+      @let id = track.recording.id;
+      @let stats = shownStats().get(id);
+      <li #row>
+        <span class="number">{{ track.number }}</span>
+        <span class="title">{{ track.title }}</span>
+        <span class="avg">
+          @if (stats) {
+            <span aria-hidden="true">★ {{ stats.average.toFixed(1) }} <span class="count">({{ stats.count }})</span></span>
+            <span class="visually-hidden">Crate average {{ stats.average.toFixed(1) }} from {{ stats.count }} {{ stats.count === 1 ? 'rating' : 'ratings' }}</span>
+          }
+        </span>
+        @if (auth.isLoggedIn()) {
+          <!-- Kept (empty) while my scores load, so the row doesn't change shape when they arrive. -->
+          <span class="mine">
+            @if (canRate()) {
+              <app-star-rating
+                [value]="mine().get(id) ?? null"
+                (valueChange)="rate(track, $event)"
+                [label]="'Your rating of ' + track.title"
+              />
+              @if (mine().has(id)) {
+                <button type="button" class="clear" [attr.aria-label]="'Clear your rating of ' + track.title" (click)="clear(track, row)">
+                  <span aria-hidden="true">×</span>
+                </button>
+              }
+            }
+          </span>
+        }
+        <span class="duration">{{ formatDuration(track.length) }}</span>
+      </li>
+    }
+  </ol>
+}
+
+@if (saveError()) {
+  <p class="error save-error" role="alert">{{ saveError() }}</p>
+}
+
+<p class="edition">
+  Tracklist of the {{ edition().date || 'undated' }}
+  @if (edition().country) { {{ edition().country }} }
+  edition.
+  @if (!auth.isLoggedIn() && !auth.loading()) {
+    <a routerLink="/login" [queryParams]="{ returnUrl: '/album/' + album().id }">Log in</a> to rate songs.
+  }
+</p>

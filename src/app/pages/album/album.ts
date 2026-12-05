@@ -8,8 +8,9 @@ import { CoverArtService } from '../../core/cover-art.service';
 import { MusicBrainzError } from '../../core/musicbrainz.errors';
 import { Release, ReleaseGroupDetails, ReleaseSummary } from '../../core/musicbrainz.models';
 import { MusicBrainzService } from '../../core/musicbrainz.service';
-import { formatDuration, isMbid, pickRelease } from '../../core/musicbrainz.utils';
+import { isMbid, pickRelease } from '../../core/musicbrainz.utils';
 import { AlbumRatings } from './album-ratings/album-ratings';
+import { Tracklist } from './tracklist/tracklist';
 import { Cover } from '../../shared/cover/cover';
 import { Win95Window } from '../../shared/window/window';
 
@@ -30,7 +31,7 @@ const errorMessage = (error: unknown): string =>
   error instanceof MusicBrainzError ? error.message : 'Something went wrong. Please try again.';
 
 @Component({
-  imports: [RouterLink, NgTemplateOutlet, AlbumRatings, Cover, Win95Window],
+  imports: [RouterLink, NgTemplateOutlet, AlbumRatings, Tracklist, Cover, Win95Window],
   selector: 'app-album',
   styleUrl: './album.scss',
   templateUrl: './album.html',
@@ -79,8 +80,6 @@ export class Album {
 
   /** Cover Art Archive image. Loaded by the browser as a normal <img>, not through our queue. */
   protected readonly coverUrl = computed(() => this.coverArt.releaseGroupFront(this.mbid(), 500));
-
-  protected readonly formatDuration = formatDuration;
 
   /** Title widths of the placeholder track rows while loading (10 rows, a typical album). */
   protected readonly skeletonTitleWidths = ['45%', '60%', '35%', '55%', '40%', '65%', '30%', '50%', '45%', '38%'];

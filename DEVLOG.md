@@ -565,3 +565,73 @@
   curated `genres` field is shown, and without it there are no chips. Neither of
   my two saved search responses contains a `genres` field, so in practice the
   chips don't appear on this page.
+- Song (track) ratings, separate from album ratings. Database
+  (`supabase/migrations/007_track_ratings.sql`): `track_ratings` with user,
+  `recording_mbid`, the album it was rated on (`release_group_mbid`), score 0.5–5
+  in half steps (same check as albums), a small snapshot (track title, album title,
+  album artist) and the dates; one rating per user per recording (unique
+  constraint), the `set_updated_at` trigger from 002, and an index on
+  `recording_mbid`. RLS like `ratings`: anyone can read; insert, update and delete
+  only where `auth.uid() = user_id` (`with check` on insert and update, so a rating
+  can't be created in or moved to someone else's name). Grants: insert only the
+  columns the client should send, and update ONLY `score`, so the album and the
+  snapshot stay the ones it was first rated with (the album link and the titles on
+  the profile always belong together). A `track_stats` view (average + count per
+  recording), `security_invoker` like `album_stats`.
+- Why the recording id and not the track id: in MusicBrainz a track is one
+  position on one edition (the 1997 CD, the remaster, the vinyl each have their
+  own track ids), while a recording is the song itself, shared by every edition
+  and compilation that contains it. So a rating counts wherever the song appears,
+  and it doesn't disappear when the album page picks a different edition for the
+  tracklist. Live versions and remixes are separate recordings, which is right:
+  they're different versions. The release lookup already asks for
+  `inc=recordings`, so the recording ids were in the (cached) responses already;
+  only the `Track` model was missing them.
+- `TrackRatingsService` (separate from `RatingsService`; it only touches
+  `track_ratings` and `track_stats`): `getForRecordings` loads a whole tracklist's
+  ratings with `in (...)`: one query for the averages and one for my scores, sent
+  at the same time, however many tracks there are (when logged out only the
+  first). `save` updates the score and inserts only if there was nothing to update
+  (no `upsert`, for the same grant reason as albums; a `23505` from another tab
+  becomes an update), `delete`, and `getUserTrackRatings` for the profile.
+- Album page: the tracklist moved into its own `Tracklist` component. Each song
+  shows its Crate average ("★ 3.8 (4)", with a full sentence for screen readers)
+  and, logged in, small star inputs (the `StarRating` slider, labelled "Your rating
+  of <song>") and a × button to clear it. A change shows at once (optimistic, a
+  `linkedSignal`) and the average is recalculated in the browser with my new score
+  (`withMyScore`). Saving is one RxJS pipeline: `groupBy` song, then
+  `debounceTime(500)` so a burst of arrow presses becomes one save, then
+  `concatMap` so one song's saves run in order (an older save can't finish last and
+  overwrite a newer one). A failed save puts the confirmed score back and says
+  which song failed. Leaving the page completes the Subject instead of
+  unsubscribing, which makes `debounceTime` send its waiting value, so a change
+  made just before leaving isn't lost. Clearing moves keyboard focus to that row's
+  stars, because the × button disappears.
+- Layout: a CSS container query on the tracklist itself (it's full width on
+  phones but half the page from 1024px). Narrow: two lines per song (number,
+  title, duration / my stars, average); from 36rem: one line with fixed-width
+  columns. Checked with screenshots of a temporary preview page (deleted
+  afterwards) at 375, 640, 900 and 1280px, logged in and out. Found and fixed: the
+  averages didn't line up in rows with a × button (the rating cell now has a fixed
+  width), "★ 5.0 (12)" overflowed its column on one-line rows, and the track number
+  was centred next to a long, wrapping title instead of at its first line.
+- Profile page: "Albums" and "Tracks" tabs under the ratings heading (the ARIA
+  tabs pattern: one Tab stop, Left/Right/Home/End switch, `aria-selected`,
+  `aria-controls`, panels with `role="tabpanel"`), styled like Windows property
+  sheet tabs. Song rows: cover, song title (not a link, there is no song page),
+  artist, album link, stars and date. Both lists load together, so switching is
+  instant; the sort dropdown is shared, and `sortRatings` is now generic so songs
+  sort by the same rules as albums. The tab isn't in the URL (unlike the charts'
+  filters).
+- Tests for the service (two queries for a whole tracklist, update-then-insert,
+  the 23505 case, never touching `ratings`), the tracklist (instant display,
+  keyboard bursts saved once, saves in order, failure rollback, clear + focus,
+  saving on leave, `withMyScore`) and the profile tabs (keyboard, ARIA links,
+  sorting, empty and error states). The existing album tests now read track rows
+  by class, and one profile test clicked the first button in the ratings window,
+  which is now a tab.
+- Known limits: the snapshot's artist is the album's credit (the release request
+  has no per-track credits), so songs on compilations say e.g. "Various Artists".
+  Rating a song on a second album keeps the first album in the snapshot. The
+  profile header's "N ratings" still counts album ratings only. Not yet tested
+  against the real Supabase project (007 still has to be run).
