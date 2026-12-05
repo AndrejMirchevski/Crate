@@ -9,6 +9,7 @@
 //   .row-title / .row-meta  the album title link and its grey/lavender details
 //   .score-box              "AVG RATING" style box: pixel label, big number, count
 //   .error / .muted         error and secondary text in the current context
+//   .filters-window/.filters  a window of labelled dropdowns (charts, new releases)
 
 // ---- Page header on the dark background --------------------------------------------------------
 
@@ -179,4 +180,27 @@
 .score-box__count {
   font-size: var(--font-size-tiny);
   color: var(--text-muted);
+}
+
+// ---- Filters (charts, new releases) -------------------------------------------------------------
+
+.filters-window {
+  margin-bottom: var(--space-5);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-3);
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    font-weight: 700;
+  }
+
+  select {
+    width: 100%;
+  }
 }

@@ -1,0 +1,137 @@
+@let f = filters();
+@let w = window();
+
+<div class="page-header">
+  <h1>New releases</h1>
+  <p class="intro">
+    @if (f.view === 'crate') {
+      New {{ typeWord() }} by artists rated on Crate,
+    } @else {
+      All new {{ typeWord() }} on MusicBrainz,
+    }
+    first released <time [attr.datetime]="w.from">{{ w.from | date: 'd MMM y' }}</time> –
+    <time [attr.datetime]="w.to">{{ w.to | date: 'd MMM y' }}</time>
+    (the last {{ lookbackDays[f.view] }} days).
+  </p>
+</div>
+
+<!-- Each option is marked [selected], as on the charts page. -->
+<app-window class="filters-window" caption="FILTERS.CFG" controls="close">
+  <form class="filters" (submit)="$event.preventDefault()" aria-label="New release filters">
+    <label>
+      Show
+      <select (change)="setView(valueOf($event))">
+        <option value="crate" [selected]="f.view === 'crate'">Artists on Crate</option>
+        <option value="all" [selected]="f.view === 'all'">All new releases</option>
+      </select>
+    </label>
+
+    <label>
+      Type
+      <select (change)="setType(valueOf($event))">
+        <option value="album" [selected]="f.type === 'album'">Albums</option>
+        <option value="ep" [selected]="f.type === 'ep'">EPs</option>
+      </select>
+    </label>
+  </form>
+</app-window>
+
+@let s = state();
+@if (s.status === 'loading') {
+  <!-- Skeleton cards in the shape of the results. -->
+  <div role="status">
+    <span class="visually-hidden">Loading new releases…</span>
+    <ul class="album-grid" aria-hidden="true">
+      @for (width of skeletonTitleWidths; track $index) {
+        <li class="skeleton-card win95-window album-card">
+          <div class="win95-titlebar"><span class="skeleton skeleton-line titlebar-skeleton"></span></div>
+          <div class="album-card__body">
+            <span class="album-card__cover skeleton"></span>
+            <div class="album-card__text">
+              <span class="skeleton skeleton-line title-skeleton" [style.width]="width"></span>
+              <span class="skeleton skeleton-line meta-skeleton"></span>
+            </div>
+          </div>
+        </li>
+      }
+    </ul>
+  </div>
+} @else if (s.status === 'error') {
+  <app-window class="dialog" caption="ERROR.SYS" controls="close">
+    <p class="dialog__icon" aria-hidden="true">⚠️</p>
+    <p class="error" role="alert">{{ s.message }}</p>
+    <div class="dialog__actions">
+      <button type="button" (click)="reload()">Try again</button>
+    </div>
+  </app-window>
+} @else if (s.releases.length === 0) {
+  <app-window class="dialog" caption="NO_RESULTS.SYS" controls="close">
+    <p class="dialog__icon" aria-hidden="true">📼</p>
+    @if (f.view === 'crate') {
+      <p class="empty">
+        @if (s.artistCount === 0) {
+          Nobody has rated an album on Crate yet, so there are no artists to follow.
+        } @else {
+          No new {{ typeWord() }} by artists rated on Crate in the last {{ lookbackDays.crate }} days.
+        }
+      </p>
+      <div class="dialog__actions">
+        <a class="win95-btn" routerLink="/new" [queryParams]="allViewParams()">Show all new releases</a>
+      </div>
+    } @else {
+      <p class="empty">No new {{ typeWord() }} found in the last {{ lookbackDays.all }} days.</p>
+    }
+  </app-window>
+} @else {
+  <ul class="releases album-grid">
+    @for (release of s.releases; track release.mbid) {
+      <li class="win95-window album-card">
+        <!-- The "file name" repeats type and date: hidden from screen readers to avoid noise. -->
+        <div class="win95-titlebar" aria-hidden="true">
+          <span class="win95-titlebar__title">{{ fileName(release) }}</span>
+          <span class="win95-titlebar__controls">
+            <span class="win95-control-box">_</span>
+            <span class="win95-control-box">□</span>
+          </span>
+        </div>
+        <div class="album-card__body">
+          <div class="album-card__cover">
+            <app-cover [src]="coverUrl(release)" [albumTitle]="release.title" />
+          </div>
+          <div class="album-card__text">
+            <!-- No stretched link here (unlike the home page): the artist links must stay clickable. -->
+            <h2 class="album-card__title">
+              <a class="album-title" [routerLink]="['/album', release.mbid]">{{ release.title }}</a>
+            </h2>
+            <!-- On one line: line breaks here would add spaces around the join phrases (" & "). -->
+            <p class="album-card__artist">@for (credit of release.artists; track $index) {<a [routerLink]="['/artist', credit.artist.id]">{{ credit.name }}</a>{{ credit.joinphrase }}}</p>
+            @if (release.tags.length > 0) {
+              <ul class="tags chips" aria-label="Tags">
+                @for (tag of release.tags; track tag) {
+                  <li class="chip">{{ tag }}</li>
+                }
+              </ul>
+            }
+            @if (release.crate; as crate) {
+              <p class="crate-score">
+                <app-star-rating [value]="toHalfStars(crate.averageScore)" readonly />
+                <strong>{{ crate.averageScore | number: '1.2-2' }}</strong>
+                <span class="count">{{ crate.ratingCount }} {{ crate.ratingCount === 1 ? 'rating' : 'ratings' }}</span>
+              </p>
+            }
+            <p class="album-card__meta win95-inset-dark">
+              <time [attr.datetime]="release.date">{{ release.date | date: 'd MMM y' }}</time> · {{ typeLabel(release) }}
+            </p>
+          </div>
+        </div>
+      </li>
+    }
+  </ul>
+
+  @if (s.totalMatches > limit) {
+    <p class="note">
+      MusicBrainz found {{ s.totalMatches | number }} matches but returns at most {{ limit }} at a time, in no
+      particular order, so some are missing here.
+    </p>
+  }
+}

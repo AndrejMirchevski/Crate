@@ -495,3 +495,43 @@
 ## 2026-12-05
 
 - Recommendations now unlock at 10 ratings instead of 5, as my proposal says.
+- New releases, experiment first (two real requests). A release-group search for
+  albums and EPs with `firstreleasedate:[2026-11-21 TO 2026-12-05]` matched
+  2,887, but 97 of the 100 returned had only a year ("2026") as their date:
+  MusicBrainz treats a partial date as the whole period, so "2026" matches any
+  range inside 2026. All 100 were EPs (every score was 100, so the order is
+  arbitrary), 98 had one edition, 1 had tags, and almost all were obscure.
+  "Minimum editions" (used for recommendations) can't fix this, because a new
+  album usually has one edition. Fix, checked with a second request: also
+  exclude everything that overlaps the rest of the year
+  (`NOT firstreleasedate:[2026-01-01 TO 2026-11-20] AND NOT
+  firstreleasedate:[2026-12-06 TO 2026-12-31]`). A year-only date overlaps
+  those ranges and is dropped; an exact date in the window doesn't. With
+  `primarytype:album AND status:official` that gave 1,318 matches and 100 of
+  100 exact dates in the window, official, albums. Better names, but one
+  uploader still had 25 of the 100.
+- New releases page at `/new` (in the nav). Two views, in the URL like the
+  charts (`?view=all&type=ep`, defaults left out): "Artists on Crate" (default,
+  last 60 days), which adds `artist:"..."` for the 30 most-rated artists on
+  Crate to the query, and "All new releases" (last 14 days). Albums by default,
+  EPs as the other type. The page shows the date range. One MusicBrainz request
+  per view and type (`searchNewReleases`, through the queue, cached 30 minutes);
+  the window ends today, so the URL and the cache entry change every day. The
+  browser also drops dates that aren't a full YYYY-MM-DD inside the window
+  (e.g. "2026-11" when all of November is inside the 60 days), and sorts newest
+  first. Cards (the home page's card styles, now shared in
+  `src/styles/_album-card.scss`; the filter styles moved to `_layout.scss`):
+  cover, title link, artist links, release date, type, up to 3 tags as chips
+  when there are any, and the Crate average when someone rated it.
+- Database (`supabase/migrations/005_crate_artists.sql`): a view
+  `crate_artists` (artist, number of rated albums, number of ratings) from
+  `album_stats`, `security_invoker` like the others. `ChartsService` got
+  `getTopArtists` (most ratings first) and `getAlbumScores` (averages for a
+  list of albums, one `in (...)` query). `NewReleasesService` chains it: artists
+  -> search -> date filter -> averages. If nobody has rated anything there's no
+  MusicBrainz request; if the averages fail, the albums are shown without them.
+- Known limits: artists are matched by NAME, because snapshots don't store
+  artist ids, so another artist with the same name (or a credit containing it,
+  e.g. a "Radiohead Tribute Band") also shows up. MusicBrainz returns at most
+  100 matches in no useful order, so with more matches some are missing (the
+  page says so). New albums rarely have tags yet, so there is no genre filter.

@@ -32,6 +32,12 @@ interface AlbumStatsRow {
   album_genres: string[] | null;
 }
 
+/** An album's Crate average and number of ratings. */
+export interface AlbumScore {
+  averageScore: number;
+  ratingCount: number;
+}
+
 /** The `type` filter as it is stored in the snapshot (MusicBrainz's primary type). */
 const TYPE_IN_DATABASE = { album: 'Album', ep: 'EP' } as const;
 
@@ -78,6 +84,42 @@ export class ChartsService {
       type: row.album_type,
       genres: row.album_genres ?? [],
     }));
+  }
+
+  /**
+   * The artists with the most ratings on Crate (crate_artists view, 005_crate_artists.sql):
+   * most ratings first, then most albums, then by name. Names as credited, e.g. "Simon & Garfunkel".
+   */
+  async getTopArtists(limit: number): Promise<string[]> {
+    const { data, error } = await this.supabase
+      .from('crate_artists')
+      .select('artist')
+      .order('rating_count', { ascending: false })
+      .order('album_count', { ascending: false })
+      .order('artist', { ascending: true })
+      .limit(limit);
+    if (error) throw new RatingsError(ratingsErrorMessage(error));
+    return (data as { artist: string }[]).map((row) => row.artist);
+  }
+
+  /**
+   * Crate average and rating count for these albums, by MBID. Albums nobody rated are simply
+   * missing from the map. One query for all of them (`release_group_mbid in (...)`).
+   */
+  async getAlbumScores(mbids: readonly string[]): Promise<Map<string, AlbumScore>> {
+    if (mbids.length === 0) return new Map(); // nothing to ask
+    const { data, error } = await this.supabase
+      .from('album_stats')
+      .select('release_group_mbid, average_score, rating_count')
+      .in('release_group_mbid', [...mbids]);
+    if (error) throw new RatingsError(ratingsErrorMessage(error));
+    const rows = data as Pick<AlbumStatsRow, 'release_group_mbid' | 'average_score' | 'rating_count'>[];
+    return new Map(
+      rows.map((row) => [
+        row.release_group_mbid,
+        { averageScore: Number(row.average_score), ratingCount: row.rating_count },
+      ]),
+    );
   }
 
   /** Genres present in the rated albums, most common first, for the genre filter. */

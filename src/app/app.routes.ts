@@ -5,6 +5,7 @@ import { Album } from './pages/album/album';
 import { Artist } from './pages/artist/artist';
 import { User } from './pages/user/user';
 import { Charts } from './pages/charts/charts';
+import { NewReleases } from './pages/new-releases/new-releases';
 import { ForYou } from './pages/for-you/for-you';
 import { Login } from './pages/login/login';
 import { Signup } from './pages/signup/signup';
@@ -16,6 +17,7 @@ export const routes: Routes = [
   { path: 'artist/:mbid', component: Artist, title: 'Artist · Crate' },
   { path: 'user/:username', component: User, title: 'User · Crate' },
   { path: 'charts', component: Charts, title: 'Charts · Crate' },
+  { path: 'new', component: NewReleases, title: 'New releases · Crate' },
   // Logged-in users only; others are sent to /login?returnUrl=/for-you.
   { path: 'for-you', component: ForYou, canActivate: [authGuard], title: 'For you · Crate' },
   // Logged-out users only; logged-in users are sent to the home page.

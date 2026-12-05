@@ -23,6 +23,7 @@ import {
 import { MUSICBRAINZ_DEBUG, RequestTrace, logWithoutNetwork } from './musicbrainz.debug';
 import { MusicBrainzError, isBusyError, toMusicBrainzError } from './musicbrainz.errors';
 import { CachedResponse, PersistentCache } from './persistent-cache';
+import { addDays } from './new-releases';
 import {
   ArtistDetails,
   Release,
@@ -48,11 +49,48 @@ export const ARTIST_RELEASE_GROUPS_LIMIT = 100;
 /** searchAlbumsByTags only returns albums with at least this many editions (see there). */
 export const TAG_SEARCH_MIN_EDITIONS = 5;
 
+/** How long a cached new-releases search stays valid. New albums are added to MusicBrainz all the time. */
+export const NEW_RELEASES_TTL_MS = 30 * 60 * 1000;
+/** How many results searchNewReleases asks for (100 is MusicBrainz's maximum per page). */
+export const NEW_RELEASES_LIMIT = 100;
+
 /** A value as a quoted Lucene phrase: "dream pop". Backslashes and quotes inside are escaped. */
 export function luceneQuote(value: string): string {
   return `"${value.replace(/[\\"]/g, '\\$&')}"`;
 }
 
+/**
+ * The Lucene query for official albums/EPs first released between `from` and `to` (YYYY-MM-DD,
+ * both included), optionally only by these artists.
+ *
+ * MusicBrainz treats a partial date as the whole period: an album dated just "2026" matches any
+ * range inside 2026 (measured: 97 of 100 results for the last 14 days had a year-only date).
+ * So the query also excludes everything that overlaps the rest of the year before and after
+ * the window: a year-only "2026" overlaps those ranges and is dropped; an exact date inside the
+ * window doesn't, and stays (measured: 100 of 100 exact dates in the window).
+ *
+ * Artist names are matched as phrases in the album's artist credit, so "Radiohead" also finds
+ * "Thom Yorke & Radiohead" — and any other artist with that name.
+ */
+export function newReleasesQuery(
+  from: string,
+  to: string,
+  type: ReleaseGroupType,
+  artists: readonly string[] = [],
+): string {
+  const parts = [`firstreleasedate:[${from} TO ${to}]`];
+  const yearStart = `${from.slice(0, 4)}-01-01`;
+  const dayBefore = addDays(from, -1);
+  if (dayBefore >= yearStart) parts.push(`NOT firstreleasedate:[${yearStart} TO ${dayBefore}]`);
+  const yearEnd = `${to.slice(0, 4)}-12-31`;
+  const dayAfter = addDays(to, 1);
+  if (dayAfter <= yearEnd) parts.push(`NOT firstreleasedate:[${dayAfter} TO ${yearEnd}]`);
+  parts.push(`primarytype:${type}`, 'status:official');
+  if (artists.length > 0) {
+    parts.push(`(${artists.map((artist) => `artist:${luceneQuote(artist)}`).join(' OR ')})`);
+  }
+  return parts.join(' AND ');
+}
 
 /**
  * Extra wait before each retry of a "busy" request, when there is no Retry-After header.
@@ -197,6 +235,27 @@ export class MusicBrainzService {
     const tagQuery = tags.map((tag) => `tag:${luceneQuote(tag.toLowerCase())}`).join(' OR ');
     const query = `(${tagQuery}) AND primarytype:album AND releases:[${TAG_SEARCH_MIN_EDITIONS} TO 9999]`;
     return this.get<ReleaseGroupSearchResponse>('/release-group', { query, limit: '100' }, DETAILS_TTL_MS);
+  }
+
+  /**
+   * Official albums or EPs first released in the date range (YYYY-MM-DD, both included), up to
+   * NEW_RELEASES_LIMIT, optionally only by these artists. See newReleasesQuery for the query.
+   * MusicBrainz returns matches in no useful order (all score 100), so with more matches than
+   * the limit, which ones come back is arbitrary. Cached for 30 minutes.
+   */
+  searchNewReleases(
+    from: string,
+    to: string,
+    type: ReleaseGroupType,
+    artists: readonly string[] = [],
+  ): Observable<ReleaseGroupSearchResponse> {
+    // Lowercased, without duplicates, sorted: the same artists always give the same URL (= cache key).
+    const names = [...new Set(artists.map((a) => a.trim().toLowerCase()).filter((a) => a !== ''))].sort();
+    return this.get<ReleaseGroupSearchResponse>(
+      '/release-group',
+      { query: newReleasesQuery(from, to, type, names), limit: String(NEW_RELEASES_LIMIT) },
+      NEW_RELEASES_TTL_MS,
+    );
   }
 
   /**

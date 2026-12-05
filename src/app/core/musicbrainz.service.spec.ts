@@ -3,7 +3,15 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { MUSICBRAINZ_DEBUG } from './musicbrainz.debug';
 import { MusicBrainzError } from './musicbrainz.errors';
-import { DETAILS_TTL_MS, MIN_GAP_MS, MusicBrainzService, SEARCH_TTL_MS, luceneQuote } from './musicbrainz.service';
+import {
+  DETAILS_TTL_MS,
+  MIN_GAP_MS,
+  MusicBrainzService,
+  NEW_RELEASES_TTL_MS,
+  SEARCH_TTL_MS,
+  luceneQuote,
+  newReleasesQuery,
+} from './musicbrainz.service';
 import { ReleaseGroupSearchResponse } from './musicbrainz.models';
 import { PersistentCache } from './persistent-cache';
 import { FakePersistentCache } from './persistent-cache.fake';
@@ -178,6 +186,92 @@ describe('MusicBrainzService queue', () => {
       expect(luceneQuote('dream pop')).toBe('"dream pop"');
       expect(luceneQuote('a"b')).toBe('"a\\"b"');
       expect(luceneQuote('x\\" OR tag:"y')).toBe('"x\\\\\\" OR tag:\\"y"');
+    });
+
+    describe('searchNewReleases', () => {
+      it('one search: the date range, without partial dates, official, of one type, at most 100', () => {
+        service.searchNewReleases('2026-11-21', '2026-12-05', 'album').subscribe();
+        const [req] = takeSent();
+        expect(req.request.url).toBe('https://musicbrainz.org/ws/2/release-group');
+        // The query that was checked against the real API (100 of 100 exact dates in the window).
+        expect(req.request.params.get('query')).toBe(
+          'firstreleasedate:[2026-11-21 TO 2026-12-05]' +
+            ' AND NOT firstreleasedate:[2026-01-01 TO 2026-11-20]' +
+            ' AND NOT firstreleasedate:[2026-12-06 TO 2026-12-31]' +
+            ' AND primarytype:album AND status:official',
+        );
+        expect(req.request.params.get('limit')).toBe('100');
+        req.flush(emptyResult(0));
+      });
+
+      it('only by these artists: quoted, lowercased, without duplicates, sorted (same artists = same cache entry)', () => {
+        service.searchNewReleases('2026-10-06', '2026-12-05', 'ep', ['Slowdive', 'radiohead', 'Radiohead ']).subscribe();
+        const [req] = takeSent();
+        expect(req.request.params.get('query')).toBe(
+          'firstreleasedate:[2026-10-06 TO 2026-12-05]' +
+            ' AND NOT firstreleasedate:[2026-01-01 TO 2026-10-05]' +
+            ' AND NOT firstreleasedate:[2026-12-06 TO 2026-12-31]' +
+            ' AND primarytype:ep AND status:official' +
+            ' AND (artist:"radiohead" OR artist:"slowdive")',
+        );
+        req.flush(emptyResult(0));
+
+        vi.advanceTimersByTime(MIN_GAP_MS);
+        service.searchNewReleases('2026-10-06', '2026-12-05', 'ep', ['Slowdive', 'Radiohead']).subscribe();
+        expect(takeSent().length).toBe(0); // cached: the same URL
+      });
+
+      it('is cached for 30 minutes', () => {
+        service.searchNewReleases('2026-11-21', '2026-12-05', 'album').subscribe();
+        takeSent()[0].flush(emptyResult(0));
+
+        vi.advanceTimersByTime(NEW_RELEASES_TTL_MS - 1);
+        service.searchNewReleases('2026-11-21', '2026-12-05', 'album').subscribe();
+        expect(takeSent().length).toBe(0);
+
+        vi.advanceTimersByTime(1);
+        service.searchNewReleases('2026-11-21', '2026-12-05', 'album').subscribe();
+        takeSent()[0].flush(emptyResult(0)); // expired: asked again
+      });
+
+      it('goes through the queue like every other request', () => {
+        service.searchAlbums('a').subscribe();
+        service.searchNewReleases('2026-11-21', '2026-12-05', 'album').subscribe();
+        takeSent()[0].flush(emptyResult(0));
+        expect(takeSent().length).toBe(0); // waits for the 1.1 s gap
+        vi.advanceTimersByTime(MIN_GAP_MS);
+        takeSent()[0].flush(emptyResult(0));
+      });
+    });
+
+    describe('newReleasesQuery at the edges of a year', () => {
+      it('a window across New Year excludes the rest of both years', () => {
+        expect(newReleasesQuery('2026-11-11', '2027-01-10', 'album')).toBe(
+          'firstreleasedate:[2026-11-11 TO 2027-01-10]' +
+            ' AND NOT firstreleasedate:[2026-01-01 TO 2026-11-10]' +
+            ' AND NOT firstreleasedate:[2027-01-11 TO 2027-12-31]' +
+            ' AND primarytype:album AND status:official',
+        );
+      });
+
+      it('leaves out an empty range when the window starts on 1 January or ends on 31 December', () => {
+        expect(newReleasesQuery('2027-01-01', '2027-01-15', 'album')).toBe(
+          'firstreleasedate:[2027-01-01 TO 2027-01-15]' +
+            ' AND NOT firstreleasedate:[2027-01-16 TO 2027-12-31]' +
+            ' AND primarytype:album AND status:official',
+        );
+        expect(newReleasesQuery('2026-12-17', '2026-12-31', 'album')).toBe(
+          'firstreleasedate:[2026-12-17 TO 2026-12-31]' +
+            ' AND NOT firstreleasedate:[2026-01-01 TO 2026-12-16]' +
+            ' AND primarytype:album AND status:official',
+        );
+      });
+
+      it('escapes artist names, so a name can’t change the query', () => {
+        expect(newReleasesQuery('2026-11-21', '2026-12-05', 'album', ['a" OR artist:"b'])).toContain(
+          'AND (artist:"a\\" OR artist:\\"b")',
+        );
+      });
     });
 
     it('different types are different requests with their own cache entries', () => {

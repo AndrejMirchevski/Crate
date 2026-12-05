@@ -17,7 +17,7 @@ describe('ChartsService', () => {
       const query = { table, steps: [] as Step[] };
       queries.push(query);
       const builder: Record<string, unknown> = {};
-      for (const method of ['select', 'eq', 'gte', 'lte', 'contains', 'order', 'limit']) {
+      for (const method of ['select', 'eq', 'gte', 'lte', 'contains', 'in', 'order', 'limit']) {
         builder[method] = (...args: unknown[]) => (query.steps.push([method, args]), builder);
       }
       builder['then'] = (resolve: (r: unknown) => unknown, reject: (e: unknown) => unknown) =>
@@ -145,6 +145,51 @@ describe('ChartsService', () => {
     it('throws a readable error', async () => {
       answer = { data: null, error: { code: 'XX000' } };
       await expect(service.getGenres()).rejects.toThrow('Something went wrong. Please try again.');
+    });
+  });
+
+  describe('getTopArtists', () => {
+    it('reads crate_artists: most ratings first, then most albums, then name, up to the limit', async () => {
+      answer = { data: [{ artist: 'Radiohead' }, { artist: 'Slowdive' }], error: null };
+      expect(await service.getTopArtists(30)).toEqual(['Radiohead', 'Slowdive']);
+      const query = queries[0];
+      expect(query.table).toBe('crate_artists');
+      expect(query.steps.filter(([m]) => m === 'order').map(([, a]) => a)).toEqual([
+        ['rating_count', { ascending: false }],
+        ['album_count', { ascending: false }],
+        ['artist', { ascending: true }],
+      ]);
+      expect(query.steps.find(([m]) => m === 'limit')![1]).toEqual([30]);
+    });
+
+    it('throws a readable error', async () => {
+      answer = { data: null, error: { message: 'TypeError: Failed to fetch' } };
+      await expect(service.getTopArtists(30)).rejects.toThrow("Can't reach the server. Check your connection.");
+    });
+  });
+
+  describe('getAlbumScores', () => {
+    it('reads these albums from album_stats in one query, by MBID', async () => {
+      answer = {
+        data: [{ release_group_mbid: 'a', average_score: '4.25', rating_count: 4 }],
+        error: null,
+      };
+      const scores = await service.getAlbumScores(['a', 'b']);
+      expect(queries).toHaveLength(1);
+      expect(queries[0].table).toBe('album_stats');
+      expect(filterSteps()).toEqual([['in', ['release_group_mbid', ['a', 'b']]]]);
+      expect(scores.get('a')).toEqual({ averageScore: 4.25, ratingCount: 4 });
+      expect(scores.has('b')).toBe(false); // nobody rated it
+    });
+
+    it('asks nothing for an empty list', async () => {
+      expect((await service.getAlbumScores([])).size).toBe(0);
+      expect(queries).toHaveLength(0);
+    });
+
+    it('throws a readable error', async () => {
+      answer = { data: null, error: { message: 'TypeError: Failed to fetch' } };
+      await expect(service.getAlbumScores(['a'])).rejects.toThrow("Can't reach the server. Check your connection.");
     });
   });
 });

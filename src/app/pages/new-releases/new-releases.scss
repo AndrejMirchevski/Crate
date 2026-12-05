@@ -1,0 +1,67 @@
+// New releases page. Only theme and context variables.
+// The grid and cards are the shared .album-grid / .album-card (styles/_album-card.scss),
+// the filters the shared .filters-window (styles/_layout.scss).
+
+// Title link: like the home page's card title, but without stretching over the card,
+// because the artist links in the same card must stay clickable.
+.album-title {
+  color: var(--text);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--link);
+    text-decoration: underline;
+  }
+}
+
+// Artist links take the card's artist colour instead of the default link colour.
+.album-card__artist a {
+  color: inherit;
+
+  &:hover {
+    color: var(--link);
+  }
+}
+
+// Tag chips (look: .chip in _win95.scss).
+.tags {
+  margin: var(--space-2) 0 0;
+
+  .chip {
+    font-size: var(--font-size-tiny);
+  }
+}
+
+// Crate average: stars, number, count.
+.crate-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-2) 0 0;
+  font-variant-numeric: tabular-nums;
+
+  strong {
+    font-family: var(--font-pixel);
+    color: var(--text-score);
+  }
+}
+
+.count {
+  font-size: var(--font-size-small);
+  color: var(--text-muted);
+}
+
+// The meta box sits at the bottom of the card (margin-top: auto in .album-card__meta), so it
+// touches whatever comes right before it when the card is full: keep a gap below tags and score.
+.tags,
+.crate-score {
+  margin-bottom: var(--space-2);
+}
+
+// On the dark background, below the grid.
+.note {
+  margin: var(--space-4) var(--space-1) 0;
+  font-size: var(--font-size-small);
+  color: var(--text-muted);
+}

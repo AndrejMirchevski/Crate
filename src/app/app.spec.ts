@@ -129,6 +129,12 @@ describe('App', () => {
     expect(charts.classList.contains('is-active')).toBe(true);
   });
 
+  it('links to the new releases page', async () => {
+    const el = await render();
+    const link = [...el.querySelectorAll('nav a')].find((a) => a.textContent!.trim() === 'New releases')!;
+    expect(link.getAttribute('href')).toBe('/new');
+  });
+
   it('has no taskbar or clock (removed from the design)', async () => {
     const el = await render();
     expect(el.querySelector('.taskbar, footer, time')).toBeNull();
