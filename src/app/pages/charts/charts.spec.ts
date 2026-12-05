@@ -199,6 +199,42 @@ describe('Charts page', () => {
     });
   });
 
+  describe('best new releases', () => {
+    it('/charts?period=new: the last 90 days, at least 2 ratings, with its own intro', async () => {
+      await open('/charts?period=new');
+      expect(lastFilters()).toEqual({ ...DEFAULT_FILTERS, period: { kind: 'new' }, minRatings: 2 });
+      expect(select('Period').value).toBe('new');
+      expect(select('At least').value).toBe('2');
+      expect(text('.page-header p')).toBe(
+        'Best new releases: the highest-rated albums first released in the last 90 days.',
+      );
+    });
+
+    it('choosing it from the dropdown: period=new in the URL, its minimum default left out', async () => {
+      await open('/charts?genre=jazz');
+      await choose('Period', 'new');
+      expect(url()).toBe('/charts?period=new&genre=jazz');
+      expect(lastFilters()).toEqual({ period: { kind: 'new' }, genre: 'jazz', type: 'all', minRatings: 2 });
+
+      await choose('Period', 'all'); // back to all time: back to at least 1
+      expect(url()).toBe('/charts?genre=jazz');
+      expect(lastFilters().minRatings).toBe(1);
+    });
+
+    it('a minimum of 1 must be written in the URL there, and is kept', async () => {
+      await open('/charts?period=new');
+      await choose('At least', '1');
+      expect(url()).toBe('/charts?period=new&min=1');
+      expect(lastFilters().minRatings).toBe(1);
+    });
+
+    it('its own empty message', async () => {
+      getTopAlbums.mockResolvedValue([]);
+      await open('/charts?period=new');
+      expect(text('.empty')).toBe('No albums released in the last 90 days match these filters yet.');
+    });
+  });
+
   describe('genre dropdown', () => {
     it('lists the genres present in the data', async () => {
       await open('/charts');

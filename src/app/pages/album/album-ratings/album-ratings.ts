@@ -25,12 +25,15 @@ const SNAPSHOT_GENRES = 10;
 
 /** What we store about the album with a rating, taken from the MusicBrainz data on the page. */
 export function albumSnapshot(album: ReleaseGroupDetails): AlbumSnapshot {
-  const year = parseInt(album['first-release-date']?.slice(0, 4) ?? '', 10);
+  const date = album['first-release-date'] ?? '';
+  const year = parseInt(date.slice(0, 4), 10);
   return {
     title: album.title,
     // "Artist A & Artist B", using MusicBrainz's join phrases.
     artist: album['artist-credit'].map((c) => c.name + (c.joinphrase ?? '')).join(''),
     year: Number.isNaN(year) ? null : year,
+    // Only a full date: "1997" or "1997-05" can't say whether an album is from the last 90 days.
+    releaseDate: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null,
     type: album['primary-type'] ?? null,
     genres: [...(album.genres ?? [])]
       .sort((a, b) => b.count - a.count)

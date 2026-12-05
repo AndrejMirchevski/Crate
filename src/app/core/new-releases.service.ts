@@ -7,8 +7,8 @@ import { DateWindow, NewReleasesFilters, isExactDateInWindow } from './new-relea
 
 /** "Artists on Crate" searches for this many of the most-rated artists (all in one request). */
 export const CRATE_ARTISTS_LIMIT = 30;
-/** How many tags are shown per album. */
-export const NEW_RELEASE_TAGS = 3;
+/** How many genres are shown per album. */
+export const NEW_RELEASE_GENRES = 3;
 
 /** One album on the new releases page. */
 export interface NewRelease {
@@ -21,8 +21,11 @@ export interface NewRelease {
   type: string;
   /** "Live", "Compilation"... Empty for a studio album. */
   secondaryTypes: string[];
-  /** Most-voted tags first (MusicBrainz genres are tags). Usually empty for brand-new albums. */
-  tags: string[];
+  /**
+   * Most-voted first, only from MusicBrainz's genres field. Raw tags are not used: they include
+   * junk such as "1-4 wochen". Empty when the response has no genres.
+   */
+  genres: string[];
   /** Crate average and rating count, or null if nobody on Crate rated it. */
   crate: AlbumScore | null;
 }
@@ -43,10 +46,10 @@ function toNewRelease(rg: ReleaseGroup): NewRelease {
     date: rg['first-release-date']!, // checked by isExactDateInWindow before this is called
     type: rg['primary-type'] ?? '',
     secondaryTypes: rg['secondary-types'] ?? [],
-    tags: [...(rg.tags ?? [])]
+    genres: [...(rg.genres ?? [])]
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
-      .slice(0, NEW_RELEASE_TAGS)
-      .map((tag) => tag.name),
+      .slice(0, NEW_RELEASE_GENRES)
+      .map((genre) => genre.name),
     crate: null,
   };
 }

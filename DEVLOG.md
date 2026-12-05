@@ -535,3 +535,33 @@
   e.g. a "Radiohead Tribute Band") also shows up. MusicBrainz returns at most
   100 matches in no useful order, so with more matches some are missing (the
   page says so). New albums rarely have tags yet, so there is no genre filter.
+- Best new releases on the charts (`/charts?period=new`): albums first
+  released in the last 90 days, ranked from `album_stats` (no MusicBrainz
+  calls). The snapshot only had the year, so "the last 90 days" couldn't be
+  answered; I chose to store the date rather than approximate by year (which in
+  December would mean the whole year). Migration
+  `006_album_release_date.sql`: a nullable `album_release_date date` on
+  ratings (insert/update grants for it), saved only when MusicBrainz has a full
+  YYYY-MM-DD ("1997" or "1997-05" can't say whether an album is new), and
+  `album_stats` recreated with `create or replace` and the date as its last
+  column (allowed only at the end; keeps the grants and the views built on it).
+- The date has its own vote instead of being part of the snapshot vote: ratings
+  from before 006 have no date, so as part of the snapshot three old undated
+  ratings would outvote one new dated rating. Only ratings with a date vote on
+  it; most votes wins, ties go to the earliest. Albums without a date stay in
+  `album_stats` (left join) and are only missing from this chart.
+- In the period dropdown as "Best new releases (90 days)". It has its own
+  minimum-ratings default, 2 (otherwise one 5-star rating puts any new album on
+  top); everything else stays at 1. Since the default depends on the period,
+  `min=1` is written in the URL for period=new. `changePeriod`: a minimum that
+  was only the old period's default becomes the new period's default, one the
+  user chose is kept. Its own intro and empty message.
+- Known limit: ratings saved before 006 have no date until they are saved
+  again, so older ratings of recent albums don't count yet. There's no way to
+  fill them in from SQL; the dates are in MusicBrainz.
+- Two fixes on `/new`: a link "See the best-rated new releases →" to
+  `/charts?period=new`, and no more junk chips ("1-4 wochen", "offizielle
+  charts", "hardnheavy"). The chips were raw user tags; now only MusicBrainz's
+  curated `genres` field is shown, and without it there are no chips. Neither of
+  my two saved search responses contains a `genres` field, so in practice the
+  chips don't appear on this page.

@@ -14,7 +14,7 @@ const release = (n: number, extra: Partial<NewRelease> = {}): NewRelease => ({
   date: '2026-12-04',
   type: 'Album',
   secondaryTypes: [],
-  tags: [],
+  genres: [],
   crate: null,
   ...extra,
 });
@@ -141,8 +141,8 @@ describe('New releases page', () => {
       expect(card.querySelector('time')!.getAttribute('datetime')).toBe('2026-12-04');
     });
 
-    it('show tags as chips, only when there are any', async () => {
-      getNewReleases.mockReturnValue(of(result([release(1, { tags: ['shoegaze', 'dream pop'] }), release(2)])));
+    it('show genres as chips, only when there are any', async () => {
+      getNewReleases.mockReturnValue(of(result([release(1, { genres: ['shoegaze', 'dream pop'] }), release(2)])));
       await open('/new');
       const [first, second] = el().querySelectorAll('.releases li');
       expect([...first.querySelectorAll('.chip')].map((c) => c.textContent!.trim())).toEqual(['shoegaze', 'dream pop']);
@@ -171,6 +171,13 @@ describe('New releases page', () => {
       await open('/new');
       expect(el().querySelector('.note')).toBeNull();
     });
+  });
+
+  it('links to the best-rated new releases chart', async () => {
+    await open('/new?view=all&type=ep');
+    const link = el().querySelector<HTMLAnchorElement>('.chart-link')!;
+    expect(link.textContent!.trim()).toBe('See the best-rated new releases →');
+    expect(link.getAttribute('href')).toBe('/charts?period=new');
   });
 
   describe('states', () => {

@@ -63,6 +63,15 @@ describe('ChartsService', () => {
       expect(filterSteps()).toContainEqual(['lte', ['album_year', 2019]]);
     });
 
+    it('best new releases: first released in the last 90 days, ending today', async () => {
+      await service.getTopAlbums(filters({ period: { kind: 'new' }, minRatings: 2 }), new Date(2026, 11, 5));
+      expect(filterSteps()).toEqual([
+        ['gte', ['rating_count', 2]],
+        ['gte', ['album_release_date', '2026-09-06']],
+        ['lte', ['album_release_date', '2026-12-05']], // no announced future albums
+      ]);
+    });
+
     it('filters by type, as MusicBrainz writes it ("Album", "EP")', async () => {
       await service.getTopAlbums(filters({ type: 'album' }));
       expect(filterSteps()).toContainEqual(['eq', ['album_type', 'Album']]);

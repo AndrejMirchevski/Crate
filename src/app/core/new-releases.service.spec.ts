@@ -106,18 +106,19 @@ describe('NewReleasesService', () => {
       expect(result.totalMatches).toBe(1318); // MusicBrainz's total, for the "some are missing" note
     });
 
-    it('maps each album: artists, date, types and the 3 most-voted tags', async () => {
+    it('maps each album: artists, date, types and the 3 most-voted genres', async () => {
       searchNewReleases.mockReturnValue(
         of(
           response([
             rg('a', '2026-12-01', {
               title: 'Live Thing',
               'secondary-types': ['Live'],
-              tags: [
+              tags: [{ name: '1-4 wochen', count: 9 }],
+              genres: [
                 { name: 'rock', count: 1 },
                 { name: 'shoegaze', count: 3 },
                 { name: 'dream pop', count: 2 },
-                { name: 'seen live', count: 1 },
+                { name: 'trip hop', count: 1 },
               ],
             }),
           ]),
@@ -131,9 +132,16 @@ describe('NewReleasesService', () => {
         date: '2026-12-01',
         type: 'Album',
         secondaryTypes: ['Live'],
-        tags: ['shoegaze', 'dream pop', 'rock'],
+        genres: ['shoegaze', 'dream pop', 'rock'],
         crate: null,
       });
+    });
+
+    it('never shows raw tags: without a genres field there are no genres', async () => {
+      searchNewReleases.mockReturnValue(
+        of(response([rg('a', '2026-12-01', { tags: [{ name: 'offizielle charts', count: 2 }, { name: 'rock', count: 1 }] })])),
+      );
+      expect((await load('all')).releases[0].genres).toEqual([]);
     });
 
     it('adds the Crate average to albums someone rated, in one query', async () => {

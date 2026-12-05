@@ -1,6 +1,10 @@
 import {
+  ChartFilters,
   DEFAULT_FILTERS,
+  changePeriod,
+  defaultMinRatings,
   filtersToParams,
+  newReleasesChartWindow,
   parseFilters,
   parsePeriod,
   periodOptions,
@@ -56,6 +60,48 @@ describe('chart filters', () => {
     it('round-trips: params -> filters -> params', () => {
       const params = { period: '1997', genre: 'trip hop', type: 'album', min: '10' };
       expect(filtersToParams(parseFilters(params, YEAR))).toEqual(params);
+    });
+  });
+
+  describe('best new releases (period=new)', () => {
+    const NEW: ChartFilters = { ...DEFAULT_FILTERS, period: { kind: 'new' }, minRatings: 2 };
+
+    it('reads and writes period=new', () => {
+      expect(parsePeriod('new', YEAR)).toEqual({ kind: 'new' });
+      expect(periodToParam({ kind: 'new' })).toBe('new');
+    });
+
+    it('has its own minimum-ratings default: 2 (all time, years and decades: 1)', () => {
+      expect(defaultMinRatings({ kind: 'new' })).toBe(2);
+      expect(defaultMinRatings({ kind: 'all' })).toBe(1);
+      expect(defaultMinRatings({ kind: 'year', year: 2026 })).toBe(1);
+      expect(parseFilters({ period: 'new' }, YEAR)).toEqual(NEW);
+      expect(parseFilters({ period: 'new', min: '7' }, YEAR).minRatings).toBe(2); // invalid -> its default
+    });
+
+    it('leaves its own default out of the URL, but writes min=1 there', () => {
+      expect(filtersToParams(NEW)).toEqual({ period: 'new', genre: null, type: null, min: null });
+      expect(filtersToParams({ ...NEW, minRatings: 1 })).toEqual({ period: 'new', genre: null, type: null, min: '1' });
+      expect(parseFilters({ period: 'new', min: '1' }, YEAR).minRatings).toBe(1); // round-trips
+    });
+
+    it('changing the period moves a default minimum to the new default, but keeps a chosen one', () => {
+      expect(changePeriod(DEFAULT_FILTERS, { kind: 'new' }).minRatings).toBe(2);
+      expect(changePeriod(NEW, { kind: 'all' }).minRatings).toBe(1);
+      expect(changePeriod({ ...DEFAULT_FILTERS, minRatings: 5 }, { kind: 'new' }).minRatings).toBe(5);
+      expect(changePeriod({ ...NEW, minRatings: 1 }, { kind: 'all' }).minRatings).toBe(1);
+      // The other filters stay.
+      expect(changePeriod({ ...DEFAULT_FILTERS, genre: 'jazz', type: 'ep' }, { kind: 'new' })).toEqual({
+        period: { kind: 'new' },
+        genre: 'jazz',
+        type: 'ep',
+        minRatings: 2,
+      });
+    });
+
+    it('covers the last 90 days, ending today', () => {
+      expect(newReleasesChartWindow(new Date(2026, 11, 5))).toEqual({ from: '2026-09-06', to: '2026-12-05' });
+      expect(newReleasesChartWindow(new Date(2027, 0, 15))).toEqual({ from: '2026-10-17', to: '2027-01-15' });
     });
   });
 

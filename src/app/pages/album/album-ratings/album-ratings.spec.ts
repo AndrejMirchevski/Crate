@@ -267,7 +267,7 @@ describe('AlbumRatings', () => {
 });
 
 describe('albumSnapshot', () => {
-  it('takes title, artists with join phrases, year, type and the most-voted genres', () => {
+  it('takes title, artists with join phrases, year, full release date, type and the most-voted genres', () => {
     const snapshot = albumSnapshot({
       ...ALBUM,
       'artist-credit': [
@@ -279,6 +279,7 @@ describe('albumSnapshot', () => {
       title: 'OK Computer',
       artist: 'Jay-Z & Kanye West',
       year: 1997,
+      releaseDate: '1997-05-21',
       type: 'Album',
       genres: ['alternative rock', 'art rock'],
     });
@@ -292,8 +293,14 @@ describe('albumSnapshot', () => {
       genres: Array.from({ length: 12 }, (_, i) => ({ name: `g${i}`, count: i })),
     });
     expect(snapshot.year).toBeNull();
+    expect(snapshot.releaseDate).toBeNull();
     expect(snapshot.type).toBeNull();
     expect(snapshot.genres).toHaveLength(10);
     expect(snapshot.genres[0]).toBe('g11');
+  });
+
+  it('keeps the year but no release date when MusicBrainz only has a year or a month', () => {
+    expect(albumSnapshot({ ...ALBUM, 'first-release-date': '1997' })).toMatchObject({ year: 1997, releaseDate: null });
+    expect(albumSnapshot({ ...ALBUM, 'first-release-date': '1997-05' })).toMatchObject({ year: 1997, releaseDate: null });
   });
 });

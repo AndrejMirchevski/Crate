@@ -13,6 +13,7 @@
     <time [attr.datetime]="w.to">{{ w.to | date: 'd MMM y' }}</time>
     (the last {{ lookbackDays[f.view] }} days).
   </p>
+  <p><a class="chart-link" routerLink="/charts" [queryParams]="{ period: 'new' }">See the best-rated new releases →</a></p>
 </div>
 
 <!-- Each option is marked [selected], as on the charts page. -->
@@ -105,10 +106,10 @@
             </h2>
             <!-- On one line: line breaks here would add spaces around the join phrases (" & "). -->
             <p class="album-card__artist">@for (credit of release.artists; track $index) {<a [routerLink]="['/artist', credit.artist.id]">{{ credit.name }}</a>{{ credit.joinphrase }}}</p>
-            @if (release.tags.length > 0) {
-              <ul class="tags chips" aria-label="Tags">
-                @for (tag of release.tags; track tag) {
-                  <li class="chip">{{ tag }}</li>
+            @if (release.genres.length > 0) {
+              <ul class="genres chips" aria-label="Genres">
+                @for (genre of release.genres; track genre) {
+                  <li class="chip">{{ genre }}</li>
                 }
               </ul>
             }

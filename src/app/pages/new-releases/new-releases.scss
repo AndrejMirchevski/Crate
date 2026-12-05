@@ -23,8 +23,8 @@
   }
 }
 
-// Tag chips (look: .chip in _win95.scss).
-.tags {
+// Genre chips (look: .chip in _win95.scss).
+.genres {
   margin: var(--space-2) 0 0;
 
   .chip {
@@ -53,8 +53,8 @@
 }
 
 // The meta box sits at the bottom of the card (margin-top: auto in .album-card__meta), so it
-// touches whatever comes right before it when the card is full: keep a gap below tags and score.
-.tags,
+// touches whatever comes right before it when the card is full: keep a gap below genres and score.
+.genres,
 .crate-score {
   margin-bottom: var(--space-2);
 }

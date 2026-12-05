@@ -7,6 +7,8 @@ import {
   ChartType,
   MIN_RATINGS_OPTIONS,
   MinRatings,
+  NEW_RELEASES_CHART_DAYS,
+  changePeriod,
   filtersToParams,
   parseFilters,
   parsePeriod,
@@ -55,6 +57,7 @@ export class Charts {
   protected readonly currentYear = new Date().getFullYear();
   protected readonly periods = periodOptions(this.currentYear);
   protected readonly minRatingsOptions = MIN_RATINGS_OPTIONS;
+  protected readonly newReleasesDays = NEW_RELEASES_CHART_DAYS;
 
   /** The filters, always valid: whatever is in the URL, cleaned up by parseFilters. */
   protected readonly filters = computed(() =>
@@ -97,7 +100,8 @@ export class Charts {
 
 
   protected setPeriod(value: string): void {
-    this.update({ period: parsePeriod(value, this.currentYear) });
+    // changePeriod also moves the minimum ratings to the new period's default (unless the user chose one).
+    this.navigateTo(changePeriod(this.filters(), parsePeriod(value, this.currentYear)));
   }
 
   protected setGenre(value: string): void {
@@ -134,6 +138,10 @@ export class Charts {
    * chart reloads. Defaults are left out of the URL (filtersToParams makes them null).
    */
   private update(change: Partial<ChartFilters>): void {
-    void this.router.navigate(['/charts'], { queryParams: filtersToParams({ ...this.filters(), ...change }) });
+    this.navigateTo({ ...this.filters(), ...change });
+  }
+
+  private navigateTo(filters: ChartFilters): void {
+    void this.router.navigate(['/charts'], { queryParams: filtersToParams(filters) });
   }
 }

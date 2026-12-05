@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { ChartFilters } from './chart-filters';
+import { ChartFilters, newReleasesChartWindow } from './chart-filters';
 import { RatingsError, ratingsErrorMessage } from './ratings.service';
 import { SupabaseService } from './supabase.service';
 
@@ -49,12 +49,19 @@ const TYPE_IN_DATABASE = { album: 'Album', ep: 'EP' } as const;
 export class ChartsService {
   private readonly supabase = inject(SupabaseService).client;
 
-  /** Top albums for the filters: highest average first; on a tie, more ratings first. */
-  async getTopAlbums(filters: ChartFilters): Promise<ChartAlbum[]> {
+  /**
+   * Top albums for the filters: highest average first; on a tie, more ratings first.
+   * `today` is only for "Best new releases" (the last 90 days end today); tests pass a fixed date.
+   */
+  async getTopAlbums(filters: ChartFilters, today: Date = new Date()): Promise<ChartAlbum[]> {
     let query = this.supabase.from('album_stats').select(COLUMNS).gte('rating_count', filters.minRatings);
 
     const period = filters.period;
-    if (period.kind === 'year') {
+    if (period.kind === 'new') {
+      // Albums without a full release date (album_release_date is null) never match: unknown isn't new.
+      const window = newReleasesChartWindow(today);
+      query = query.gte('album_release_date', window.from).lte('album_release_date', window.to);
+    } else if (period.kind === 'year') {
       query = query.eq('album_year', period.year);
     } else if (period.kind === 'decade') {
       query = query.gte('album_year', period.start).lte('album_year', period.start + 9);

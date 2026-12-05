@@ -10,6 +10,8 @@ export interface AlbumSnapshot {
   title: string;
   artist: string;
   year: number | null;
+  /** First release date "YYYY-MM-DD", only when MusicBrainz has a full date (006_album_release_date.sql). */
+  releaseDate: string | null;
   type: string | null;
   genres: string[];
 }
@@ -207,6 +209,7 @@ export class RatingsService {
       album_title: album.title,
       album_artist: album.artist,
       album_year: album.year,
+      album_release_date: album.releaseDate,
       album_type: album.type,
       album_genres: album.genres,
     };

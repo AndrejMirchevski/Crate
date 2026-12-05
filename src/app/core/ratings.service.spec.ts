@@ -53,6 +53,7 @@ const SNAPSHOT: AlbumSnapshot = {
   title: 'OK Computer',
   artist: 'Radiohead',
   year: 1997,
+  releaseDate: '1997-05-21',
   type: 'Album',
   genres: ['alternative rock', 'art rock'],
 };
@@ -212,6 +213,7 @@ describe('RatingsService', () => {
           album_title: 'OK Computer',
           album_artist: 'Radiohead',
           album_year: 1997,
+          album_release_date: '1997-05-21',
           album_type: 'Album',
           album_genres: ['alternative rock', 'art rock'],
         },
@@ -227,6 +229,8 @@ describe('RatingsService', () => {
       expect(changes).not.toHaveProperty('user_id');
       expect(changes).not.toHaveProperty('release_group_mbid');
       expect(changes['review']).toBe('Still good'); // trimmed
+      // Saving again also fills in the release date of a rating made before 006.
+      expect(changes['album_release_date']).toBe('1997-05-21');
       expect(saved.score).toBe(3);
     });
 

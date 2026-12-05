@@ -1,6 +1,10 @@
 <div class="page-header">
   <h1>Charts</h1>
-  <p class="intro">The highest-rated albums on Crate.</p>
+  @if (filters().period.kind === 'new') {
+    <p class="intro">Best new releases: the highest-rated albums first released in the last {{ newReleasesDays }} days.</p>
+  } @else {
+    <p class="intro">The highest-rated albums on Crate.</p>
+  }
 </div>
 
 <!-- Each option is marked [selected] (rather than [value] on the select), because the
@@ -11,6 +15,7 @@
     Period
     <select (change)="setPeriod(valueOf($event))">
       <option value="all" [selected]="periodValue() === 'all'">All time</option>
+      <option value="new" [selected]="periodValue() === 'new'">Best new releases ({{ newReleasesDays }} days)</option>
       <optgroup label="Decades">
         @for (decade of periods.decades; track decade) {
           <option [value]="decade + 's'" [selected]="periodValue() === decade + 's'">{{ decade }}s</option>
@@ -70,7 +75,11 @@
 } @else if (chart.albums.length === 0) {
   <app-window class="dialog" caption="NO_RESULTS.SYS" controls="close">
     <p class="dialog__icon" aria-hidden="true">📼</p>
-    <p class="empty">No albums match these filters.</p>
+    @if (filters().period.kind === 'new') {
+      <p class="empty">No albums released in the last {{ newReleasesDays }} days match these filters yet.</p>
+    } @else {
+      <p class="empty">No albums match these filters.</p>
+    }
   </app-window>
 } @else {
   <app-window class="chart-window" caption="TOP_100.CHT">

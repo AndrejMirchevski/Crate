@@ -26,6 +26,8 @@ export interface ReleaseGroup {
   'secondary-types'?: string[];
   /** Search results only: the user tags (genres are a subset of tags), with vote counts. */
   tags?: { name: string; count: number }[];
+  /** Curated genres only (no free-form tags). Not in every response: search results usually lack it. */
+  genres?: Genre[];
 }
 
 /** A genre tag; `count` = how many users voted for it. */
