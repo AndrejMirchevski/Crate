@@ -19,7 +19,7 @@ export const RECOMMENDATIONS_SHOWN = 10;
 
 type ForYouState =
   | { status: 'loading' }
-  | { status: 'locked'; needed: number } // fewer than 5 ratings
+  | { status: 'locked'; needed: number } // fewer than MIN_RATINGS_FOR_RECOMMENDATIONS ratings
   | { status: 'error'; message: string }
   | { status: 'done'; ranked: ScoredCandidate[] };
 

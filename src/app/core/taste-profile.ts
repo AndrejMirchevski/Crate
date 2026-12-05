@@ -1,7 +1,7 @@
 import { LikedArtist, TasteProfile } from './recommendation-scoring';
 
 /** Recommendations need at least this many ratings to say anything about someone's taste. */
-export const MIN_RATINGS_FOR_RECOMMENDATIONS = 5;
+export const MIN_RATINGS_FOR_RECOMMENDATIONS = 10;
 
 /** What the profile needs from each of my ratings (UserRating from RatingsService fits). */
 export interface ProfileRating {

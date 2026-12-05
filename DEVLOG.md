@@ -491,3 +491,7 @@
 - The initial bundle warning budget is now 800 kB (676 kB after this step), with
   a comment in `angular.json`: the theme and decorations are global CSS and all
   pages load eagerly; lazy-loading the pages would bring it down.
+
+## 2026-12-05
+
+- Recommendations now unlock at 10 ratings instead of 5, as my proposal says.

@@ -130,11 +130,11 @@ describe('buildTasteProfile', () => {
 });
 
 describe('ratingsNeeded', () => {
-  it('unlocks at 5 ratings', () => {
-    expect(ratingsNeeded(0)).toBe(5);
-    expect(ratingsNeeded(3)).toBe(2);
-    expect(ratingsNeeded(4)).toBe(1);
-    expect(ratingsNeeded(5)).toBe(0);
+  it('unlocks at 10 ratings', () => {
+    expect(ratingsNeeded(0)).toBe(10);
+    expect(ratingsNeeded(8)).toBe(2);
+    expect(ratingsNeeded(9)).toBe(1);
+    expect(ratingsNeeded(10)).toBe(0);
     expect(ratingsNeeded(40)).toBe(0);
   });
 });

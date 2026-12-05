@@ -20,13 +20,27 @@ const mine = (n: number, score: number, artist: string, genres: string[]): UserR
   album: { title: `Rated ${n}`, artist, year: 2000, type: 'Album', genres },
 });
 
-/** Five ratings, average 3.8: Radiohead, Slowdive, art rock and shoegaze above it, pop below. */
 const FIVE_RATINGS = [
   mine(1, 5, 'Radiohead', ['art rock', 'shoegaze']),
   mine(2, 4.5, 'Slowdive', ['shoegaze']),
   mine(3, 4.5, 'Radiohead', ['art rock']),
   mine(4, 3, 'Pop Act', ['pop']),
   mine(5, 2, 'Pop Act', ['pop']),
+];
+
+/**
+ * Ten ratings (enough to unlock), average 3.8: Radiohead, Slowdive, art rock and shoegaze
+ * above it, pop below. The second five repeat the scores on older ratings, so the favourites
+ * stay the first five.
+ */
+const TEN_RATINGS = [
+  ...FIVE_RATINGS,
+  ...FIVE_RATINGS.map((r) => ({
+    ...r,
+    id: `${r.id}-older`,
+    releaseGroupMbid: `${r.releaseGroupMbid}-older`,
+    createdAt: r.createdAt.replace('2026-11', '2026-10'),
+  })),
 ];
 
 /** A candidate that scores well: by a liked artist, so "Because you rated Rated 1 5★". */
@@ -64,7 +78,7 @@ describe('For you page', () => {
 
   beforeEach(() => {
     user.set({ id: 'me', email: 'me@example.com' });
-    getUserRatings = vi.fn(async () => FIVE_RATINGS);
+    getUserRatings = vi.fn(async () => TEN_RATINGS);
     getMine = vi.fn(async () => new Set<string>());
     dismiss = vi.fn(async () => undefined);
     getCandidates = vi.fn((): Observable<Candidate[]> => of([shoegaze(1), byRadiohead(1)]));
@@ -100,7 +114,7 @@ describe('For you page', () => {
       await open();
       expect(getUserRatings).toHaveBeenCalledWith('me');
       const [profile, dismissed] = getCandidates.mock.calls[0] as [TasteProfile, Set<string>];
-      expect(profile.ratingCount).toBe(5);
+      expect(profile.ratingCount).toBe(10);
       expect(profile.likedArtists.map((a) => a.name)).toEqual(['Radiohead', 'Slowdive']);
       expect(profile.ratedMbids.has('rated-1')).toBe(true);
       expect(dismissed).toEqual(new Set(['old-dismissal']));
@@ -132,9 +146,9 @@ describe('For you page', () => {
     });
   });
 
-  describe('locked below 5 ratings', () => {
+  describe('locked below 10 ratings', () => {
     it('says how many more ratings are needed, links to search, and makes no MusicBrainz calls', async () => {
-      getUserRatings.mockResolvedValue(FIVE_RATINGS.slice(0, 3));
+      getUserRatings.mockResolvedValue(TEN_RATINGS.slice(0, 8));
       const { el, text } = await open();
       expect(text('.locked')).toBe('Rate 2 more albums to get recommendations. Search for albums to rate');
       expect(el.querySelector('.locked a')!.getAttribute('href')).toBe('/');
@@ -142,7 +156,7 @@ describe('For you page', () => {
     });
 
     it('says "1 more album" in the singular', async () => {
-      getUserRatings.mockResolvedValue(FIVE_RATINGS.slice(0, 4));
+      getUserRatings.mockResolvedValue(TEN_RATINGS.slice(0, 9));
       const { text } = await open();
       expect(text('.locked')).toContain('Rate 1 more album to get');
     });
@@ -166,7 +180,7 @@ describe('For you page', () => {
     it('shows an error with "Try again", which starts over', async () => {
       getUserRatings
         .mockRejectedValueOnce(new RatingsError("Can't reach the server. Check your connection."))
-        .mockResolvedValue(FIVE_RATINGS);
+        .mockResolvedValue(TEN_RATINGS);
       const { el, text, settle, titles } = await open();
       expect(text('[role="alert"]')).toBe("Can't reach the server. Check your connection.");
 
