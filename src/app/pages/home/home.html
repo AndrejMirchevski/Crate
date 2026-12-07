@@ -1,177 +1,133 @@
-<!-- On the background, near the top of the page where it's darkest (white text: 19:1). -->
-<div class="directory">
-  <h1 class="directory__title" id="search-heading">Search {{ wording[searchType()].many }}</h1>
-  @if (resultsType(); as type) {
-    <p class="directory__count pixel-label">
-      Directory:
-      <span class="directory__number">{{ resultCount() }} {{ resultCount() === 1 ? wording[type].one : wording[type].many }} found</span>
-    </p>
-  }
+<div class="page-header">
+  <h1>Today on Crate</h1>
+  <p>One album from the top of the charts, picked fresh every day.</p>
 </div>
 
-<!--
-  Tabs (the ARIA tabs pattern, manual activation): one Tab stop, arrow keys move the focus,
-  Enter/Space opens. They look like the nav's buttons: the open one is pressed in.
-  All three control the same panel below, whose content changes with the tab.
--->
-<div class="search-tabs" role="tablist" aria-labelledby="search-heading" (keydown)="onTabKeydown($event)">
-  @for (type of types; track type) {
-    <button
-      type="button"
-      role="tab"
-      [id]="'search-tab-' + type"
-      aria-controls="search-panel"
-      [attr.aria-selected]="searchType() === type"
-      [tabIndex]="searchType() === type ? 0 : -1"
-      (click)="selectType(type)"
-    >
-      {{ wording[type].label }}
-    </button>
-  }
-</div>
-
-<div role="tabpanel" id="search-panel" [attr.aria-labelledby]="'search-tab-' + searchType()">
+<div class="window-stack">
   @let s = state();
   @switch (s.status) {
-    @case ('idle') {
-      <app-window class="dialog" caption="WELCOME.TXT" controls="close">
-        <p class="dialog__icon" aria-hidden="true">📀</p>
-        <p>{{ wording[searchType()].welcome }}</p>
-      </app-window>
-    }
     @case ('loading') {
-      <div role="status">
-        <span class="visually-hidden">Searching…</span>
-        @if (s.type === 'albums') {
-          <!-- Skeleton cards in the shape of the results. -->
-          <ul class="results album-grid" aria-hidden="true">
-            @for (width of skeletonTitleWidths; track $index) {
-              <li class="skeleton-result win95-window album-card">
-                <div class="win95-titlebar"><span class="skeleton skeleton-line titlebar-skeleton"></span></div>
-                <div class="album-card__body">
-                  <span class="album-card__cover skeleton"></span>
-                  <div class="album-card__text">
-                    <span class="skeleton skeleton-line title-skeleton" [style.width]="width"></span>
-                    <span class="skeleton skeleton-line meta-skeleton"></span>
-                  </div>
-                </div>
-              </li>
-            }
-          </ul>
-        } @else {
-          <!-- Skeleton rows in the shape of the artist/user rows. -->
-          <app-window [caption]="s.type === 'artists' ? 'ARTISTS.DIR' : 'USERS.DIR'" aria-hidden="true">
-            <ul class="results row-list">
-              @for (width of skeletonTitleWidths; track $index) {
-                <li class="skeleton-result">
-                  @if (s.type === 'users') {
-                    <span class="skeleton avatar-skeleton"></span>
-                  }
-                  <div class="row-details">
-                    <span class="skeleton skeleton-line row-title-skeleton" [style.width]="width"></span>
-                    <span class="skeleton skeleton-line meta-skeleton"></span>
-                  </div>
-                </li>
-              }
-            </ul>
-          </app-window>
-        }
-      </div>
+      <!-- Skeleton in the shape of the window below: sleeve, then title, artist, score and song. -->
+      <app-window class="aotd-window" caption="ALBUM_OF_THE_DAY.WAV" [flush]="true">
+        <div class="aotd win95-inset-dark" role="status">
+          <span class="visually-hidden">Loading the album of the day…</span>
+          <div class="aotd__art" aria-hidden="true">
+            <span class="aotd__sleeve skeleton"></span>
+          </div>
+          <div class="aotd__info" aria-hidden="true">
+            <span class="skeleton skeleton-line" style="width: 9rem"></span>
+            <span class="skeleton skeleton-line aotd__title-skeleton" style="width: 70%"></span>
+            <span class="skeleton skeleton-line" style="width: 40%"></span>
+            <span class="skeleton aotd__score-skeleton"></span>
+            <span class="skeleton aotd__song-skeleton"></span>
+          </div>
+        </div>
+      </app-window>
     }
     @case ('error') {
       <app-window class="dialog" caption="ERROR.SYS" controls="close">
         <p class="dialog__icon" aria-hidden="true">⚠️</p>
-        <p class="error" role="alert">{{ errorMessage() }}</p>
+        <p class="error" role="alert">{{ s.message }}</p>
+        <div class="dialog__actions">
+          <button type="button" (click)="reload()">Try again</button>
+        </div>
+      </app-window>
+    }
+    @case ('empty') {
+      <app-window class="dialog" caption="EMPTY_CRATE.SYS" controls="close">
+        <p class="dialog__icon" aria-hidden="true">📀</p>
+        <h2>Nothing rated yet</h2>
+        <p>The album of the day comes from the albums rated on Crate, and nobody has rated one yet.</p>
+        <p><a routerLink="/search">Search for an album</a> and be the first.</p>
       </app-window>
     }
     @case ('done') {
-      @if (s.items.length === 0) {
-        <app-window class="dialog" caption="ERROR_404.SYS" controls="close">
-          <p class="dialog__icon" aria-hidden="true">📼</p>
-          <p class="dialog__headline pixel-label">{{ wording[s.type].empty }}</p>
-          <p>No results found.</p>
-        </app-window>
-      } @else {
-        @switch (s.type) {
-          @case ('albums') {
-            <ul class="results album-grid">
-              @for (rg of s.items; track rg.id) {
-                <li class="win95-window album-card">
-                  <!-- The "file name" repeats year and type: hidden from screen readers to avoid noise. -->
-                  <div class="win95-titlebar" aria-hidden="true">
-                    <span class="win95-titlebar__title">{{ fileName(rg) }}</span>
-                    <span class="win95-titlebar__controls">
-                      <span class="win95-control-box">_</span>
-                      <span class="win95-control-box">□</span>
-                    </span>
-                  </div>
-                  <div class="album-card__body">
-                    <div class="album-card__cover">
-                      <app-cover [src]="coverUrl(rg)" [albumTitle]="rg.title" />
-                    </div>
-                    <div class="album-card__text">
-                      <!-- The title link stretches over the whole card (see .album-card__link::after). -->
-                      <h2 class="album-card__title">
-                        <a class="album-card__link" [routerLink]="['/album', rg.id]">{{ rg.title }}</a>
-                      </h2>
-                      <p class="album-card__artist">{{ artistNames(rg) }}</p>
-                      @if (year(rg) || rg['primary-type']) {
-                        <p class="album-card__meta win95-inset-dark">
-                          @if (year(rg)) { {{ year(rg) }} }
-                          @if (year(rg) && rg['primary-type']) { · }
-                          @if (rg['primary-type']) { {{ rg['primary-type'] }} }
-                        </p>
-                      }
-                    </div>
-                  </div>
-                </li>
-              }
-            </ul>
-          }
-          @case ('artists') {
-            <app-window caption="ARTISTS.DIR">
-              <ul class="results row-list">
-                @for (artist of s.items; track artist.id) {
-                  <li>
-                    <div class="row-details">
-                      <h2 class="result-heading">
-                        <a class="row-title" [routerLink]="['/artist', artist.id]">{{ artist.name }}</a>
-                      </h2>
-                      @if (artist.disambiguation) {
-                        <p class="row-meta disambiguation">{{ artist.disambiguation }}</p>
-                      }
-                      @if (artistFacts(artist); as facts) {
-                        <p class="row-meta facts">{{ facts }}</p>
-                      }
-                    </div>
-                  </li>
+      @let album = s.album;
+      <app-window class="aotd-window" caption="ALBUM_OF_THE_DAY.WAV" [flush]="true">
+        <section class="aotd win95-inset-dark" aria-labelledby="aotd-heading">
+          <!-- Sleeve with the record sliding out of it. The record is decoration (aria-hidden). -->
+          <div class="aotd__art">
+            <div class="aotd__sleeve">
+              <app-cover [src]="coverUrl(album)" [albumTitle]="album.title" />
+            </div>
+            <div class="aotd__vinyl" aria-hidden="true">
+              <div class="aotd__disc" [class.is-paused]="!spinning()">
+                <span class="aotd__groove"></span>
+                <span class="aotd__groove aotd__groove--inner"></span>
+                <span class="aotd__label"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="aotd__info">
+            <div class="aotd__head">
+              <div class="aotd__titles">
+                <h2 class="aotd__badge pixel-label" id="aotd-heading">Album of the day</h2>
+                <h3 class="aotd__title">
+                  <a [routerLink]="['/album', album.releaseGroupMbid]">{{ album.title }}</a>
+                </h3>
+                <!-- The snapshot has the artist's name, not their MusicBrainz id, so this opens an
+                     artist search for the name instead of the artist page (no MusicBrainz call here). -->
+                <p class="aotd__artist">
+                  <a routerLink="/search" [queryParams]="{ q: album.artist, type: 'artists' }"
+                    ><span class="visually-hidden">Search artists for </span>{{ album.artist }}</a
+                  >
+                </p>
+                @if (albumFacts(album); as facts) {
+                  <p class="aotd__facts">{{ facts }}</p>
                 }
-              </ul>
-            </app-window>
-          }
-          @case ('users') {
-            <app-window caption="USERS.DIR">
-              <ul class="results row-list">
-                @for (user of s.items; track user.username) {
-                  <li>
-                    <!-- Decorative: the username is right next to it. -->
-                    <app-avatar [path]="user.avatarPath" [username]="user.username" />
-                    <div class="row-details">
-                      <h2 class="result-heading">
-                        <a class="row-title" [routerLink]="['/user', user.username]">{{ user.username }}</a>
-                      </h2>
-                      <p class="row-meta facts">
-                        Member since {{ user.createdAt | date: 'MMMM y' }} ·
-                        {{ user.ratingCount }} {{ user.ratingCount === 1 ? 'rating' : 'ratings' }}
-                      </p>
-                    </div>
-                  </li>
+                <p class="aotd__source">
+                  {{ album.fromNewReleases ? 'From the best new releases of the last 90 days' : "From Crate's all-time top 20" }}
+                </p>
+              </div>
+
+              <!-- Same score box as the album page. Text order: "4.25 average from 4 ratings". -->
+              <span class="score-box win95-inset">
+                <span class="score-box__label pixel-label" aria-hidden="true">Avg rating</span>
+                <strong class="score-box__value">{{ album.averageScore.toFixed(2) }}</strong>
+                <app-star-rating [value]="toHalfStars(album.averageScore)" readonly />
+                <span class="score-box__count"> average from {{ album.ratingCount }} {{ album.ratingCount === 1 ? 'rating' : 'ratings' }}</span>
+              </span>
+            </div>
+
+            <div class="aotd__song win95-inset-dark">
+              <div class="aotd__song-text">
+                <p class="aotd__song-label pixel-label">Highest-rated song</p>
+                @if (album.topSong; as song) {
+                  <p class="aotd__song-title">{{ song.title }}</p>
+                  <p class="aotd__song-score">
+                    <app-star-rating [value]="toHalfStars(song.averageScore)" readonly />
+                    <span>{{ song.averageScore.toFixed(1) }} ({{ song.ratingCount }} {{ song.ratingCount === 1 ? 'rating' : 'ratings' }})</span>
+                  </p>
+                } @else {
+                  <p class="aotd__song-empty">
+                    <a [routerLink]="['/album', album.releaseGroupMbid]">No songs rated yet — be the first</a>
+                  </p>
                 }
-              </ul>
-            </app-window>
-          }
-        }
-      }
+              </div>
+              <!-- Hidden when the OS asks for reduced motion: then the record doesn't spin at all. -->
+              <button type="button" class="aotd__deck" (click)="toggleSpin()">
+                <span aria-hidden="true">{{ spinning() ? '❚❚' : '▶' }}</span>
+                {{ spinning() ? 'Pause record' : 'Spin record' }}
+              </button>
+            </div>
+
+            <p class="aotd__actions">
+              <a class="win95-btn win95-btn--neon aotd__rate" [routerLink]="['/album', album.releaseGroupMbid]"
+                ><span aria-hidden="true">★</span> Rate this album</a
+              >
+            </p>
+          </div>
+        </section>
+      </app-window>
     }
   }
+
+  <!-- Step 3 fills this in. -->
+  <app-window class="featured-reviews" caption="FEATURED_REVIEWS.TXT">
+    <section aria-labelledby="featured-reviews-heading">
+      <h2 id="featured-reviews-heading">Featured reviews</h2>
+      <p class="muted">Coming soon: the best recent reviews from around Crate.</p>
+    </section>
+  </app-window>
 </div>

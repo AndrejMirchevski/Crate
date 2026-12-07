@@ -24,6 +24,7 @@ describe('App', () => {
       providers: [
         provideRouter([
           { path: '', component: Page },
+          { path: 'search', component: Page },
           { path: 'charts', component: Page },
           { path: 'for-you', component: Page },
         ]),
@@ -95,15 +96,23 @@ describe('App', () => {
       expect(el.querySelector(`label[for="${input.id}"]`)!.textContent).toBe('Search albums, artists or users');
     });
 
-    it('puts the text in the URL (/?q=...), where the home page reads it', async () => {
+    it('puts the text in the URL (/search?q=...), where the search page reads it', async () => {
       const el = await render();
       await search(el, 'kid a');
-      expect(TestBed.inject(Router).url).toBe('/?q=kid%20a');
+      expect(TestBed.inject(Router).url).toBe('/search?q=kid%20a');
       await search(el, '');
-      expect(TestBed.inject(Router).url).toBe('/'); // empty: no ?q at all
+      expect(TestBed.inject(Router).url).toBe('/search'); // empty: no ?q at all
     });
 
-    it('from another page it navigates normally (Back returns there); on home it replaces the URL', async () => {
+    it('from the home page it goes to /search (the home page has no search of its own)', async () => {
+      const el = await render();
+      await goTo('/');
+      await search(el, 'kid a');
+      expect(TestBed.inject(Router).url).toBe('/search?q=kid%20a');
+    });
+
+
+    it('from another page it navigates normally (Back returns there); on /search it replaces the URL', async () => {
       const el = await render();
       await goTo('/charts');
       const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
@@ -114,24 +123,27 @@ describe('App', () => {
       expect(navigate.mock.calls[1][1]).toMatchObject({ queryParams: { q: 'di' }, replaceUrl: true });
     });
 
-    it('on the home page, typing keeps the open tab (?type=users)', async () => {
+    it('on the search page, typing keeps the open tab (?type=users)', async () => {
       const el = await render();
-      await goTo('/?type=users');
+      await goTo('/search?type=users');
       await search(el, 'andr');
-      expect(TestBed.inject(Router).url).toBe('/?type=users&q=andr');
+      expect(TestBed.inject(Router).url).toBe('/search?type=users&q=andr');
     });
 
-    it('from another page, its query params are not carried to the home page', async () => {
+    it('from another page, its query params are not carried to the search page', async () => {
       const el = await render();
       await goTo('/charts?period=2010s');
       await search(el, 'andr');
-      expect(TestBed.inject(Router).url).toBe('/?q=andr');
+      expect(TestBed.inject(Router).url).toBe('/search?q=andr');
     });
 
-    it('shows the search from the URL (after Back or a refresh)', async () => {
+    it('shows the search from the URL (after Back or a refresh), only on the search page', async () => {
       const el = await render();
-      await goTo('/?q=loveless');
-      expect(el.querySelector<HTMLInputElement>('form[role="search"] input')!.value).toBe('loveless');
+      const input = el.querySelector<HTMLInputElement>('form[role="search"] input')!;
+      await goTo('/search?q=loveless');
+      expect(input.value).toBe('loveless');
+      await goTo('/charts');
+      expect(input.value).toBe('');
     });
   });
 

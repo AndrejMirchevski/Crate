@@ -1,70 +1,295 @@
-// Home / search page. Only theme variables.
+// Home page: album of the day + featured reviews. Only theme variables.
 
-// ---- Heading on the background ------------------------------------------------------------------
+// ---- The album of the day panel -----------------------------------------------------------------
+// .win95-inset-dark (in the template) switches the context variables to the dark values; the
+// panel replaces its flat background with the vaporwave gradient. One column up to 1024px (record
+// on top); record | details from there (at 768px the details column was too narrow).
 
-.directory {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
-  margin-bottom: var(--space-4);
-  padding: 0 var(--space-1);
-}
-
-.directory__title {
-  margin: 0;
+.aotd {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-4);
   color: var(--text);
-  text-shadow: var(--text-shadow-glow);
-}
+  background: var(--aotd-background);
+  border: 0; // the window's frame is enough
+  box-shadow: none;
+  overflow: hidden; // the record never pokes out of the window
 
-.directory__count {
-  margin: 0;
-  color: var(--text);
-}
-
-.directory__number {
-  color: var(--text-accent);
-}
-
-// ---- Tabs: Albums | Artists | Users -------------------------------------------------------------
-// Real Win95 buttons (opaque grey, readable on the dark background), side by side. The open tab
-// is pressed in, like the nav's current page (.win95-btn.is-active): told apart by the sunken
-// bevel and a lighter face, not by colour alone, and announced by aria-selected.
-
-.search-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-4);
-  padding: 0 var(--space-1);
-
-  [role='tab'][aria-selected='true'] {
-    border-color: var(--bevel-raised-dark) var(--bevel-raised-light) var(--bevel-raised-light) var(--bevel-raised-dark);
-    box-shadow: var(--shadow-sunken);
-    background-color: var(--color-win-highlight);
+  @media (min-width: 1024px) {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    padding: var(--space-6);
   }
 }
 
-// ---- Artist and user rows -----------------------------------------------------------------------
+// ---- Sleeve and record ---------------------------------------------------------------------------
 
-// Each result's name is a heading (as the album cards' titles are), sized by .row-title.
-.result-heading {
-  margin: 0;
-  font-size: inherit;
-  line-height: 1.2;
+.aotd__art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  @media (min-width: 1024px) {
+    justify-content: flex-start;
+  }
 }
 
-.row-list .row-meta {
-  margin: 0;
-}
-
-.row-title-skeleton {
-  height: 1.2em;
-}
-
-.avatar-skeleton {
+// The sleeve sits on top (z-index), so the record can start hidden behind it.
+.aotd__sleeve {
+  position: relative;
+  z-index: 1;
   flex-shrink: 0;
-  width: var(--avatar-size-medium);
-  height: var(--avatar-size-medium);
+  width: var(--aotd-cover-size);
+  height: var(--aotd-cover-size);
+  border: var(--bevel-width) solid var(--aotd-cover-border);
+  box-shadow: var(--aotd-cover-glow);
+}
+
+// Two elements, because both animations move the record with `transform`, and one element can
+// only run one transform animation at a time: the outer one slides, the inner one spins.
+// The resting styles are the END state (slid out, not rotated): when the OS asks for reduced
+// motion, _base.scss switches every animation off and the record simply sits there.
+.aotd__vinyl {
+  flex-shrink: 0;
+  width: var(--vinyl-size);
+  height: var(--vinyl-size);
+  margin-left: calc(var(--vinyl-size) * -0.45); // tucked partly under the sleeve
+  animation: vinyl-slide-out var(--duration-vinyl-slide) ease-out both;
+}
+
+.aotd__disc {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border: var(--bevel-width) solid var(--vinyl-border);
+  border-radius: 50%;
+  background: var(--vinyl-gradient);
+  box-shadow: var(--vinyl-shadow);
+  // Starts turning once it has slid out (the delay = the slide's duration).
+  animation: vinyl-spin var(--duration-vinyl-spin) linear var(--duration-vinyl-slide) infinite;
+
+  &.is-paused {
+    animation-play-state: paused;
+  }
+}
+
+.aotd__groove {
+  position: absolute;
+  inset: 12%;
+  border: 1px solid var(--vinyl-groove);
+  border-radius: 50%;
+}
+
+.aotd__groove--inner {
+  inset: 26%;
+}
+
+.aotd__label {
+  position: absolute;
+  inset: 35%;
+  border: var(--bevel-width) solid var(--vinyl-label-border);
+  border-radius: 50%;
+  background: var(--vinyl-label);
+
+  // The spindle hole.
+  &::after {
+    position: absolute;
+    inset: 36%;
+    border: 1px solid var(--aotd-cover-border);
+    border-radius: 50%;
+    background: var(--vinyl-hole);
+    content: '';
+  }
+}
+
+@keyframes vinyl-slide-out {
+  from {
+    transform: translateX(-55%); // completely behind the sleeve
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes vinyl-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// ---- Details --------------------------------------------------------------------------------------
+
+.aotd__info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.aotd__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.aotd__titles {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+// The section's heading, styled as the reference's pink "ALBUM OF THE DAY" tag.
+.aotd__badge {
+  display: inline-block;
+  margin: 0 0 var(--space-2);
+  padding: 0.1rem var(--space-2);
+  font-style: normal;
+  font-weight: 400;
+  color: var(--aotd-badge-text);
+  background: var(--aotd-badge-background);
+}
+
+// Smaller on phones: a long title ("The Idler Wheel Is Wiser Than...") took 7 lines at 2rem.
+.aotd__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--font-size-title-small);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 1.15;
+  text-shadow: var(--text-shadow-glow);
+  overflow-wrap: anywhere;
+
+  @media (min-width: 640px) {
+    font-size: var(--font-size-title);
+  }
+
+  // Big and white like the reference; underlined on hover (like .row-title), so it reads as a link.
+  a {
+    color: var(--text);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--link-hover);
+      text-decoration: underline;
+    }
+  }
+}
+
+.aotd__artist {
+  margin: var(--space-1) 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.aotd__facts {
+  margin: 0;
+  font-family: var(--font-vt);
+  font-size: var(--font-size-vt);
+  letter-spacing: 0.05em;
+  color: var(--text-accent);
+}
+
+.aotd__source {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-small);
+  color: var(--text-muted);
+}
+
+// ---- Highest-rated song -----------------------------------------------------------------------------
+
+.aotd__song {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.aotd__song-text {
+  min-width: 0;
+}
+
+.aotd__song-label {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.aotd__song-title {
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-vt);
+  font-size: 1.6rem;
+  line-height: 1.1;
+  color: var(--aotd-song-text);
+  overflow-wrap: anywhere;
+}
+
+.aotd__song-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-small);
+  color: var(--text);
+}
+
+.aotd__song-empty {
+  margin: var(--space-1) 0 0;
+}
+
+// Nothing to pause when nothing moves.
+.aotd__deck {
+  flex-shrink: 0;
+
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+}
+
+.aotd__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0;
+}
+
+.aotd__rate {
+  padding: var(--space-3) var(--space-4);
+  font-family: var(--font-pixel);
+  font-size: var(--font-size-pixel-large);
+  line-height: 1.6;
+}
+
+// ---- Skeleton (same boxes as the real panel) ----------------------------------------------------------
+
+.aotd__title-skeleton {
+  height: 2.2rem;
+}
+
+.aotd__score-skeleton {
+  width: 7rem;
+  height: 6rem;
+}
+
+.aotd__song-skeleton {
+  width: 100%;
+  height: 4.5rem;
+}
+
+// ---- Featured reviews (placeholder until step 3) ------------------------------------------------------
+
+.featured-reviews {
+  h2 {
+    margin: 0 0 var(--space-2);
+  }
+
+  p {
+    margin: 0;
+  }
 }

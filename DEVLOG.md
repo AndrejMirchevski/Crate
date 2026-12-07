@@ -868,3 +868,67 @@
   full before shrinking (5 MB of PNG can be a lot of pixels). JPEG fallback is only tested with
   fakes, because Chrome makes WebP. The rating count in search and the profile header is still
   album ratings only.
+- Migration 010 was run on the real Supabase project; bios and profile pictures work and are committed.
+- A real home page, step 1 of 3: "Album of the day". Search moved from `/` to `/search` (same
+  `?q=` and `?type=`, same page, now `SearchPage` in `pages/search`). The header's search box goes
+  there; it only shows the search text on `/search`. Old links (`/?q=...`, `/?type=...`) are sent to
+  `/search` with the same query params by a `canMatch` guard (`redirectOldSearchLinks`), which runs
+  before the home page is created. It returns a plain `UrlTree`, so the router chooses the history
+  behaviour: on a page load or Back/Forward the old entry is replaced (otherwise Back from /search
+  would land on /?q= and be sent forward again); after a click inside the app /search is added, so
+  Back returns to the previous page. The "Search for an album" links on other pages now go to
+  `/search`.
+- Database (`supabase/migrations/011_album_of_the_day.sql`): one function, `album_of_the_day()`.
+  Candidates are the top 20 best new releases (last 90 days, at least 2 ratings, the same rules as
+  `/charts?period=new`), or, if there are none, the top 20 of all time. Today's album is candidate
+  number (days since 1970-01-01 mod number of candidates). "Today" is the database's date in UTC, so
+  everyone gets the same album at the same moment, and it changes at midnight UTC. The candidates are
+  numbered by album id, not by rank, so a rating that only reorders the top 20 doesn't change today's
+  album, and on consecutive days the next candidate comes up (no repeats while the top 20 stays the
+  same). The function also returns the highest-rated song: of the songs rated on that album, the
+  best average in `track_stats`, then more ratings, with the track title most of those ratings agree
+  on. Plus an index on `track_ratings (release_group_mbid)`, since 007 had none for "this album's
+  song ratings". `security invoker`, executable by anon too (the home page works logged out).
+- Why it's cheap: one request from the browser and one row back, no MusicBrainz (so no queue and
+  no 503s). `album_stats` is computed once (a `materialized` CTE that both candidate lists read),
+  which is the same work as opening /charts, and the song lookup only reads that album's song ratings.
+- Home page (`pages/home`): an `ALBUM_OF_THE_DAY.WAV` window after crate_95's "disc of the day":
+  the cover as a sleeve with a record sliding out of it and spinning, the "Album of the day" tag,
+  the title (link to the album), the artist, year and type, where it was picked from, the Crate
+  average in the same score box as the album page, the highest-rated song with its stars (or "No
+  songs rated yet — be the first", linking to the album) and "Rate this album". The state comes from
+  `toObservable(reloads)` + `switchMap` + `defer`, like the charts, with a skeleton, an empty state
+  ("Nothing rated yet", pointing to the search) and an error dialog with "Try again". Below it, a
+  placeholder window for "Featured reviews" (step 3).
+- The record: two elements, because sliding and spinning both use `transform` and one element can
+  only run one transform animation at a time. The outer one slides out (0.9 s), the inner one
+  spins (6 s per turn, starting after the slide). The resting styles are the end state, so with
+  reduced motion (every animation is off, `_base.scss`) the record just sits half out of the
+  sleeve. Anything that moves on its own for more than 5 s needs a way to stop it (WCAG 2.2.2), so
+  there's a "Pause record" / "Spin record" button, hidden when reduced motion is on. The record is
+  `aria-hidden`. New colours and sizes are theme variables; contrast on the panel was calculated
+  (lowest: muted text 11.5:1, the pink tag 7.9:1).
+- Artist link: the snapshot has the artist's name, not their MusicBrainz id, so the artist opens an
+  artist search (`/search?q=Radiohead&type=artists`) instead of the artist page. Getting the id would
+  cost a MusicBrainz request on every first visit to the home page. Its link text for screen readers
+  is "Search artists for Radiohead".
+- Bundle: measured three ways. Home and search both lazy: 763.7 kB initial; both eager: 773.1 kB;
+  home eager and search lazy: 762.7 kB. Only search is lazy-loaded (its own 12 kB chunk). Lazy-
+  loading the home page saves about the same few kB, but it's the page most visits start on, and
+  it would add a request before the page appears.
+- Checked with screenshots of the real app and temporary fake data (removed afterwards) at 375,
+  768, 1024 and 1280px, with and without reduced motion, plus loading, empty, no-song and a very
+  long title. Found and fixed: at 768px the details column next to the record was too narrow (two
+  columns now start at 1024px), and a very long title took 7 lines on a phone at 2rem (smaller
+  below 640px). An old link (`/?type=users`) opened the Users tab on /search in the real browser.
+- Tests: the service (one RPC, mapping, no song, no row, errors), the guard (redirect, kept params,
+  plain home page untouched, history replaced on page load and Back, added after a click, using
+  Angular's fake `Location`), the home page (every field and link, half stars, source text,
+  singular/plural, no song, pause/spin, empty, error + Try again, the placeholder), the search page
+  under its new URL (including an old link through the real routes), and the header going to
+  /search. My test mistake: an apostrophe in a test name ("home page's") ended the string.
+- Known limits: not tested against the real Supabase project yet (011 has to be run; until then
+  the home page shows the error dialog). To check it: `select * from album_of_the_day();`. Nothing
+  is stored, so if an album enters or leaves the top 20 during the day, the album of the day can
+  change. The best song only counts songs rated on this album, not on a compilation that has the same
+  recording. Ratings from before 006 have no release date, so they don't count as new releases.

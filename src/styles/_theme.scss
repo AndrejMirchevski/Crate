@@ -202,6 +202,27 @@
   --avatar-size-large: 6rem; // the profile header
   --shadow-avatar-small: 0 0 0 1px var(--color-win-dark);
 
+  // ---- Album of the day (src/app/pages/home), after crate_95's "disc of the day" -----------------
+  // The panel is darker than any part of the page background, so the on-dark text colours only
+  // gain contrast here. Worst case over the gradient (its lightest stop, #2b0c54): text 15.5,
+  // muted 11.5, links 12.1, link hover 15.2, accent 12.3.
+  --aotd-background: linear-gradient(135deg, #190836 0%, #2b0c54 50%, #120428 100%);
+  --aotd-cover-size: clamp(9rem, 32vw, 14rem);
+  --aotd-cover-border: #ffffff;
+  --aotd-cover-glow: 0 0 25px rgb(255 113 206 / 60%);
+  --aotd-badge-background: #ff71ce;
+  --aotd-badge-text: #120428; // on the pink badge: 7.9:1
+  --aotd-song-text: #fffb96; // the song title on the dark "LCD" panel (--color-panel-dark): 17.9:1
+  // The record: as big as most of the sleeve, half of it sticking out on the right.
+  --vinyl-size: calc(var(--aotd-cover-size) * 0.92);
+  --vinyl-gradient: conic-gradient(from 0deg, #111111, #3b1c63, #ff71ce, #01cdfe, #111111, #2a0e4d, #05ffa1, #111111);
+  --vinyl-border: #01cdfe;
+  --vinyl-groove: rgb(255 255 255 / 20%);
+  --vinyl-label: linear-gradient(45deg, #ff71ce, #fffb96);
+  --vinyl-label-border: #000000;
+  --vinyl-hole: #120428;
+  --vinyl-shadow: 0 10px 30px rgb(0 0 0 / 60%);
+
   // ---- Spacing and layout ----------------------------------------------------------------------
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -243,4 +264,6 @@
   --duration-press: 0.05s;
   --duration-hover: 0.15s;
   --duration-reorder: 0.25s; // rows sliding out of the way while dragging (list page)
+  --duration-vinyl-slide: 0.9s; // the album of the day's record sliding out of its sleeve
+  --duration-vinyl-spin: 6s; // one turn of the record
 }

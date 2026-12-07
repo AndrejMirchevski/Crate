@@ -151,7 +151,7 @@ describe('For you page', () => {
       getUserRatings.mockResolvedValue(TEN_RATINGS.slice(0, 8));
       const { el, text } = await open();
       expect(text('.locked')).toBe('Rate 2 more albums to get recommendations. Search for albums to rate');
-      expect(el.querySelector('.locked a')!.getAttribute('href')).toBe('/');
+      expect(el.querySelector('.locked a')!.getAttribute('href')).toBe('/search');
       expect(getCandidates).not.toHaveBeenCalled();
     });
 

@@ -18,7 +18,7 @@
     <p class="dialog__icon" aria-hidden="true">🔒</p>
     <p class="locked">
       Rate {{ s.needed }} more {{ s.needed === 1 ? 'album' : 'albums' }} to get recommendations.
-      <a routerLink="/">Search for albums to rate</a>
+      <a routerLink="/search">Search for albums to rate</a>
     </p>
   </app-window>
 } @else if (s.status === 'error') {
