@@ -24,8 +24,26 @@
   overflow-wrap: anywhere;
 }
 
-.edit-info {
+.owner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
   margin-top: var(--space-3);
+}
+
+.confirm-text {
+  font-weight: 700;
+}
+
+// A grey button: always the window colour (as the album page's "Yes, delete"). Not when disabled,
+// so it still looks disabled.
+.danger:not(:disabled) {
+  color: var(--color-error-on-window);
+}
+
+.list-header .error {
+  margin: var(--space-2) 0 0;
 }
 
 // A Windows "group box" (as the album page's rating form): a grooved frame around a form.

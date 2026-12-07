@@ -272,6 +272,18 @@ export class ListsService {
   }
 
   /**
+   * Deletes a whole list. Its items go with it (on delete cascade in 008_lists.sql), so this is
+   * one request.
+   */
+  async deleteList(id: string): Promise<void> {
+    this.requireUser();
+    const { data, error } = await this.supabase.from('lists').delete().eq('id', id).select('id').maybeSingle();
+    if (error) throw new ListsError(listsErrorMessage(error));
+    // RLS hides lists we may not delete: no error, just nothing deleted.
+    if (!data) throw new ListsError("This list doesn't exist any more, or it isn't yours.");
+  }
+
+  /**
    * Adds an album to the end of a list (the database picks the position, see the trigger in
    * 008_lists.sql). Returns 'already-there' if the list has it already: not an error, the album
    * is in the list either way.

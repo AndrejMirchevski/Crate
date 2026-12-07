@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, Injector, afterNextRender, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, Injector, afterNextRender, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
@@ -51,6 +51,11 @@ export type SortOrder = 'newest' | 'high' | 'low';
 export type RatingsTab = 'albums' | 'tracks' | 'lists';
 const TABS: readonly RatingsTab[] = ['albums', 'tracks', 'lists'];
 
+/** The tab named in ?tab=..., or Albums when it's missing or not a tab. */
+export function tabFromParam(value: string | undefined): RatingsTab {
+  return TABS.find((tab) => tab === value) ?? 'albums';
+}
+
 /** Reviews longer than this are collapsed until "Show more" is clicked. */
 export const LONG_REVIEW_LENGTH = 240;
 
@@ -86,6 +91,11 @@ export class User {
 
   /** The username from /user/:username (route input binding). */
   readonly username = input.required<string>();
+  /**
+   * ?tab=lists in the URL (route input binding also passes query params). Called `tabParam` here
+   * with the alias `tab`, because `tab` is already the signal below. Used e.g. after deleting a list.
+   */
+  readonly tabParam = input<string | undefined>(undefined, { alias: 'tab' });
 
   /** Bumped by "Try again". */
   private readonly reloads = signal(0);
@@ -162,7 +172,11 @@ export class User {
     return profile !== null && this.auth.user()?.id === profile.id;
   });
 
-  protected readonly tab = signal<RatingsTab>('albums');
+  /**
+   * The open tab. A linkedSignal: it starts from ?tab= (and follows it when the URL changes),
+   * but clicking a tab changes it without touching the URL.
+   */
+  protected readonly tab = linkedSignal<RatingsTab>(() => tabFromParam(this.tabParam()));
 
   /** One sort order for both tabs: the dropdown sits above them. */
   protected readonly sort = signal<SortOrder>('newest');

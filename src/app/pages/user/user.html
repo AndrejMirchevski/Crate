@@ -51,7 +51,7 @@
 
     <app-window class="ratings" caption="RATINGS.LOG">
       <div class="ratings__header">
-        <h2 id="ratings-heading">{{ isMe() ? 'Your ratings' : 'Ratings' }}</h2>
+        <h2 id="profile-heading">{{ isMe() ? 'Your profile' : state.profile.username + "'s profile" }}</h2>
         @if (canSort()) {
           <label class="sort">
             Sort by
@@ -65,7 +65,7 @@
       </div>
 
       <!-- Tabs (the ARIA tabs pattern): one Tab stop for the pair, arrow keys to switch. -->
-      <div class="tabs" role="tablist" aria-labelledby="ratings-heading" (keydown)="onTabKeydown($event)">
+      <div class="tabs" role="tablist" aria-labelledby="profile-heading" (keydown)="onTabKeydown($event)">
         <button
           type="button"
           role="tab"

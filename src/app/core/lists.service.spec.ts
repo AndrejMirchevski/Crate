@@ -258,6 +258,28 @@ describe('ListsService', () => {
     });
   });
 
+  describe('deleteList', () => {
+    it('deletes that list in one request (its items go with it: on delete cascade)', async () => {
+      fake.answer({ data: { id: LIST_ID }, error: null });
+      await service.deleteList(LIST_ID);
+      expect(fake.queries.length).toBe(1);
+      expect(fake.queries[0].table).toBe('lists');
+      expect(fake.methods(0)).toContain('delete');
+      expect(fake.args(0, 'eq')).toEqual(['id', LIST_ID]);
+    });
+
+    it('says so when nothing was deleted (RLS hides lists that are not mine)', async () => {
+      fake.answer({ data: null, error: null });
+      await expect(service.deleteList(LIST_ID)).rejects.toThrow("This list doesn't exist any more, or it isn't yours.");
+    });
+
+    it('needs a logged-in user', async () => {
+      user.set(null);
+      await expect(service.deleteList(LIST_ID)).rejects.toThrow('Log in to make lists.');
+      expect(fake.queries.length).toBe(0);
+    });
+  });
+
   describe('addAlbum', () => {
     it('inserts the album snapshot, without a position (the database picks it)', async () => {
       fake.answer({ data: null, error: null });

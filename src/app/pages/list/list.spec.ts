@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { By } from '@angular/platform-browser';
 import { Title } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { CdkDragDrop, CdkDropList } from '@angular/cdk/drag-drop';
 import { LIST_ORDER_SAVE_DELAY_MS, ListPage } from './list';
 import { AuthService, AuthUser } from '../../core/auth.service';
@@ -55,6 +55,7 @@ describe('List page', () => {
   let removeAlbum: ReturnType<typeof vi.fn>;
   let updateNote: ReturnType<typeof vi.fn>;
   let updateList: ReturnType<typeof vi.fn>;
+  let deleteList: ReturnType<typeof vi.fn>;
   const me = signal<AuthUser | null>(null);
 
   beforeEach(() => {
@@ -68,10 +69,11 @@ describe('List page', () => {
       description: input.description.trim() || null,
       updatedAt: '2026-12-07T10:00:00Z',
     }));
+    deleteList = vi.fn(async () => undefined);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: ListsService, useValue: { getList, reorder, removeAlbum, updateNote, updateList } },
+        { provide: ListsService, useValue: { getList, reorder, removeAlbum, updateNote, updateList, deleteList } },
         { provide: AuthService, useValue: { user: me } },
         { provide: LIST_ORDER_SAVE_DELAY_MS, useValue: SAVE_DELAY },
       ],
@@ -154,6 +156,7 @@ describe('List page', () => {
       me.set(SOMEONE_ELSE);
       const { el, fixture } = await open();
       expect(el.querySelector('.edit-info')).toBeNull();
+      expect(el.querySelector('.delete-list')).toBeNull();
       expect(el.querySelector('.drag-handle')).toBeNull();
       expect(el.querySelector('.item-actions')).toBeNull();
       expect(fixture.debugElement.query(By.directive(CdkDropList)).injector.get(CdkDropList).disabled).toBe(true);
@@ -446,6 +449,53 @@ describe('List page', () => {
       await click('a', 'edit-note');
       await submit('li[data-mbid="a"] .note-form');
       expect(text('li[data-mbid="a"] .note-form [role="alert"]')).toBe('Notes can be at most 500 characters.');
+    });
+  });
+
+  describe('deleting the list', () => {
+    it('asks first, with focus on Cancel; Cancel deletes nothing and returns focus', async () => {
+      const { el, text, settle } = await open();
+      el.querySelector<HTMLButtonElement>('.delete-list')!.click();
+      await settle();
+      expect(text('.confirm-text')).toBe("Delete this list? This can't be undone.");
+      expect(document.activeElement).toBe(el.querySelector('.cancel-delete'));
+
+      el.querySelector<HTMLButtonElement>('.cancel-delete')!.click();
+      await settle();
+      expect(deleteList).not.toHaveBeenCalled();
+      expect(el.querySelector('.confirm-text')).toBeNull();
+      expect(document.activeElement).toBe(el.querySelector('.delete-list'));
+    });
+
+    it('"Yes, delete" deletes the list and opens my profile on the Lists tab', async () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      const { el, settle } = await open();
+      el.querySelector<HTMLButtonElement>('.delete-list')!.click();
+      await settle();
+      el.querySelector<HTMLButtonElement>('.confirm-delete')!.click();
+      await settle();
+
+      expect(deleteList).toHaveBeenCalledWith(LIST_ID);
+      expect(navigate).toHaveBeenCalledWith(['/user', 'andrej'], { queryParams: { tab: 'lists' } });
+    });
+
+    it('shows the error and stays on the page when deleting fails', async () => {
+      deleteList.mockRejectedValue(new ListsError("Can't reach the server. Check your connection."));
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+      const { el, settle, text } = await open();
+      el.querySelector<HTMLButtonElement>('.delete-list')!.click();
+      await settle();
+      el.querySelector<HTMLButtonElement>('.confirm-delete')!.click();
+      await settle();
+
+      expect(text('.list-header [role="alert"]')).toBe("Can't reach the server. Check your connection.");
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('can’t be started while a new order is still being saved', async () => {
+      const { el, click } = await open();
+      await click('a', 'move-down');
+      expect(el.querySelector<HTMLButtonElement>('.delete-list')!.disabled).toBe(true);
     });
   });
 

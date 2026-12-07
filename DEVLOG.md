@@ -705,7 +705,21 @@
   re-rendered, and again Angular removing the whitespace between a link and the text
   after it.
 - Known limits: not yet tested against the real Supabase project (008 still has to be
-  run). There is no "delete list" yet. A list's `updated_at` only changes with its title
-  or description, not with its items. Snapshots don't update if MusicBrainz changes an
-  album's title. Dragging works with mouse and touch; keyboard users use the buttons.
-  The profile's heading still says "Your ratings" above all three tabs.
+  run). A list's `updated_at` only changes with its title or description, not with its
+  items. Snapshots don't update if MusicBrainz changes an album's title. Dragging works
+  with mouse and touch; keyboard users use the buttons.
+- Follow-ups the same day:
+  - "Delete list" for the owner on the list page. It asks first ("Delete this list? This
+    can't be undone.", with focus on Cancel, the safe choice), then deletes with one
+    request (the items go with it through `on delete cascade`) and opens my profile on the
+    Lists tab. If RLS hides the list (not mine), nothing is deleted and no error comes
+    back, so the service asks for the deleted row and says so when there isn't one. The
+    button is disabled while a new order or a removal is still being saved, because that
+    save would fail on a deleted list.
+  - To open the profile on a tab, it now reads `?tab=lists` (or `tracks`) as a route input.
+    The input is called `tabParam` with the alias `tab`, because `tab` is already the
+    signal for the open tab, which is now a `linkedSignal` that starts from the URL.
+    Clicking a tab still doesn't change the URL. Unknown values fall back to Albums.
+  - The heading above the profile's tabs said "Your ratings" above all three tabs; it
+    now says "Your profile" or "<username>'s profile" (its id is now `profile-heading`,
+    since the tabs are labelled by it). The test was updated.

@@ -61,7 +61,24 @@
             <p class="description">{{ shown.description }}</p>
           }
           @if (isOwner()) {
-            <button type="button" class="edit-info" (click)="startEditInfo()">Edit title and description</button>
+            <div class="owner-actions">
+              @if (!confirmingDelete()) {
+                <button type="button" class="edit-info" (click)="startEditInfo()">Edit title and description</button>
+                <!-- Disabled while an order or a removal is being saved: that save would fail on a deleted list. -->
+                <button type="button" class="delete-list danger" (click)="askDelete()" [disabled]="orderPending() || removing() !== null">
+                  Delete list
+                </button>
+              } @else {
+                <span class="confirm-text">Delete this list? This can't be undone.</span>
+                <button type="button" class="confirm-delete danger" (click)="deleteList()" [disabled]="deleting()">
+                  {{ deleting() ? 'Deleting…' : 'Yes, delete' }}
+                </button>
+                <button type="button" class="cancel-delete" (click)="cancelDelete()" [disabled]="deleting()">Cancel</button>
+              }
+            </div>
+            @if (deleteError()) {
+              <p class="error" role="alert">{{ deleteError() }}</p>
+            }
           }
         </header>
       } @else {

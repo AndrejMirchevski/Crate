@@ -16,7 +16,7 @@ import {
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Subject, catchError, concatMap, debounce, defer, map, of, startWith, switchMap, timer } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { CoverArtService } from '../../core/cover-art.service';
@@ -78,6 +78,7 @@ export class ListPage {
   private readonly coverArt = inject(CoverArtService);
   private readonly auth = inject(AuthService);
   private readonly title = inject(Title);
+  private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly host: HTMLElement = inject(ElementRef).nativeElement;
   private readonly saveDelay = inject(LIST_ORDER_SAVE_DELAY_MS);
@@ -159,6 +160,11 @@ export class ListPage {
   protected readonly descriptionDraft = signal('');
   protected readonly savingInfo = signal(false);
   protected readonly infoError = signal<string | null>(null);
+
+  /** Deleting the whole list: first a confirmation, then the request. */
+  protected readonly confirmingDelete = signal(false);
+  protected readonly deleting = signal(false);
+  protected readonly deleteError = signal<string | null>(null);
 
   /** Read out by screen readers (a visually hidden live region): "Moved …", "Removed …". */
   protected readonly announcement = signal('');
@@ -366,6 +372,40 @@ export class ListPage {
       this.infoError.set(messageOf(error));
     } finally {
       this.savingInfo.set(false);
+    }
+  }
+
+  // ---- Deleting the list ---------------------------------------------------------------------------
+
+  /** Shows "Delete this list? This can't be undone." with focus on Cancel (the safe choice). */
+  protected askDelete(): void {
+    this.confirmingDelete.set(true);
+    this.deleteError.set(null);
+    this.focusLater(() => this.host.querySelector('.cancel-delete'));
+  }
+
+  protected cancelDelete(): void {
+    this.confirmingDelete.set(false);
+    this.focusLater(() => this.host.querySelector('.delete-list'));
+  }
+
+  /** Deletes the list, then opens the owner's profile on the Lists tab (?tab=lists). */
+  protected async deleteList(): Promise<void> {
+    const list = this.loaded();
+    if (!list) return;
+    this.deleting.set(true);
+    this.deleteError.set(null);
+    try {
+      await this.lists.deleteList(list.id);
+      // The owner is the logged-in user, so this is my profile. Without a username (a missing
+      // profile, which shouldn't happen) the home page is the best we can do.
+      await this.router.navigate(list.username ? ['/user', list.username] : ['/'], {
+        queryParams: list.username ? { tab: 'lists' } : {},
+      });
+    } catch (error) {
+      this.deleteError.set(messageOf(error));
+    } finally {
+      this.deleting.set(false);
     }
   }
 

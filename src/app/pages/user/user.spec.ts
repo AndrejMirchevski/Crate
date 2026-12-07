@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { computed, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
-import { LONG_REVIEW_LENGTH, User, sortRatings } from './user';
+import { LONG_REVIEW_LENGTH, User, sortRatings, tabFromParam } from './user';
 import { AuthService, AuthUser, Profile } from '../../core/auth.service';
 import { ProfilesService } from '../../core/profiles.service';
 import { RatingsError, RatingsService, UserRating } from '../../core/ratings.service';
@@ -125,13 +125,13 @@ describe('User page', () => {
       expect(text('.profile .meta')).toContain('· 1 rating ·');
     });
 
-    it('says "Your ratings" on my own profile and "Ratings" on others', async () => {
+    it('says "Your profile" on my own profile and "<username>\'s profile" on others', async () => {
       me.set({ id: 'u-andrej', email: 'a@b.c' });
       const mine = await open('andrej');
-      expect(mine.text('.ratings h2')).toBe('Your ratings');
+      expect(mine.text('.ratings h2')).toBe('Your profile');
 
       const theirs = await open('maria');
-      expect(theirs.text('.ratings h2')).toBe('Ratings');
+      expect(theirs.text('.ratings h2')).toBe("maria's profile");
     });
 
     it('sets the tab title to "<username> · Crate", and updates it on another profile', async () => {
@@ -458,7 +458,7 @@ describe('User page', () => {
 
     it('the tabs and panels are linked for screen readers', async () => {
       const { el, tab } = await open('andrej');
-      expect(el.querySelector('[role="tablist"]')!.getAttribute('aria-labelledby')).toBe('ratings-heading');
+      expect(el.querySelector('[role="tablist"]')!.getAttribute('aria-labelledby')).toBe('profile-heading');
       expect(tab('albums').getAttribute('aria-controls')).toBe('panel-albums');
       expect(tab('tracks').getAttribute('aria-controls')).toBe('panel-tracks');
       expect(el.querySelector('#panel-tracks')!.getAttribute('aria-labelledby')).toBe('tab-tracks');
@@ -504,6 +504,30 @@ describe('User page', () => {
       el.querySelector<HTMLButtonElement>('#panel-lists button')!.click();
       await settle();
       expect(text('#panel-lists .muted')).toBe('No lists yet.');
+    });
+
+    it('opens on the tab named in ?tab= (e.g. after deleting a list), and Albums otherwise', async () => {
+      getUserLists.mockResolvedValue([listSummary('l1')]);
+      const fixture = TestBed.createComponent(User);
+      fixture.componentRef.setInput('username', 'andrej');
+      fixture.componentRef.setInput('tab', 'lists');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await fixture.whenStable();
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('#tab-lists')!.getAttribute('aria-selected')).toBe('true');
+      expect(el.querySelector('.list-title')!.textContent!.trim()).toBe('List l1');
+
+      // Clicking another tab still works (the URL only chooses the first tab).
+      el.querySelector<HTMLButtonElement>('#tab-albums')!.click();
+      await fixture.whenStable();
+      expect(el.querySelector('#tab-albums')!.getAttribute('aria-selected')).toBe('true');
+    });
+
+    it('tabFromParam falls back to Albums for a missing or unknown tab', () => {
+      expect(tabFromParam('lists')).toBe('lists');
+      expect(tabFromParam('tracks')).toBe('tracks');
+      expect(tabFromParam(undefined)).toBe('albums');
+      expect(tabFromParam('nope')).toBe('albums');
     });
 
     it('shows "New list" only on my own profile', async () => {
