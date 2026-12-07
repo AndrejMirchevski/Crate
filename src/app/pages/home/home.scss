@@ -26,3 +26,39 @@
 .directory__number {
   color: var(--text-accent);
 }
+
+// ---- Tabs: Albums | Artists | Users -------------------------------------------------------------
+// Real Win95 buttons (opaque grey, readable on the dark background), side by side. The open tab
+// is pressed in, like the nav's current page (.win95-btn.is-active): told apart by the sunken
+// bevel and a lighter face, not by colour alone, and announced by aria-selected.
+
+.search-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 0 var(--space-1);
+
+  [role='tab'][aria-selected='true'] {
+    border-color: var(--bevel-raised-dark) var(--bevel-raised-light) var(--bevel-raised-light) var(--bevel-raised-dark);
+    box-shadow: var(--shadow-sunken);
+    background-color: var(--color-win-highlight);
+  }
+}
+
+// ---- Artist and user rows -----------------------------------------------------------------------
+
+// Each result's name is a heading (as the album cards' titles are), sized by .row-title.
+.result-heading {
+  margin: 0;
+  font-size: inherit;
+  line-height: 1.2;
+}
+
+.row-list .row-meta {
+  margin: 0;
+}
+
+.row-title-skeleton {
+  height: 1.2em;
+}

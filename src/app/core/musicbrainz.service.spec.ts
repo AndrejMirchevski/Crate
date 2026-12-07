@@ -151,6 +151,46 @@ describe('MusicBrainzService queue', () => {
       req.flush({});
     });
 
+    it('searchArtists searches /artist, lowercased, through the queue, cached for 10 minutes', () => {
+      service.searchAlbums('first').subscribe(); // something already in the queue
+      service.searchArtists('Radiohead').subscribe();
+
+      let sent = takeSent();
+      expect(sent.length).toBe(1); // the artist search waits its turn
+      sent[0].flush(emptyResult(0));
+      vi.advanceTimersByTime(MIN_GAP_MS);
+
+      sent = takeSent();
+      expect(sent.length).toBe(1);
+      expect(sent[0].request.url).toBe('https://musicbrainz.org/ws/2/artist');
+      expect(sent[0].request.params.get('query')).toBe('radiohead');
+      expect(sent[0].request.params.get('fmt')).toBe('json');
+      sent[0].flush({ count: 0, offset: 0, artists: [] });
+
+      // Same search in other capitals, just before the 10 minutes are up: from the cache.
+      vi.advanceTimersByTime(SEARCH_TTL_MS - 1);
+      service.searchArtists('RADIOHEAD').subscribe();
+      expect(takeSent().length).toBe(0);
+
+      vi.advanceTimersByTime(1);
+      service.searchArtists('radiohead').subscribe();
+      sent = takeSent();
+      expect(sent.length).toBe(1); // expired
+      sent[0].flush({ count: 0, offset: 0, artists: [] });
+    });
+
+    it('an artist search and an album search for the same text are different requests', () => {
+      service.searchAlbums('radiohead').subscribe();
+      takeSent()[0].flush(emptyResult(0));
+      vi.advanceTimersByTime(MIN_GAP_MS);
+
+      service.searchArtists('radiohead').subscribe();
+      const sent = takeSent();
+      expect(sent.length).toBe(1);
+      expect(sent[0].request.url).toBe('https://musicbrainz.org/ws/2/artist');
+      sent[0].flush({ count: 0, offset: 0, artists: [] });
+    });
+
     it('getArtistReleaseGroups browses by artist and type, 100 at most, cached for 7 days', () => {
       service.getArtistReleaseGroups(MBID, ['album', 'ep']).subscribe();
       const [req] = takeSent();

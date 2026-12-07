@@ -92,7 +92,7 @@ describe('App', () => {
     it('is a labelled search form', async () => {
       const el = await render();
       const input = el.querySelector<HTMLInputElement>('form[role="search"] input')!;
-      expect(el.querySelector(`label[for="${input.id}"]`)!.textContent).toBe('Search albums');
+      expect(el.querySelector(`label[for="${input.id}"]`)!.textContent).toBe('Search albums, artists or users');
     });
 
     it('puts the text in the URL (/?q=...), where the home page reads it', async () => {
@@ -112,6 +112,20 @@ describe('App', () => {
       expect(navigate.mock.calls[0][1]).toMatchObject({ queryParams: { q: 'd' }, replaceUrl: false });
       await search(el, 'di');
       expect(navigate.mock.calls[1][1]).toMatchObject({ queryParams: { q: 'di' }, replaceUrl: true });
+    });
+
+    it('on the home page, typing keeps the open tab (?type=users)', async () => {
+      const el = await render();
+      await goTo('/?type=users');
+      await search(el, 'andr');
+      expect(TestBed.inject(Router).url).toBe('/?type=users&q=andr');
+    });
+
+    it('from another page, its query params are not carried to the home page', async () => {
+      const el = await render();
+      await goTo('/charts?period=2010s');
+      await search(el, 'andr');
+      expect(TestBed.inject(Router).url).toBe('/?q=andr');
     });
 
     it('shows the search from the URL (after Back or a refresh)', async () => {

@@ -26,6 +26,7 @@ import { CachedResponse, PersistentCache } from './persistent-cache';
 import { addDays } from './new-releases';
 import {
   ArtistDetails,
+  ArtistSearchResponse,
   Release,
   ReleaseGroupBrowseResponse,
   ReleaseGroupDetails,
@@ -182,6 +183,14 @@ export class MusicBrainzService {
   searchAlbums(query: string): Observable<ReleaseGroupSearchResponse> {
     // Search is case-insensitive, so lowercase: "Discovery" and "discovery" share one cache entry.
     return this.get<ReleaseGroupSearchResponse>('/release-group', { query: query.toLowerCase() }, SEARCH_TTL_MS);
+  }
+
+  /**
+   * Search artists by name, e.g. "radiohead". Same rules as searchAlbums: through the queue,
+   * lowercased so different capitalisations share one cache entry, cached for 10 minutes.
+   */
+  searchArtists(query: string): Observable<ArtistSearchResponse> {
+    return this.get<ArtistSearchResponse>('/artist', { query: query.toLowerCase() }, SEARCH_TTL_MS);
   }
 
   /** One album (release group) with its artists, genres and list of releases (editions). */

@@ -29,10 +29,17 @@ export class App {
    * it from there and searches (with its debounce, minimum length and switchMap).
    * While already on the home page the URL is replaced, so typing doesn't fill the history;
    * coming from another page it's a normal navigation, so Back returns to that page.
+   * On the home page the other query params are kept ('merge'), so typing on the Users tab
+   * (/?type=users) stays on that tab. From another page they aren't: its params (e.g. the
+   * charts' ?period=) mean nothing on the home page, and the search starts on Albums.
    */
   protected onSearch(value: string): void {
     const onHome = this.router.parseUrl(this.router.url).root.children['primary'] === undefined;
-    void this.router.navigate(['/'], { queryParams: { q: value || null }, replaceUrl: onHome });
+    void this.router.navigate(['/'], {
+      queryParams: { q: value || null },
+      queryParamsHandling: onHome ? 'merge' : '',
+      replaceUrl: onHome,
+    });
   }
 
   protected async logOut(): Promise<void> {

@@ -723,3 +723,69 @@
   - The heading above the profile's tabs said "Your ratings" above all three tabs; it
     now says "Your profile" or "<username>'s profile" (its id is now `profile-heading`,
     since the tabs are labelled by it). The test was updated.
+- Migration 008 was run on the real Supabase project; lists work and are committed.
+- Search for artists and users, not just albums. The home page has tabs Albums | Artists |
+  Users, and the tab is in the URL like the charts' filters (`/?q=radiohead&type=artists`;
+  albums is the default and left out; an unknown type falls back to albums). The heading,
+  the welcome text, the count ("25 artists found") and the empty dialog follow the tab.
+- The pipeline: `combineLatest` of the debounced text (`debounceTime(400)`, trim,
+  `distinctUntilChanged`, as before) and the tab, then `switchMap`. Only the text is
+  debounced, so a tab switch searches at once with the text already typed, and `switchMap`
+  drops the old search, so only the new type is searched. Under 2 characters nothing is
+  searched on any tab.
+- Artists: `MusicBrainzService.searchArtists` (`/artist?query=...`, lowercased, through the
+  queue, cached 10 minutes like album searches). Each row has the name (linking to
+  `/artist/:mbid`), the disambiguation ("UK rock band") and "Group · United Kingdom · 1991 –
+  present", leaving out what MusicBrainz doesn't know. It reuses `formatLifeSpan` and
+  `countryName` from the artist page.
+- Users: `ProfilesService.searchUsers` calls a database function `search_profiles`
+  (`supabase/migrations/009_username_search.sql`). It is a function and not a plain query
+  because "prefix matches first" needs an ORDER BY on an expression (does the name START
+  with the query?), which PostgREST can't do. Without it, LIMIT 20 could keep names that only
+  contain the query and drop one that starts with it. The same query counts each user's album
+  ratings with a subquery (at most 20 rows, each using the index of 002's unique
+  (user_id, ...)), so it is one request, not one per user. Each row has the username (linking
+  to `/user/:username`), "Member since December 2026" and the number of ratings.
+- Escaping: in LIKE, `%` means "any text" and `_` "any one character". The function escapes
+  `\`, `%` and `_` (in that order: the `\` first, so the ones added before `%` and `_` aren't
+  doubled) before building the pattern, so "a_b" finds only "a_b", not "axb". It's done in
+  SQL, where the text becomes a pattern, so it also holds for anyone calling the function
+  directly. The service also lowercases (usernames are stored lowercase, so LIKE is enough),
+  ignores a leading "@", and answers `[]` without asking when the query has a character no
+  username can contain (space, `%`, "!"). `security invoker`, so RLS and grants still apply;
+  executable by anon too, because usernames are public, so the tab works logged out.
+- Index (also in 009): a trigram GIN index (`pg_trgm`, `gin_trgm_ops`) on `username`. The
+  existing unique B-tree index can't help with `LIKE '%dre%'`. A trigram index splits names
+  into 3-letter pieces and serves both `'%...%'` and `'...%'`. Limits: it only helps for 3+
+  characters, it makes sign-ups slightly slower, and with a handful of users Postgres
+  rightly reads the whole table instead. It starts to pay off with thousands of users.
+- Cancelling: the Supabase request returns a Promise, so the page wraps it in an Observable
+  whose teardown calls `AbortController.abort()` (passed to supabase-js with
+  `.abortSignal()`). When `switchMap` drops a user search (new text, other tab), the HTTP
+  request itself is cancelled, not only its answer ignored. (MusicBrainz requests still in
+  the queue are skipped as before.)
+- Tabs use the ARIA tabs pattern, but with MANUAL activation, unlike the profile: arrow keys
+  and Home/End only move the focus, and Enter/Space opens the tab. Each tab sends a request
+  (MusicBrainz: 1 per second), so arrowing past Artists on the way to Users shouldn't spend
+  one. The tabs are Win95 buttons on the dark background; the open one is pressed in, like
+  the nav's current page. Clicking a tab is a normal navigation (Back returns to the previous
+  tab) that keeps `?q=`.
+- The header search box: placeholder "Search albums, artists or users…" (and the same label).
+  On the home page it now merges the query params, so typing on the Users tab stays there.
+  From another page it doesn't, so e.g. the charts' `?period=` isn't carried over.
+- Skeletons: album cards on the Albums tab, rows in an `ARTISTS.DIR`/`USERS.DIR` window on the
+  others. Empty dialogs per tab ("No matching artists in archive"), and the error dialog shows
+  MusicBrainz's or Supabase's readable message.
+- Tests: `searchArtists` (URL, lowercase, waits in the queue, 10-minute cache, separate from
+  album searches), `searchUsers` (one RPC, mapping, lowercase/@, `_` sent as is, impossible
+  characters not sent, abort signal, errors), the tabs (ARIA, keyboard without navigating,
+  immediate search on switch for that type only, the old search dropped, the user request
+  aborted, short queries), the result rows, states and errors, the URL with the real router
+  (`?type=` opens the tab; clicking changes `?type=` and keeps `?q=`), and the header keeping
+  `?type=`.
+- Checked with screenshots at 1280 and 375px (a real artist search). Until 009 is run, the
+  Users tab shows the error dialog, because the function doesn't exist yet.
+- Known limits: MusicBrainz returns the first 25 artists by relevance, with no "more"
+  button. The rating count is album ratings only, like the profile header. The escaping in
+  SQL can't be unit-tested here. To check it after running 009:
+  `select * from search_profiles('a_b');` should only return names containing "a_b".

@@ -1,87 +1,172 @@
 <!-- On the background, near the top of the page where it's darkest (white text: 19:1). -->
 <div class="directory">
-  <h1 class="directory__title">Search albums</h1>
-  @if (state().status === 'done') {
+  <h1 class="directory__title" id="search-heading">Search {{ wording[searchType()].many }}</h1>
+  @if (resultsType(); as type) {
     <p class="directory__count pixel-label">
-      Directory: <span class="directory__number">{{ results().length }} {{ results().length === 1 ? 'album' : 'albums' }} found</span>
+      Directory:
+      <span class="directory__number">{{ resultCount() }} {{ resultCount() === 1 ? wording[type].one : wording[type].many }} found</span>
     </p>
   }
 </div>
 
-@switch (state().status) {
-  @case ('idle') {
-    <app-window class="dialog" caption="WELCOME.TXT" controls="close">
-      <p class="dialog__icon" aria-hidden="true">📀</p>
-      <p>Type an artist or album in the search box above. Results appear as you type.</p>
-    </app-window>
+<!--
+  Tabs (the ARIA tabs pattern, manual activation): one Tab stop, arrow keys move the focus,
+  Enter/Space opens. They look like the nav's buttons: the open one is pressed in.
+  All three control the same panel below, whose content changes with the tab.
+-->
+<div class="search-tabs" role="tablist" aria-labelledby="search-heading" (keydown)="onTabKeydown($event)">
+  @for (type of types; track type) {
+    <button
+      type="button"
+      role="tab"
+      [id]="'search-tab-' + type"
+      aria-controls="search-panel"
+      [attr.aria-selected]="searchType() === type"
+      [tabIndex]="searchType() === type ? 0 : -1"
+      (click)="selectType(type)"
+    >
+      {{ wording[type].label }}
+    </button>
   }
-  @case ('loading') {
-    <!-- Skeleton cards in the shape of the results. -->
-    <div role="status">
-      <span class="visually-hidden">Searching…</span>
-      <ul class="results album-grid" aria-hidden="true">
-        @for (width of skeletonTitleWidths; track $index) {
-          <li class="skeleton-result win95-window album-card">
-            <div class="win95-titlebar"><span class="skeleton skeleton-line titlebar-skeleton"></span></div>
-            <div class="album-card__body">
-              <span class="album-card__cover skeleton"></span>
-              <div class="album-card__text">
-                <span class="skeleton skeleton-line title-skeleton" [style.width]="width"></span>
-                <span class="skeleton skeleton-line meta-skeleton"></span>
-              </div>
-            </div>
-          </li>
-        }
-      </ul>
-    </div>
-  }
-  @case ('error') {
-    <app-window class="dialog" caption="ERROR.SYS" controls="close">
-      <p class="dialog__icon" aria-hidden="true">⚠️</p>
-      <p class="error" role="alert">{{ errorMessage() }}</p>
-    </app-window>
-  }
-  @case ('done') {
-    @if (results().length === 0) {
-      <app-window class="dialog" caption="ERROR_404.SYS" controls="close">
-        <p class="dialog__icon" aria-hidden="true">📼</p>
-        <p class="dialog__headline pixel-label">No matching discs in archive</p>
-        <p>No results found.</p>
+</div>
+
+<div role="tabpanel" id="search-panel" [attr.aria-labelledby]="'search-tab-' + searchType()">
+  @let s = state();
+  @switch (s.status) {
+    @case ('idle') {
+      <app-window class="dialog" caption="WELCOME.TXT" controls="close">
+        <p class="dialog__icon" aria-hidden="true">📀</p>
+        <p>{{ wording[searchType()].welcome }}</p>
       </app-window>
-    } @else {
-      <ul class="results album-grid">
-        @for (rg of results(); track rg.id) {
-          <li class="win95-window album-card">
-            <!-- The "file name" repeats year and type: hidden from screen readers to avoid noise. -->
-            <div class="win95-titlebar" aria-hidden="true">
-              <span class="win95-titlebar__title">{{ fileName(rg) }}</span>
-              <span class="win95-titlebar__controls">
-                <span class="win95-control-box">_</span>
-                <span class="win95-control-box">□</span>
-              </span>
-            </div>
-            <div class="album-card__body">
-              <div class="album-card__cover">
-                <app-cover [src]="coverUrl(rg)" [albumTitle]="rg.title" />
-              </div>
-              <div class="album-card__text">
-                <!-- The title link stretches over the whole card (see .album-card__link::after). -->
-                <h2 class="album-card__title">
-                  <a class="album-card__link" [routerLink]="['/album', rg.id]">{{ rg.title }}</a>
-                </h2>
-                <p class="album-card__artist">{{ artistNames(rg) }}</p>
-                @if (year(rg) || rg['primary-type']) {
-                  <p class="album-card__meta win95-inset-dark">
-                    @if (year(rg)) { {{ year(rg) }} }
-                    @if (year(rg) && rg['primary-type']) { · }
-                    @if (rg['primary-type']) { {{ rg['primary-type'] }} }
-                  </p>
-                }
-              </div>
-            </div>
-          </li>
+    }
+    @case ('loading') {
+      <div role="status">
+        <span class="visually-hidden">Searching…</span>
+        @if (s.type === 'albums') {
+          <!-- Skeleton cards in the shape of the results. -->
+          <ul class="results album-grid" aria-hidden="true">
+            @for (width of skeletonTitleWidths; track $index) {
+              <li class="skeleton-result win95-window album-card">
+                <div class="win95-titlebar"><span class="skeleton skeleton-line titlebar-skeleton"></span></div>
+                <div class="album-card__body">
+                  <span class="album-card__cover skeleton"></span>
+                  <div class="album-card__text">
+                    <span class="skeleton skeleton-line title-skeleton" [style.width]="width"></span>
+                    <span class="skeleton skeleton-line meta-skeleton"></span>
+                  </div>
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <!-- Skeleton rows in the shape of the artist/user rows. -->
+          <app-window [caption]="s.type === 'artists' ? 'ARTISTS.DIR' : 'USERS.DIR'" aria-hidden="true">
+            <ul class="results row-list">
+              @for (width of skeletonTitleWidths; track $index) {
+                <li class="skeleton-result">
+                  <div class="row-details">
+                    <span class="skeleton skeleton-line row-title-skeleton" [style.width]="width"></span>
+                    <span class="skeleton skeleton-line meta-skeleton"></span>
+                  </div>
+                </li>
+              }
+            </ul>
+          </app-window>
         }
-      </ul>
+      </div>
+    }
+    @case ('error') {
+      <app-window class="dialog" caption="ERROR.SYS" controls="close">
+        <p class="dialog__icon" aria-hidden="true">⚠️</p>
+        <p class="error" role="alert">{{ errorMessage() }}</p>
+      </app-window>
+    }
+    @case ('done') {
+      @if (s.items.length === 0) {
+        <app-window class="dialog" caption="ERROR_404.SYS" controls="close">
+          <p class="dialog__icon" aria-hidden="true">📼</p>
+          <p class="dialog__headline pixel-label">{{ wording[s.type].empty }}</p>
+          <p>No results found.</p>
+        </app-window>
+      } @else {
+        @switch (s.type) {
+          @case ('albums') {
+            <ul class="results album-grid">
+              @for (rg of s.items; track rg.id) {
+                <li class="win95-window album-card">
+                  <!-- The "file name" repeats year and type: hidden from screen readers to avoid noise. -->
+                  <div class="win95-titlebar" aria-hidden="true">
+                    <span class="win95-titlebar__title">{{ fileName(rg) }}</span>
+                    <span class="win95-titlebar__controls">
+                      <span class="win95-control-box">_</span>
+                      <span class="win95-control-box">□</span>
+                    </span>
+                  </div>
+                  <div class="album-card__body">
+                    <div class="album-card__cover">
+                      <app-cover [src]="coverUrl(rg)" [albumTitle]="rg.title" />
+                    </div>
+                    <div class="album-card__text">
+                      <!-- The title link stretches over the whole card (see .album-card__link::after). -->
+                      <h2 class="album-card__title">
+                        <a class="album-card__link" [routerLink]="['/album', rg.id]">{{ rg.title }}</a>
+                      </h2>
+                      <p class="album-card__artist">{{ artistNames(rg) }}</p>
+                      @if (year(rg) || rg['primary-type']) {
+                        <p class="album-card__meta win95-inset-dark">
+                          @if (year(rg)) { {{ year(rg) }} }
+                          @if (year(rg) && rg['primary-type']) { · }
+                          @if (rg['primary-type']) { {{ rg['primary-type'] }} }
+                        </p>
+                      }
+                    </div>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+          @case ('artists') {
+            <app-window caption="ARTISTS.DIR">
+              <ul class="results row-list">
+                @for (artist of s.items; track artist.id) {
+                  <li>
+                    <div class="row-details">
+                      <h2 class="result-heading">
+                        <a class="row-title" [routerLink]="['/artist', artist.id]">{{ artist.name }}</a>
+                      </h2>
+                      @if (artist.disambiguation) {
+                        <p class="row-meta disambiguation">{{ artist.disambiguation }}</p>
+                      }
+                      @if (artistFacts(artist); as facts) {
+                        <p class="row-meta facts">{{ facts }}</p>
+                      }
+                    </div>
+                  </li>
+                }
+              </ul>
+            </app-window>
+          }
+          @case ('users') {
+            <app-window caption="USERS.DIR">
+              <ul class="results row-list">
+                @for (user of s.items; track user.username) {
+                  <li>
+                    <div class="row-details">
+                      <h2 class="result-heading">
+                        <a class="row-title" [routerLink]="['/user', user.username]">{{ user.username }}</a>
+                      </h2>
+                      <p class="row-meta facts">
+                        Member since {{ user.createdAt | date: 'MMMM y' }} ·
+                        {{ user.ratingCount }} {{ user.ratingCount === 1 ? 'rating' : 'ratings' }}
+                      </p>
+                    </div>
+                  </li>
+                }
+              </ul>
+            </app-window>
+          }
+        }
+      }
     }
   }
-}
+</div>

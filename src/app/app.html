@@ -44,11 +44,11 @@
       </a>
 
       <form class="search" role="search" (submit)="$event.preventDefault()">
-        <label class="visually-hidden" for="app-search">Search albums</label>
+        <label class="visually-hidden" for="app-search">Search albums, artists or users</label>
         <input
           id="app-search"
           type="search"
-          placeholder="Search artist or album…"
+          placeholder="Search albums, artists or users…"
           autocomplete="off"
           [value]="searchText()"
           (input)="onSearch($any($event.target).value)"

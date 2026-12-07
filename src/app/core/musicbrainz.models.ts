@@ -102,6 +102,27 @@ export interface ArtistDetails {
   genres: Genre[];
 }
 
+/** One artist in the results of GET /ws/2/artist?query=... */
+export interface ArtistSearchResult {
+  id: string;
+  name: string;
+  /** "Person", "Group", "Orchestra", "Choir", "Character", "Other". Missing when unknown. */
+  type?: string | null;
+  /** ISO country code, e.g. "GB". */
+  country?: string | null;
+  /** Tells artists with the same name apart, e.g. "UK rock band". Missing when there is none. */
+  disambiguation?: string;
+  'life-span'?: LifeSpan;
+}
+
+/** Response of GET /ws/2/artist?query=... */
+export interface ArtistSearchResponse {
+  /** Total number of matches (not just the ones in this page). */
+  count: number;
+  offset: number;
+  artists: ArtistSearchResult[];
+}
+
 /** A release group as returned by the browse endpoint (no artist credits included). */
 export interface ArtistReleaseGroup {
   id: string;
