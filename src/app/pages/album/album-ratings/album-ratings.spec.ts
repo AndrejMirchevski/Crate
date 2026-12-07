@@ -28,6 +28,7 @@ const rating = (extra: Partial<Rating>): Rating => ({
   id: 'r-' + (extra.userId ?? 'x'),
   userId: 'someone',
   username: 'someone',
+  avatarPath: null,
   releaseGroupMbid: MBID,
   score: 4,
   review: null,

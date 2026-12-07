@@ -72,10 +72,10 @@ describe('App', () => {
 
   it('shows the username (linking to the profile) and "Log out" when logged in', async () => {
     user.set({ id: 'u1', email: 'a@b.c' });
-    profile.set({ id: 'u1', username: 'andrej', created_at: '' });
+    profile.set({ id: 'u1', username: 'andrej', created_at: '', bio: null, avatar_path: null });
     const el = await render();
     const link = el.querySelector('.account a')!;
-    expect(link.textContent!.trim()).toBe('andrej');
+    expect(link.querySelector('.account__name')!.textContent!.trim()).toBe('andrej');
     expect(link.getAttribute('href')).toBe('/user/andrej');
     expect(el.querySelector('.account button')!.textContent!.trim()).toBe('Log out');
     expect(accountText(el)).not.toContain('Log in');
@@ -162,7 +162,7 @@ describe('App', () => {
 
   it('logs out and goes to the home page', async () => {
     user.set({ id: 'u1', email: 'a@b.c' });
-    profile.set({ id: 'u1', username: 'andrej', created_at: '' });
+    profile.set({ id: 'u1', username: 'andrej', created_at: '', bio: null, avatar_path: null });
     const el = await render();
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
 

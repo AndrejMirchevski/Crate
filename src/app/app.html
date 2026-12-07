@@ -65,7 +65,11 @@
           @if (!auth.loading() || auth.isLoggedIn()) {
             @if (auth.isLoggedIn()) {
               @if (auth.profile(); as profile) {
-                <a class="win95-btn" [routerLink]="['/user', profile.username]" routerLinkActive="is-active" ariaCurrentWhenActive="page">{{ profile.username }}</a>
+                <!-- The picture is decorative: the link's name is the username. -->
+                <a class="win95-btn account__profile" [routerLink]="['/user', profile.username]" routerLinkActive="is-active" ariaCurrentWhenActive="page">
+                  <app-avatar size="small" [path]="profile.avatar_path" [username]="profile.username" />
+                  <span class="account__name">{{ profile.username }}</span>
+                </a>
               }
               <button type="button" (click)="logOut()">Log out</button>
             } @else {

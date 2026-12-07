@@ -9,7 +9,10 @@
         <span class="skeleton skeleton-line" style="width: 14rem"></span>
         @for (width of ['70%', '55%', '62%']; track $index) {
           <div class="review-skeleton">
-            <span class="skeleton skeleton-line" style="width: 10rem"></span>
+            <span class="review-skeleton__header">
+              <span class="skeleton avatar-skeleton"></span>
+              <span class="skeleton skeleton-line" style="width: 10rem"></span>
+            </span>
             <span class="skeleton skeleton-line" [style.width]="width"></span>
           </div>
         }
@@ -82,6 +85,8 @@
     @for (rating of reviews(); track rating.id) {
       <article class="review win95-inset">
         <header>
+          <!-- Decorative: the username is right next to it. -->
+          <app-avatar [path]="rating.avatarPath" [username]="rating.username ?? '?'" />
           @if (rating.username) {
             <a [routerLink]="['/user', rating.username]">{{ rating.username }}</a>
           } @else {

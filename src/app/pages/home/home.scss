@@ -62,3 +62,9 @@
 .row-title-skeleton {
   height: 1.2em;
 }
+
+.avatar-skeleton {
+  flex-shrink: 0;
+  width: var(--avatar-size-medium);
+  height: var(--avatar-size-medium);
+}

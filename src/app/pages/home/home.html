@@ -64,6 +64,9 @@
             <ul class="results row-list">
               @for (width of skeletonTitleWidths; track $index) {
                 <li class="skeleton-result">
+                  @if (s.type === 'users') {
+                    <span class="skeleton avatar-skeleton"></span>
+                  }
                   <div class="row-details">
                     <span class="skeleton skeleton-line row-title-skeleton" [style.width]="width"></span>
                     <span class="skeleton skeleton-line meta-skeleton"></span>
@@ -151,6 +154,8 @@
               <ul class="results row-list">
                 @for (user of s.items; track user.username) {
                   <li>
+                    <!-- Decorative: the username is right next to it. -->
+                    <app-avatar [path]="user.avatarPath" [username]="user.username" />
                     <div class="row-details">
                       <h2 class="result-heading">
                         <a class="row-title" [routerLink]="['/user', user.username]">{{ user.username }}</a>

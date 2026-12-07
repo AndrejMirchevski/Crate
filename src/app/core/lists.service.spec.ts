@@ -91,7 +91,7 @@ describe('ListsService', () => {
           description: 'My favourites',
           created_at: '2026-12-01T10:00:00Z',
           updated_at: '2026-12-02T10:00:00Z',
-          profiles: { username: 'andrej' },
+          profiles: { username: 'andrej', avatar_path: null },
           // Positions with a gap (after a removal), and not in order.
           list_items: [itemRow('b', 5, { note: 'Great' }), itemRow('a', 1), itemRow('c', 7)],
         },
@@ -103,13 +103,14 @@ describe('ListsService', () => {
       expect(fake.queries[0].table).toBe('lists');
       expect(fake.args(0, 'eq')).toEqual(['id', LIST_ID]);
       const columns = fake.args(0, 'select')![0] as string;
-      expect(columns).toContain('profiles(username)');
+      expect(columns).toContain('profiles(username, avatar_path)');
       expect(columns).toContain('list_items(');
 
       expect(list).toEqual({
         id: LIST_ID,
         userId: 'user-1',
         username: 'andrej',
+        avatarPath: null,
         title: 'Best of 1997',
         description: 'My favourites',
         createdAt: '2026-12-01T10:00:00Z',

@@ -9,8 +9,8 @@ import { RatingsError, RatingsService, UserRating } from '../../core/ratings.ser
 import { TrackRatingsService, UserTrackRating } from '../../core/track-ratings.service';
 import { ListSummary, ListsError, ListsService } from '../../core/lists.service';
 
-const ANDREJ: Profile = { id: 'u-andrej', username: 'andrej', created_at: '2026-03-15T10:00:00Z' };
-const MARIA: Profile = { id: 'u-maria', username: 'maria', created_at: '2026-06-01T10:00:00Z' };
+const ANDREJ: Profile = { id: 'u-andrej', username: 'andrej', created_at: '2026-03-15T10:00:00Z', bio: null, avatar_path: null };
+const MARIA: Profile = { id: 'u-maria', username: 'maria', created_at: '2026-06-01T10:00:00Z', bio: null, avatar_path: null };
 
 const rating = (id: string, extra: Partial<UserRating> = {}): UserRating => ({
   id,
@@ -56,6 +56,7 @@ describe('User page', () => {
   let getUserTrackRatings: ReturnType<typeof vi.fn>;
   let getUserLists: ReturnType<typeof vi.fn>;
   let createList: ReturnType<typeof vi.fn>;
+  let updateMyProfile: ReturnType<typeof vi.fn>;
   const me = signal<AuthUser | null>(null);
 
   beforeEach(() => {
@@ -65,10 +66,11 @@ describe('User page', () => {
     getUserTrackRatings = vi.fn(async () => [] as UserTrackRating[]);
     getUserLists = vi.fn(async () => [] as ListSummary[]);
     createList = vi.fn(async (input: { title: string }) => listSummary('new', { title: input.title.trim(), itemCount: 0 }));
+    updateMyProfile = vi.fn(async (changes: { bio: string }) => ({ ...ANDREJ, bio: changes.bio, avatar_path: 'u-andrej/2.webp' }));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: ProfilesService, useValue: { getByUsername } },
+        { provide: ProfilesService, useValue: { getByUsername, updateMyProfile } },
         { provide: RatingsService, useValue: { getUserRatings } },
         { provide: TrackRatingsService, useValue: { getUserTrackRatings } },
         { provide: ListsService, useValue: { getUserLists, createList } },
@@ -140,6 +142,107 @@ describe('User page', () => {
       expect(title.getTitle()).toBe('andrej · Crate');
       await goTo('maria');
       expect(title.getTitle()).toBe('maria · Crate');
+    });
+  });
+
+  describe('picture and bio', () => {
+    const attached: HTMLElement[] = [];
+    afterEach(() => attached.splice(0).forEach((el) => el.remove()));
+    /** Attached to the document, so focus can be checked. */
+    const openAttached = async (username: string) => {
+      const page = await open(username);
+      document.body.appendChild(page.el);
+      attached.push(page.el);
+      return page;
+    };
+    const button = (el: HTMLElement, text: string) =>
+      [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent!.trim() === text) ?? null;
+
+    it('shows a large picture in the header: the uploaded one, or a generated one', async () => {
+      getByUsername.mockResolvedValueOnce({ ...ANDREJ, avatar_path: 'u-andrej/1.webp' });
+      const withPicture = await open('andrej');
+      const avatar = withPicture.el.querySelector('.profile app-avatar')!;
+      expect(avatar.getAttribute('data-size')).toBe('large');
+      expect(avatar.querySelector('img')!.getAttribute('src')).toMatch(/\/storage\/v1\/object\/public\/avatars\/u-andrej\/1\.webp$/);
+
+      const without = await open('maria');
+      expect(without.el.querySelector('.profile app-avatar svg text')!.textContent).toBe('M');
+    });
+
+    it('shows the bio as text, with its line breaks', async () => {
+      getByUsername.mockResolvedValueOnce({ ...ANDREJ, bio: 'Line one\nLine two <b>not bold</b>' });
+      const { el } = await open('andrej');
+      const bio = el.querySelector('.profile .bio')!;
+      expect(bio.textContent).toBe('Line one\nLine two <b>not bold</b>'); // the \n is kept (CSS: pre-line)
+      expect(bio.querySelector('b')).toBeNull(); // escaped, not HTML
+    });
+
+    it('shows no bio paragraph when there is none', async () => {
+      const { el } = await open('andrej');
+      expect(el.querySelector('.profile .bio')).toBeNull();
+    });
+
+    it('shows a picture in the skeleton too', async () => {
+      getByUsername.mockReturnValue(new Promise(() => undefined));
+      const { el } = await open('andrej');
+      expect(el.querySelector('.avatar-skeleton')).not.toBeNull();
+    });
+
+    it('shows "Edit profile" only on my own profile', async () => {
+      me.set({ id: 'u-andrej', email: 'a@b.c' });
+      expect(button((await open('andrej')).el, 'Edit profile')).not.toBeNull();
+      expect(button((await open('maria')).el, 'Edit profile')).toBeNull();
+      me.set(null);
+      expect(button((await open('andrej')).el, 'Edit profile')).toBeNull();
+    });
+
+    it('opens the form, and Cancel closes it with focus back on "Edit profile"', async () => {
+      me.set({ id: 'u-andrej', email: 'a@b.c' });
+      const { el, settle } = await openAttached('andrej');
+      button(el, 'Edit profile')!.click();
+      await settle();
+      expect(el.querySelector('app-profile-editor')).not.toBeNull();
+      expect(button(el, 'Edit profile')).toBeNull();
+
+      button(el, 'Cancel')!.click();
+      await settle();
+      expect(el.querySelector('app-profile-editor')).toBeNull();
+      expect(document.activeElement).toBe(button(el, 'Edit profile'));
+      expect(updateMyProfile).not.toHaveBeenCalled();
+    });
+
+    it('after saving, the header shows the new bio and picture at once, without loading the page again', async () => {
+      me.set({ id: 'u-andrej', email: 'a@b.c' });
+      const { el, settle } = await openAttached('andrej');
+      button(el, 'Edit profile')!.click();
+      await settle();
+      const textarea = el.querySelector<HTMLTextAreaElement>('app-profile-editor textarea')!;
+      textarea.value = 'Dream pop & shoegaze';
+      textarea.dispatchEvent(new Event('input'));
+      await settle();
+      el.querySelector('app-profile-editor form')!.dispatchEvent(new Event('submit'));
+      await settle();
+      await settle();
+
+      expect(el.querySelector('app-profile-editor')).toBeNull();
+      expect(el.querySelector('.profile .bio')!.textContent).toBe('Dream pop & shoegaze');
+      expect(el.querySelector('.profile app-avatar img')!.getAttribute('src')).toMatch(/u-andrej\/2\.webp$/);
+      expect(el.querySelector('.window-stack > app-window [role="status"]')!.textContent!.trim()).toBe('Profile saved.');
+      expect(document.activeElement).toBe(button(el, 'Edit profile'));
+      // No reload: the profile, ratings and lists were each loaded once.
+      expect(getByUsername).toHaveBeenCalledTimes(1);
+      expect(getUserRatings).toHaveBeenCalledTimes(1);
+      expect(getUserLists).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes the form when moving to another profile', async () => {
+      me.set({ id: 'u-andrej', email: 'a@b.c' });
+      const { el, settle, goTo } = await open('andrej');
+      button(el, 'Edit profile')!.click();
+      await settle();
+      await goTo('maria');
+      await goTo('andrej');
+      expect(el.querySelector('app-profile-editor')).toBeNull();
     });
   });
 

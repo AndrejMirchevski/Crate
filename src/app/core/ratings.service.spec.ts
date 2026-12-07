@@ -66,7 +66,7 @@ const row = (extra: Record<string, unknown> = {}) => ({
   review: 'Great album',
   created_at: '2026-12-01T10:00:00Z',
   updated_at: '2026-12-01T10:00:00Z',
-  profiles: { username: 'andrej' },
+  profiles: { username: 'andrej', avatar_path: 'user-1/1733580000000.webp' },
   ...extra,
 });
 
@@ -88,12 +88,13 @@ describe('RatingsService', () => {
   });
 
   describe('getAlbumRatings', () => {
-    it('asks for the album’s ratings with usernames, newest first, and maps them', async () => {
+    it('asks for the album’s ratings with usernames and pictures (same join), newest first, and maps them', async () => {
       fake.answer({ data: [row()], error: null });
       const ratings = await service.getAlbumRatings(MBID);
 
       expect(fake.queries[0].table).toBe('ratings');
-      expect(String(fake.args(0, 'select')![0])).toContain('profiles(username)');
+      expect(String(fake.args(0, 'select')![0])).toContain('profiles(username, avatar_path)');
+      expect(fake.queries.length).toBe(1); // no extra request per reviewer for the pictures
       expect(fake.args(0, 'eq')).toEqual(['release_group_mbid', MBID]);
       expect(fake.args(0, 'order')).toEqual(['created_at', { ascending: false }]);
       expect(ratings).toEqual([
@@ -101,6 +102,7 @@ describe('RatingsService', () => {
           id: 'rating-1',
           userId: 'user-1',
           username: 'andrej',
+          avatarPath: 'user-1/1733580000000.webp',
           releaseGroupMbid: MBID,
           score: 4.5, // a number, not '4.5'
           review: 'Great album',

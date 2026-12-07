@@ -54,7 +54,7 @@ function createFakeSupabase() {
 }
 
 const ANDREJ = { id: 'user-1', email: 'andrej@example.com' };
-const ANDREJ_PROFILE: Profile = { id: 'user-1', username: 'andrej', created_at: '2026-12-01' };
+const ANDREJ_PROFILE: Profile = { id: 'user-1', username: 'andrej', created_at: '2026-12-01', bio: null, avatar_path: null };
 
 describe('AuthService', () => {
   let fake: ReturnType<typeof createFakeSupabase>;

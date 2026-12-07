@@ -3,11 +3,16 @@ import { Component, computed, input, linkedSignal } from '@angular/core';
 export type CoverPreset = 'sunset' | 'grid' | 'bust';
 const PRESETS: readonly CoverPreset[] = ['sunset', 'grid', 'bust'];
 
+/** A simple, stable number for a text (the same text always gives the same number). */
+export function hashText(text: string): number {
+  let hash = 0;
+  for (const char of text) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return hash;
+}
+
 /** The same album always gets the same picture: a simple hash of the title picks the preset. */
 export function coverPreset(title: string): CoverPreset {
-  let hash = 0;
-  for (const char of title) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return PRESETS[hash % PRESETS.length];
+  return PRESETS[hashText(title) % PRESETS.length];
 }
 
 /** The title as printed on a generated cover: short and in capitals. */

@@ -6,9 +6,12 @@
       <span class="visually-hidden">Loading profile…</span>
       <div class="win95-window" aria-hidden="true">
         <div class="win95-titlebar"><span class="skeleton skeleton-line titlebar-skeleton"></span></div>
-        <div class="win95-window__body">
-          <span class="skeleton skeleton-line heading" style="width: 12rem"></span>
-          <span class="skeleton skeleton-line" style="width: 18rem; max-width: 100%"></span>
+        <div class="win95-window__body profile">
+          <span class="skeleton avatar-skeleton profile__avatar"></span>
+          <div class="profile__name">
+            <span class="skeleton skeleton-line heading" style="width: 12rem; max-width: 100%"></span>
+            <span class="skeleton skeleton-line" style="width: 18rem; max-width: 100%"></span>
+          </div>
         </div>
       </div>
     </div>
@@ -34,19 +37,38 @@
   </app-window>
 } @else {
   <div class="window-stack">
-    <app-window [caption]="state.profile.username.toUpperCase() + '.USR'">
+    @let shown = shownProfile() ?? state.profile;
+    <app-window [caption]="shown.username.toUpperCase() + '.USR'">
       <header class="profile">
-        <h1>{{ state.profile.username }}</h1>
-        <p class="meta">
-          Member since {{ state.profile.created_at | date: 'MMMM y' }}
-          @if (ratingsState().status === 'done') {
-            · {{ summary().count }} {{ summary().count === 1 ? 'rating' : 'ratings' }}
-            @if (summary().average !== null) {
-              · average {{ summary().average!.toFixed(1) }}
+        <app-avatar class="profile__avatar" size="large" [path]="shown.avatar_path" [username]="shown.username" />
+        <div class="profile__name">
+          <h1>{{ shown.username }}</h1>
+          <p class="meta">
+            Member since {{ shown.created_at | date: 'MMMM y' }}
+            @if (ratingsState().status === 'done') {
+              · {{ summary().count }} {{ summary().count === 1 ? 'rating' : 'ratings' }}
+              @if (summary().average !== null) {
+                · average {{ summary().average!.toFixed(1) }}
+              }
             }
-          }
-        </p>
+          </p>
+        </div>
+        @if (shown.bio || (isMe() && !editing())) {
+          <div class="profile__more">
+            @if (shown.bio) {
+              <!-- Interpolation escapes HTML, so a bio can't inject markup; pre-line keeps its line breaks. -->
+              <p class="bio">{{ shown.bio }}</p>
+            }
+            @if (isMe() && !editing()) {
+              <button type="button" class="edit-profile" (click)="openEditor()">Edit profile</button>
+            }
+          </div>
+        }
       </header>
+      @if (isMe() && editing()) {
+        <app-profile-editor [profile]="shown" (saved)="closeEditor($event)" (cancelled)="closeEditor(null)" />
+      }
+      <p class="visually-hidden" role="status">{{ profileStatus() }}</p>
     </app-window>
 
     <app-window class="ratings" caption="RATINGS.LOG">

@@ -13,6 +13,7 @@ import {
   RatingsService,
   summarize,
 } from '../../../core/ratings.service';
+import { Avatar } from '../../../shared/avatar/avatar';
 import { StarRating } from '../../../shared/star-rating/star-rating';
 
 type LoadState =
@@ -52,7 +53,7 @@ const messageOf = (error: unknown): string =>
  * Data comes from Supabase through RatingsService, not from MusicBrainz, so it doesn't use the queue.
  */
 @Component({
-  imports: [RouterLink, DatePipe, StarRating],
+  imports: [RouterLink, DatePipe, StarRating, Avatar],
   selector: 'app-album-ratings',
   styleUrl: './album-ratings.scss',
   templateUrl: './album-ratings.html',

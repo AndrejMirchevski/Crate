@@ -16,10 +16,12 @@ import {
 import { ProfilesService } from '../../core/profiles.service';
 import { RatingsError, RatingsService, UserRating, summarize } from '../../core/ratings.service';
 import { TrackRatingsService, UserTrackRating } from '../../core/track-ratings.service';
+import { Avatar } from '../../shared/avatar/avatar';
 import { Cover } from '../../shared/cover/cover';
 import { StarRating } from '../../shared/star-rating/star-rating';
 import { Win95Window } from '../../shared/window/window';
 import { ReleaseGroupListSkeleton } from '../artist/release-group-list-skeleton/release-group-list-skeleton';
+import { ProfileEditor } from './profile-editor/profile-editor';
 
 type ProfileState =
   | { status: 'loading' }
@@ -73,7 +75,7 @@ export function sortRatings<T extends { score: number; createdAt: string }>(rati
 }
 
 @Component({
-  imports: [RouterLink, DatePipe, StarRating, ReleaseGroupListSkeleton, Cover, Win95Window],
+  imports: [RouterLink, DatePipe, StarRating, ReleaseGroupListSkeleton, Cover, Win95Window, Avatar, ProfileEditor],
   selector: 'app-user',
   styleUrl: './user.scss',
   templateUrl: './user.html',
@@ -167,6 +169,18 @@ export class User {
     { initialValue: { status: 'idle' } as ListsState },
   );
 
+  /**
+   * The profile as shown in the header. A linkedSignal: it follows each load, and is replaced by
+   * the saved profile after "Edit profile", without loading the page again. (Not `profile`
+   * itself: changing that would reload the ratings and lists below, which didn't change.)
+   */
+  protected readonly shownProfile = linkedSignal(() => this.profile());
+
+  /** "Edit profile" is open. Closed again when the page moves to another user. */
+  protected readonly editing = linkedSignal({ source: this.username, computation: () => false });
+  /** Read out after saving (role="status"). */
+  protected readonly profileStatus = signal('');
+
   protected readonly isMe = computed(() => {
     const profile = this.profile();
     return profile !== null && this.auth.user()?.id === profile.id;
@@ -230,6 +244,21 @@ export class User {
 
   protected reload(): void {
     this.reloads.update((n) => n + 1);
+  }
+
+  protected openEditor(): void {
+    this.profileStatus.set('');
+    this.editing.set(true); // the form focuses its first control itself
+  }
+
+  protected closeEditor(saved: Profile | null): void {
+    if (saved) {
+      this.shownProfile.set(saved);
+      this.profileStatus.set('Profile saved.');
+    }
+    this.editing.set(false);
+    // The form (and its focused button) is gone: put focus back on the button that opened it.
+    afterNextRender(() => document.querySelector<HTMLElement>('.edit-profile')?.focus(), { injector: this.injector });
   }
 
   protected selectTab(tab: RatingsTab): void {

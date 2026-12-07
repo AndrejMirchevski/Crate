@@ -789,3 +789,82 @@
   button. The rating count is album ratings only, like the profile header. The escaping in
   SQL can't be unit-tested here. To check it after running 009:
   `select * from search_profiles('a_b');` should only return names containing "a_b".
+- Profile personalization: a bio and a profile picture. Database and Storage
+  (`supabase/migrations/010_profile_personalization.sql`): `profiles` gets `bio` (optional,
+  1–300 characters, empty is stored as null) and `avatar_path` (nullable). A check pins
+  `avatar_path` to `<own user id>/<digits>.webp|jpg`, because the app builds the picture's URL
+  from it; without the check, a user could store e.g. `../../x` and point everyone's browser at
+  another address. Grants: `select` was already table-wide (covers new columns); `update
+  (bio, avatar_path)` is new and 001's RLS policy still limits it to your own row.
+- A public bucket `avatars`, created in SQL (`storage.buckets`), with a 512 kB limit and only
+  WebP/JPEG allowed: the app uploads 256×256 pictures (10–40 kB), so the 5 MB limit is only for
+  the file the user picks. Public means anyone can download by URL; uploading, replacing and
+  deleting go through four policies on `storage.objects` (insert, update, delete, select), each
+  checking the bucket and `(storage.foldername(name))[1] = auth.uid()`: the first folder of the
+  path must be your own user id. Select is needed by Storage to delete files and to list them;
+  it's limited to your own folder so the API can't list everyone's files (public downloads don't
+  use it).
+- `search_profiles` (009) also returns `avatar_path`. A function's result columns can't be changed
+  with `create or replace`, so 010 drops it, creates it again and repeats the grants.
+- Image processing in the browser (`core/avatar-image.ts`): check the type (JPEG/PNG/WebP) and
+  size (5 MB) before reading the file, decode with `createImageBitmap` (`imageOrientation:
+  'from-image'` turns phone photos the right way up), draw the centred square onto a 256×256
+  canvas (crop and resize in one `drawImage`), then WebP, or JPEG where the browser can't make
+  WebP. A browser that can't encode a type silently returns a PNG, so the blob's type is checked.
+  A white background is painted first so transparent PNGs don't turn black as JPEG. Since a new
+  image is drawn, what gets uploaded is never the user's file itself, which also drops EXIF data
+  such as the GPS location of a phone photo.
+- Saving (`ProfilesService.updateMyProfile`): upload first, under a new name
+  (`<user id>/<Date.now()>.webp`), then ONE update of bio and `avatar_path` together, then delete
+  my older pictures. The new name is the cache-busting: a new picture means a new URL, so nothing
+  cached can show the old one, and each file can be cached for a year. If the profile update
+  fails, the new file is deleted again. Old files are deleted by version ("older than the current
+  one"), not "all but this one", so a second tab uploading at the same moment keeps its newer
+  file. If deleting fails the save still counts; the files only take up space until the next
+  change. Afterwards `AuthService.profileChanged` updates the nav's picture at once.
+- `<app-avatar>` (`shared/avatar`): the picture, or a generated vaporwave square with the
+  username's first letter (three presets picked by a hash of the username, like `<app-cover>`;
+  `hashText` is now shared). It switches to the generated one if the picture fails to load, so
+  there's never a broken image. `AvatarService` builds the public URL from the path (the only
+  place that knows it, like `CoverArtService`) without creating a Supabase client. Decorative by
+  default (`alt=""`, `aria-hidden`) because the username is always next to it; it gets a label
+  where it stands alone (the edit form's preview). The letter has a dark outline so it reads on
+  every background (outline against the sun 18.2:1, against the purple 6.0:1). Sizes 1.5, 2.5 and 6rem are
+  theme variables.
+- Shown on the profile header (large, with the bio: escaped, line breaks kept with
+  `white-space: pre-line`), in the nav next to my username, on album reviews, in user search
+  results and next to the list owner. The pictures come from the queries that already load the
+  usernames (`profiles(username, avatar_path)` in the ratings and list queries, and
+  `search_profiles`), so there is no extra request per user. Skeletons have avatar squares.
+- "Edit profile" on my own profile (`pages/user/profile-editor`): picture and bio in one form
+  with one Save. Picking a file prepares it at once and shows a preview (a `blob:` URL, freed
+  again when it's replaced or the form closes); nothing is uploaded until Save. Picks go through a
+  `Subject` + `switchMap`, so if a second file is picked while the first is being prepared, only
+  the second counts. "Remove picture", a bio counter (linked with `aria-describedby`), a hint
+  with formats and size, a `role="status"` line, and errors as alerts (wrong type, too big,
+  unreadable, upload failed). The picture controls are a `fieldset` with the legend "Picture",
+  which is also a Win95 group box. Focus goes to the first control on open and back to "Edit
+  profile" on close. After saving, the header shows the new profile through a `linkedSignal`
+  (`shownProfile`), without reloading the page; changing `profile` itself would have reloaded the
+  ratings and lists.
+- Checked in a real browser with a temporary preview page and fake data (deleted afterwards),
+  at 1280 and 375px. The image pipeline turned a 1200×800 red|green|blue test image into a 770-byte
+  256×256 WebP showing only the middle 800×800 (red, green, blue in 1:2:1), so the crop is right.
+  Found and fixed: at 375px the bio sat in a narrow column next to the picture (about 12
+  characters per line); on phones it now goes under the picture across the whole width
+  (CSS grid areas), and next to it from 640px.
+- Tests: the image checks, the crop arithmetic, WebP/JPEG fallback and the canvas steps with fake
+  `createImageBitmap`/`getContext`/`toBlob` (jsdom has no canvas), `AvatarService`, the avatar
+  component (picture, fallback on error, generated letter, labels, unique ids), the service
+  (upload before update, one update, clean-up of older files only, rollback of the upload, error
+  messages, bio normalizing) and the edit form (counter, preview, errors, `switchMap`, save,
+  remove, focus, freeing the preview URL), plus the profile page (header picture and bio, edit
+  and cancel, saved without a reload). My test mistake: the letter on a generated avatar is SVG
+  text, so `textContent` read the nav link as "Aandrej". Screen readers skip it (it's
+  `aria-hidden`), so the list page test now reads text without `aria-hidden` parts and the nav
+  test reads the username's own span.
+- Known limits: not yet tested against the real Supabase project (010 still has to be run, and
+  until then every query that asks for `avatar_path` fails). Very large images are decoded in
+  full before shrinking (5 MB of PNG can be a lot of pixels). JPEG fallback is only tested with
+  fakes, because Chrome makes WebP. The rating count in search and the profile header is still
+  album ratings only.

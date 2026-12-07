@@ -49,6 +49,8 @@
           <p class="meta">
             by
             @if (list.username) {
+              <!-- Decorative: the username is right next to it. -->
+              <app-avatar class="owner-avatar" size="small" [path]="list.avatarPath" [username]="list.username" />
               <a [routerLink]="['/user', list.username]">{{ list.username }}</a>
             } @else {
               an unknown user

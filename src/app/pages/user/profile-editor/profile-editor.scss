@@ -1,0 +1,74 @@
+// "Edit profile" form. Only theme and context variables.
+
+:host {
+  display: block;
+  margin-top: var(--space-4);
+}
+
+// A Windows "group box", like the rating form on album pages.
+.profile-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--bevel-width) groove var(--color-win-highlight);
+
+  h2 {
+    margin: 0;
+    font-size: var(--font-size-title-small);
+  }
+}
+
+// fieldset + legend is exactly the Win95 group box, nested one level.
+.picture {
+  min-width: 0; // a fieldset is otherwise as wide as its content, wider than a phone
+  margin: 0;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border: var(--bevel-width) groove var(--color-win-highlight);
+
+  legend {
+    padding: 0 var(--space-1);
+    font-weight: 700;
+  }
+}
+
+// Picture, then its buttons: side by side, the buttons below the picture when there's no room.
+.picture__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.picture__controls {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.bio-label {
+  margin-top: var(--space-2);
+  font-weight: 700;
+}
+
+textarea {
+  width: 100%;
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.hint,
+.status {
+  margin: 0;
+  font-size: var(--font-size-small);
+  color: var(--text-muted);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

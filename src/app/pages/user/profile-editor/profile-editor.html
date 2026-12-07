@@ -1,0 +1,69 @@
+<!-- A Windows "group box" form, like the rating form on album pages. -->
+<form class="profile-editor" aria-labelledby="profile-editor-heading" (submit)="$event.preventDefault(); save()">
+  <h2 id="profile-editor-heading">Edit profile</h2>
+
+  <!-- fieldset + legend: the picture's controls are announced as one group, "Picture". -->
+  <fieldset class="picture">
+    <legend>Picture</legend>
+    <div class="picture__row">
+      @switch (avatar().kind) {
+        @case ('new') {
+          <app-avatar size="large" [src]="previewUrl()" [username]="profile().username" label="Preview of your new picture" />
+        }
+        @case ('remove') {
+          <app-avatar size="large" [username]="profile().username" label="No picture: one is generated from your username" />
+        }
+        @default {
+          <app-avatar
+            size="large"
+            [path]="profile().avatar_path"
+            [username]="profile().username"
+            [label]="profile().avatar_path ? 'Your current picture' : 'No picture: one is generated from your username'"
+          />
+        }
+      }
+
+      <div class="picture__controls">
+        <!-- The real file input is hidden; the button opens it (a styled, labelled Win95 button). -->
+        <input #fileInput type="file" hidden tabindex="-1" [attr.accept]="accept" (change)="onPick($event)" />
+        <div class="buttons">
+          <button #chooseButton type="button" aria-describedby="picture-hint" [disabled]="saving()" (click)="choose()">
+            {{ hasPicture() ? 'Choose another picture…' : 'Choose picture…' }}
+          </button>
+          @if (hasPicture()) {
+            <button type="button" class="remove-picture" [disabled]="saving() || processing()" (click)="removePicture()">Remove picture</button>
+          }
+        </div>
+        <p id="picture-hint" class="hint">
+          JPEG, PNG or WebP, up to {{ maxFileSize }}. The middle square is used, shrunk to {{ avatarSize }}×{{ avatarSize }}.
+        </p>
+        <p class="status" role="status">{{ pictureStatus() }}</p>
+        @if (pickError()) {
+          <p class="error" role="alert">{{ pickError() }}</p>
+        }
+      </div>
+    </div>
+  </fieldset>
+
+  <label class="bio-label" for="profile-bio">Bio (optional)</label>
+  <textarea
+    id="profile-bio"
+    rows="4"
+    aria-describedby="bio-count"
+    [value]="bio()"
+    [attr.maxlength]="maxBioLength"
+    (input)="onBioInput($event)"
+  ></textarea>
+  <p id="bio-count" class="hint">{{ bio().length }} / {{ maxBioLength }}</p>
+
+  @if (saveError()) {
+    <p class="error" role="alert">{{ saveError() }}</p>
+  }
+
+  <div class="buttons">
+    <button type="submit" class="save" [disabled]="!changed() || saving() || processing()">
+      {{ saving() ? 'Saving…' : 'Save' }}
+    </button>
+    <button type="button" class="cancel" [disabled]="saving()" (click)="cancel()">Cancel</button>
+  </div>
+</form>

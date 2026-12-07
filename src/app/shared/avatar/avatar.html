@@ -1,0 +1,62 @@
+@if (showImage()) {
+  <img [src]="url()" [alt]="label()" width="256" height="256" loading="lazy" decoding="async" (error)="failed.set(true)" />
+} @else {
+  <!-- Generated avatar. Colours: CSS classes in avatar.scss (theme variables). -->
+  <svg
+    class="generated"
+    viewBox="0 0 100 100"
+    focusable="false"
+    [attr.data-preset]="preset()"
+    [attr.role]="label() ? 'img' : null"
+    [attr.aria-label]="label() || null"
+    [attr.aria-hidden]="label() ? null : 'true'"
+  >
+    @switch (preset()) {
+      @case ('sunset') {
+        <defs>
+          <linearGradient [attr.id]="id + '-sky'" x1="0" y1="0" x2="0" y2="1">
+            <stop class="a-sky-top" offset="0%" />
+            <stop class="a-sky-middle" offset="55%" />
+            <stop class="a-sky-low" offset="100%" />
+          </linearGradient>
+        </defs>
+        <rect width="100" height="100" [attr.fill]="'url(#' + id + '-sky)'" />
+        <!-- Striped sun sinking behind the horizon -->
+        <circle class="a-sun" cx="50" cy="66" r="30" />
+        <rect class="a-sky-band" x="18" y="58" width="64" height="3" />
+        <rect class="a-sky-band" x="18" y="65" width="64" height="4" />
+        <rect class="a-ground" x="0" y="72" width="100" height="28" />
+        <line class="a-stroke-1" x1="0" y1="72" x2="100" y2="72" stroke-width="2" />
+        <line class="a-stroke-2" x1="50" y1="72" x2="10" y2="100" stroke-width="1.5" />
+        <line class="a-stroke-2" x1="50" y1="72" x2="90" y2="100" stroke-width="1.5" />
+        <line class="a-stroke-2" x1="0" y1="86" x2="100" y2="86" stroke-width="1.5" />
+      }
+      @case ('grid') {
+        <rect class="a-ground" width="100" height="100" />
+        <!-- Perspective wireframe floor -->
+        <line class="a-stroke-accent" x1="0" y1="58" x2="100" y2="58" stroke-width="2" />
+        <line class="a-stroke-1" x1="50" y1="58" x2="0" y2="100" stroke-width="1.5" />
+        <line class="a-stroke-1" x1="50" y1="58" x2="30" y2="100" stroke-width="1.5" />
+        <line class="a-stroke-1" x1="50" y1="58" x2="70" y2="100" stroke-width="1.5" />
+        <line class="a-stroke-1" x1="50" y1="58" x2="100" y2="100" stroke-width="1.5" />
+        <line class="a-stroke-2" x1="0" y1="72" x2="100" y2="72" stroke-width="1.5" />
+        <line class="a-stroke-2" x1="0" y1="88" x2="100" y2="88" stroke-width="1.5" />
+      }
+      @case ('neon') {
+        <defs>
+          <linearGradient [attr.id]="id + '-bg'" x1="0" y1="0" x2="1" y2="1">
+            <stop class="a-sky-low" offset="0%" />
+            <stop class="a-sky-middle" offset="55%" />
+            <stop class="a-line-1-stop" offset="100%" />
+          </linearGradient>
+        </defs>
+        <rect width="100" height="100" [attr.fill]="'url(#' + id + '-bg)'" />
+        <circle class="a-sun" cx="78" cy="22" r="14" opacity="0.9" />
+        <rect class="a-ground" x="0" y="82" width="100" height="18" />
+        <rect class="a-accent" x="0" y="80" width="100" height="3" />
+      }
+    }
+    <!-- The username's first letter, with a dark outline so it reads on every background. -->
+    <text class="a-letter" x="50" y="52" text-anchor="middle" dominant-baseline="central">{{ initial() }}</text>
+  </svg>
+}

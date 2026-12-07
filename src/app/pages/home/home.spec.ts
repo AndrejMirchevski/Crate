@@ -41,8 +41,8 @@ const artists: ArtistSearchResponse = {
 };
 
 const users: UserSearchResult[] = [
-  { username: 'andrej', createdAt: '2026-12-01T10:00:00Z', ratingCount: 12 },
-  { username: 'sandra', createdAt: '2026-11-05T10:00:00Z', ratingCount: 1 },
+  { username: 'andrej', createdAt: '2026-12-01T10:00:00Z', ratingCount: 12, avatarPath: 'u-andrej/1733580000000.webp' },
+  { username: 'sandra', createdAt: '2026-11-05T10:00:00Z', ratingCount: 1, avatarPath: null },
 ];
 
 describe('Home search', () => {

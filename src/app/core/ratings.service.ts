@@ -22,6 +22,8 @@ export interface Rating {
   userId: string;
   /** From the user's profile. null only if the profile is missing. */
   username: string | null;
+  /** The user's picture (path in Storage), from the same profile join. */
+  avatarPath: string | null;
   releaseGroupMbid: string;
   /** 0.5 to 5 in steps of 0.5. */
   score: number;
@@ -45,8 +47,11 @@ export class RatingsError extends Error {
   override readonly name = 'RatingsError';
 }
 
-/** The columns we read, plus the username through the user_id -> profiles foreign key. */
-const COLUMNS = 'id, user_id, release_group_mbid, score, review, created_at, updated_at, profiles(username)';
+/**
+ * The columns we read, plus the username and picture through the user_id -> profiles foreign key
+ * (one request for all reviews, not one per reviewer).
+ */
+const COLUMNS = 'id, user_id, release_group_mbid, score, review, created_at, updated_at, profiles(username, avatar_path)';
 
 const USER_COLUMNS =
   'id, release_group_mbid, score, review, created_at, album_title, album_artist, album_year, album_type, album_genres';
@@ -72,7 +77,7 @@ interface RatingRow {
   review: string | null;
   created_at: string;
   updated_at: string;
-  profiles: { username: string } | null;
+  profiles: { username: string; avatar_path: string | null } | null;
 }
 
 /** The fields of a Supabase (PostgREST) error that we look at. */
@@ -86,6 +91,7 @@ function toRating(row: RatingRow): Rating {
     id: row.id,
     userId: row.user_id,
     username: row.profiles?.username ?? null,
+    avatarPath: row.profiles?.avatar_path ?? null,
     releaseGroupMbid: row.release_group_mbid,
     score: Number(row.score), // Postgres numeric may arrive as a string
     review: row.review,

@@ -16,6 +16,13 @@
   overflow-wrap: anywhere;
 }
 
+// The owner's picture sits in the line of text ("by [picture] andrej · 3 albums").
+.owner-avatar {
+  display: inline-block;
+  margin-inline-end: var(--space-1);
+  vertical-align: middle;
+}
+
 // Keep the line breaks the owner typed.
 .description {
   max-width: 60rem;

@@ -30,6 +30,8 @@ export interface ListDetails {
   userId: string;
   /** The owner's username. null only if the profile is missing. */
   username: string | null;
+  /** The owner's picture (path in Storage), from the same profile join. */
+  avatarPath: string | null;
   title: string;
   description: string | null;
   createdAt: string;
@@ -124,7 +126,7 @@ interface ListRow {
   description: string | null;
   created_at: string;
   updated_at: string;
-  profiles: { username: string } | null;
+  profiles: { username: string; avatar_path: string | null } | null;
   list_items: ItemRow[] | null;
 }
 
@@ -136,9 +138,9 @@ interface SummaryRow {
   list_items: { release_group_mbid: string; album_title: string; position: number }[] | null;
 }
 
-/** The list, its owner's username (user_id -> profiles) and its items (list_items -> lists). */
+/** The list, its owner's username and picture (user_id -> profiles) and its items (list_items -> lists). */
 const LIST_COLUMNS =
-  'id, user_id, title, description, created_at, updated_at, profiles(username), ' +
+  'id, user_id, title, description, created_at, updated_at, profiles(username, avatar_path), ' +
   'list_items(release_group_mbid, position, note, album_title, album_artist, album_year)';
 
 /** Enough of each item to count them and pick the first one's cover. */
@@ -192,6 +194,7 @@ export class ListsService {
       id: row.id,
       userId: row.user_id,
       username: row.profiles?.username ?? null,
+      avatarPath: row.profiles?.avatar_path ?? null,
       title: row.title,
       description: row.description,
       createdAt: row.created_at,

@@ -1,9 +1,56 @@
 // Profile page. Only theme and context variables.
 
+// Picture with the name and details next to it. The bio and "Edit profile" go under both on
+// phones (next to a 6rem picture there'd be ~12 characters per line), and next to the picture,
+// under the name, from 640px.
+.profile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'avatar name'
+    'more more';
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+
+  @media (min-width: 640px) {
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'avatar name'
+      'avatar more';
+    row-gap: var(--space-2);
+  }
+}
+
+.profile__avatar {
+  grid-area: avatar;
+}
+
+.profile__name {
+  grid-area: name;
+  min-width: 0;
+}
+
+.profile__more {
+  grid-area: more;
+  min-width: 0;
+}
+
 .profile h1 {
   margin: 0;
   font-size: clamp(1.75rem, 4vw, 2.5rem);
   overflow-wrap: anywhere;
+}
+
+// Keep the line breaks the user typed (pre-line: breaks kept, runs of spaces collapsed).
+.bio {
+  max-width: 60ch;
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.bio + .edit-profile {
+  margin-top: var(--space-3);
 }
 
 .meta {
@@ -181,6 +228,12 @@
 .titlebar-skeleton {
   width: 40%;
   opacity: 0.5;
+}
+
+.avatar-skeleton {
+  flex-shrink: 0;
+  width: var(--avatar-size-large);
+  height: var(--avatar-size-large);
 }
 
 .skeleton-line.heading {

@@ -3,10 +3,11 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AuthService } from './core/auth.service';
+import { Avatar } from './shared/avatar/avatar';
 import { VaporBackground } from './shared/vapor-background/vapor-background';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, VaporBackground],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, VaporBackground, Avatar],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',

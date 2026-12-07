@@ -13,7 +13,14 @@ export interface Profile {
   id: string;
   username: string;
   created_at: string;
+  /** Optional text about the user, up to MAX_BIO_LENGTH (010_profile_personalization.sql). */
+  bio: string | null;
+  /** The picture's path in the "avatars" Storage bucket, or null (010_profile_personalization.sql). */
+  avatar_path: string | null;
 }
+
+/** The columns of a Profile, for every query that loads one. */
+export const PROFILE_COLUMNS = 'id, username, created_at, bio, avatar_path';
 
 /** Result of sign up / log in / log out: ok, or a message to show the user. */
 export type AuthResult = { ok: true } | { ok: false; error: string };
@@ -104,6 +111,17 @@ export class AuthService {
     return error ? fail(authErrorMessage(error, 'login')) : OK;
   }
 
+  /**
+   * Called after the logged-in user edits their profile (ProfilesService.updateMyProfile), so the
+   * nav shows the new picture at once instead of after the next page load.
+   * Ignored if it isn't the logged-in user's profile (e.g. logged out meanwhile).
+   */
+  profileChanged(profile: Profile): void {
+    if (profile.id === this._user()?.id) {
+      this._profile.set(profile);
+    }
+  }
+
   private async isUsernameTaken(username: string): Promise<boolean> {
     const { data, error } = await this.supabase.from('profiles').select('id').eq('username', username).maybeSingle();
     // If the check itself fails, let sign-up try; the database will refuse a duplicate anyway.
@@ -152,7 +170,7 @@ export class AuthService {
   private async fetchProfile(userId: string): Promise<Profile | null> {
     const { data, error } = await this.supabase
       .from('profiles')
-      .select('id, username, created_at')
+      .select(PROFILE_COLUMNS)
       .eq('id', userId)
       .maybeSingle();
     if (error) {

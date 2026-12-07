@@ -30,6 +30,7 @@ import {
   MAX_LIST_TITLE_LENGTH,
   MAX_NOTE_LENGTH,
 } from '../../core/lists.service';
+import { Avatar } from '../../shared/avatar/avatar';
 import { Cover } from '../../shared/cover/cover';
 import { Win95Window } from '../../shared/window/window';
 import { ReleaseGroupListSkeleton } from '../artist/release-group-list-skeleton/release-group-list-skeleton';
@@ -68,7 +69,7 @@ const idOf = (item: ListItem) => item.releaseGroupMbid;
  * Everything comes from Supabase (the albums' snapshots), so no MusicBrainz requests.
  */
 @Component({
-  imports: [RouterLink, DatePipe, CdkDropList, CdkDrag, CdkDragHandle, Cover, Win95Window, ReleaseGroupListSkeleton],
+  imports: [RouterLink, DatePipe, CdkDropList, CdkDrag, CdkDragHandle, Cover, Win95Window, ReleaseGroupListSkeleton, Avatar],
   selector: 'app-list',
   styleUrl: './list.scss',
   templateUrl: './list.html',

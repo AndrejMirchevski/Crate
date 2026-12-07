@@ -29,6 +29,7 @@ const list = (extra: Partial<ListDetails> = {}): ListDetails => ({
   id: LIST_ID,
   userId: OWNER.id,
   username: 'andrej',
+  avatarPath: null,
   title: 'Best of 1997',
   description: 'Line one\nLine two',
   createdAt: '2026-12-01T10:00:00Z',
@@ -92,7 +93,14 @@ describe('List page', () => {
       await fixture.whenStable();
     };
     await settle();
-    const text = (selector: string) => el.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    /** The text a screen reader reads: without aria-hidden parts (e.g. the letter on a generated avatar). */
+    const text = (selector: string) => {
+      const found = el.querySelector(selector);
+      if (!found) return '';
+      const copy = found.cloneNode(true) as HTMLElement;
+      copy.querySelectorAll('[aria-hidden="true"]').forEach((hidden) => hidden.remove());
+      return copy.textContent!.replace(/\s+/g, ' ').trim();
+    };
     const titles = () => [...el.querySelectorAll('.album-title')].map((a) => a.textContent!.trim());
     const numbers = () => [...el.querySelectorAll('.number')].map((n) => n.textContent!.trim());
     const row = (id: string) => el.querySelector<HTMLElement>(`li[data-mbid="${id}"]`)!;
@@ -129,6 +137,7 @@ describe('List page', () => {
       expect(getList).toHaveBeenCalledWith(LIST_ID);
       expect(text('h1')).toBe('Best of 1997');
       expect(text('.list-header .meta')).toBe('by andrej · 3 albums · created Dec 1, 2026');
+      expect(el.querySelector('.list-header .meta app-avatar')).not.toBeNull(); // the owner's picture
       expect(el.querySelector('.list-header .meta a')!.getAttribute('href')).toBe('/user/andrej');
       // Line breaks are kept by CSS (pre-line); the text is shown as text, never as HTML.
       expect(el.querySelector('.description')!.textContent).toBe('Line one\nLine two');

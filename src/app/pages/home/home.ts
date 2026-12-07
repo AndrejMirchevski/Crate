@@ -20,6 +20,7 @@ import { ArtistSearchResult, ReleaseGroup } from '../../core/musicbrainz.models'
 import { countryName, formatLifeSpan } from '../../core/musicbrainz.utils';
 import { ProfilesService, UserSearchResult } from '../../core/profiles.service';
 import { RatingsError } from '../../core/ratings.service';
+import { Avatar } from '../../shared/avatar/avatar';
 import { Cover } from '../../shared/cover/cover';
 import { Win95Window } from '../../shared/window/window';
 
@@ -80,7 +81,7 @@ const messageOf = (error: unknown): string =>
     : 'Something went wrong. Please try again.';
 
 @Component({
-  imports: [RouterLink, DatePipe, Cover, Win95Window],
+  imports: [RouterLink, DatePipe, Cover, Win95Window, Avatar],
   selector: 'app-home',
   styleUrl: './home.scss',
   templateUrl: './home.html',
