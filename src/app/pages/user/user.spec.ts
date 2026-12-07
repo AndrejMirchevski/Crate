@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { computed, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { LONG_REVIEW_LENGTH, User, sortRatings } from './user';
 import { AuthService, AuthUser, Profile } from '../../core/auth.service';
 import { ProfilesService } from '../../core/profiles.service';
 import { RatingsError, RatingsService, UserRating } from '../../core/ratings.service';
 import { TrackRatingsService, UserTrackRating } from '../../core/track-ratings.service';
+import { ListSummary, ListsError, ListsService } from '../../core/lists.service';
 
 const ANDREJ: Profile = { id: 'u-andrej', username: 'andrej', created_at: '2026-03-15T10:00:00Z' };
 const MARIA: Profile = { id: 'u-maria', username: 'maria', created_at: '2026-06-01T10:00:00Z' };
@@ -33,6 +34,16 @@ const trackRating = (id: string, extra: Partial<UserTrackRating> = {}): UserTrac
   ...extra,
 });
 
+const listSummary = (id: string, extra: Partial<ListSummary> = {}): ListSummary => ({
+  id,
+  title: `List ${id}`,
+  description: null,
+  createdAt: '2026-11-01T10:00:00Z',
+  itemCount: 2,
+  firstAlbum: { releaseGroupMbid: `mbid-${id}`, title: `Album ${id}` },
+  ...extra,
+});
+
 function deferred<T>() {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((res) => (resolve = res));
@@ -43,6 +54,8 @@ describe('User page', () => {
   let getByUsername: ReturnType<typeof vi.fn>;
   let getUserRatings: ReturnType<typeof vi.fn>;
   let getUserTrackRatings: ReturnType<typeof vi.fn>;
+  let getUserLists: ReturnType<typeof vi.fn>;
+  let createList: ReturnType<typeof vi.fn>;
   const me = signal<AuthUser | null>(null);
 
   beforeEach(() => {
@@ -50,12 +63,15 @@ describe('User page', () => {
     getByUsername = vi.fn(async (name: string) => ({ andrej: ANDREJ, maria: MARIA })[name.toLowerCase()] ?? null);
     getUserRatings = vi.fn(async () => [] as UserRating[]);
     getUserTrackRatings = vi.fn(async () => [] as UserTrackRating[]);
+    getUserLists = vi.fn(async () => [] as ListSummary[]);
+    createList = vi.fn(async (input: { title: string }) => listSummary('new', { title: input.title.trim(), itemCount: 0 }));
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: ProfilesService, useValue: { getByUsername } },
         { provide: RatingsService, useValue: { getUserRatings } },
         { provide: TrackRatingsService, useValue: { getUserTrackRatings } },
+        { provide: ListsService, useValue: { getUserLists, createList } },
         { provide: AuthService, useValue: { user: me, isLoggedIn: computed(() => me() !== null) } },
       ],
     });
@@ -427,14 +443,16 @@ describe('User page', () => {
       expect(tab('tracks').tabIndex).toBe(0);
       expect(tab('albums').tabIndex).toBe(-1);
 
+      await press('ArrowRight');
+      expect(document.activeElement).toBe(tab('lists'));
       await press('ArrowRight'); // wraps around
       expect(document.activeElement).toBe(tab('albums'));
       await press('End');
-      expect(document.activeElement).toBe(tab('tracks'));
+      expect(document.activeElement).toBe(tab('lists'));
       await press('Home');
       expect(document.activeElement).toBe(tab('albums'));
       await press('ArrowLeft'); // wraps the other way
-      expect(document.activeElement).toBe(tab('tracks'));
+      expect(document.activeElement).toBe(tab('lists'));
       el.remove();
     });
 
@@ -445,6 +463,91 @@ describe('User page', () => {
       expect(tab('tracks').getAttribute('aria-controls')).toBe('panel-tracks');
       expect(el.querySelector('#panel-tracks')!.getAttribute('aria-labelledby')).toBe('tab-tracks');
       expect(el.querySelector('#panel-tracks')!.getAttribute('role')).toBe('tabpanel');
+      expect(tab('lists').getAttribute('aria-controls')).toBe('panel-lists');
+      expect(el.querySelector('#panel-lists')!.getAttribute('aria-labelledby')).toBe('tab-lists');
+    });
+  });
+
+  describe('lists tab', () => {
+    it('loads the user’s lists with the profile and shows them when the tab is opened', async () => {
+      getUserLists.mockResolvedValue([
+        listSummary('l1', { title: 'Best of 1997', itemCount: 3, description: 'My favourites' }),
+        listSummary('l2', { title: 'Empty one', itemCount: 1, firstAlbum: null }),
+      ]);
+      const { el, openTab, text } = await open('andrej');
+      expect(getUserLists).toHaveBeenCalledWith('u-andrej');
+      expect(el.querySelector('.list-title')).toBeNull(); // not rendered until the tab is opened
+
+      await openTab('lists');
+      const links = [...el.querySelectorAll<HTMLAnchorElement>('.list-title')];
+      expect(links.map((a) => a.textContent!.trim())).toEqual(['Best of 1997', 'Empty one']);
+      expect(links[0].getAttribute('href')).toBe('/list/l1');
+      expect(text('.list-list li .meta')).toBe('3 albums · created Nov 1, 2026');
+      expect(text('.list-list li:nth-child(2) .meta')).toContain('1 album ·');
+      expect(text('.list-description')).toBe('My favourites');
+    });
+
+    it('has no sort dropdown (lists are newest first)', async () => {
+      getUserRatings.mockResolvedValue([rating('a')]);
+      getUserLists.mockResolvedValue([listSummary('l1')]);
+      const { el, openTab } = await open('andrej');
+      expect(el.querySelector('select')).not.toBeNull();
+      await openTab('lists');
+      expect(el.querySelector('select')).toBeNull();
+    });
+
+    it('says "No lists yet." and shows an error with "Try again" in its own tab', async () => {
+      getUserLists.mockRejectedValueOnce(new ListsError("Can't reach the server. Check your connection."));
+      const { el, openTab, text, settle } = await open('andrej');
+      await openTab('lists');
+      expect(text('#panel-lists [role="alert"]')).toBe("Can't reach the server. Check your connection.");
+      el.querySelector<HTMLButtonElement>('#panel-lists button')!.click();
+      await settle();
+      expect(text('#panel-lists .muted')).toBe('No lists yet.');
+    });
+
+    it('shows "New list" only on my own profile', async () => {
+      const theirs = await open('andrej');
+      await theirs.openTab('lists');
+      expect(theirs.el.querySelector('.new-list-button')).toBeNull();
+
+      me.set({ id: 'u-andrej', email: 'a@b.c' });
+      const mine = await open('andrej');
+      await mine.openTab('lists');
+      expect(mine.el.querySelector('.new-list-button')).not.toBeNull();
+    });
+
+    it('creates a list from the form and opens its page', async () => {
+      me.set({ id: 'u-andrej', email: 'a@b.c' });
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      const { el, openTab, settle } = await open('andrej');
+      await openTab('lists');
+      el.querySelector<HTMLButtonElement>('.new-list-button')!.click();
+      await settle();
+
+      const submit = el.querySelector<HTMLButtonElement>('.new-list button[type="submit"]')!;
+      expect(submit.disabled).toBe(true); // no title yet
+      const title = el.querySelector<HTMLInputElement>('#new-list-title')!;
+      title.value = 'Rainy days';
+      title.dispatchEvent(new Event('input'));
+      await settle();
+      el.querySelector('.new-list')!.dispatchEvent(new Event('submit'));
+      await settle();
+
+      expect(createList).toHaveBeenCalledWith({ title: 'Rainy days', description: '' });
+      expect(navigate).toHaveBeenCalledWith(['/list', 'new']);
+    });
+
+    it('shows the error in the form when creating fails', async () => {
+      me.set({ id: 'u-andrej', email: 'a@b.c' });
+      createList.mockRejectedValue(new ListsError('Titles can be at most 100 characters.'));
+      const { el, openTab, settle, text } = await open('andrej');
+      await openTab('lists');
+      el.querySelector<HTMLButtonElement>('.new-list-button')!.click();
+      await settle();
+      el.querySelector('.new-list')!.dispatchEvent(new Event('submit'));
+      await settle();
+      expect(text('.new-list [role="alert"]')).toBe('Titles can be at most 100 characters.');
     });
   });
 });

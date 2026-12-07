@@ -1,11 +1,18 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, Injector, afterNextRender, computed, effect, inject, input, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { catchError, defer, map, of, startWith, switchMap } from 'rxjs';
 import { AuthService, Profile } from '../../core/auth.service';
 import { CoverArtService } from '../../core/cover-art.service';
+import {
+  ListSummary,
+  ListsError,
+  ListsService,
+  MAX_LIST_DESCRIPTION_LENGTH,
+  MAX_LIST_TITLE_LENGTH,
+} from '../../core/lists.service';
 import { ProfilesService } from '../../core/profiles.service';
 import { RatingsError, RatingsService, UserRating, summarize } from '../../core/ratings.service';
 import { TrackRatingsService, UserTrackRating } from '../../core/track-ratings.service';
@@ -32,17 +39,23 @@ type TracksState =
   | { status: 'error'; message: string }
   | { status: 'done'; ratings: UserTrackRating[] };
 
+type ListsState =
+  | { status: 'idle' } // the profile isn't loaded yet
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'done'; lists: ListSummary[] };
+
 export type SortOrder = 'newest' | 'high' | 'low';
 
-/** The two lists on the profile: album ratings and song ratings. */
-export type RatingsTab = 'albums' | 'tracks';
-const TABS: readonly RatingsTab[] = ['albums', 'tracks'];
+/** The tabs on the profile: album ratings, song ratings and the user's lists. */
+export type RatingsTab = 'albums' | 'tracks' | 'lists';
+const TABS: readonly RatingsTab[] = ['albums', 'tracks', 'lists'];
 
 /** Reviews longer than this are collapsed until "Show more" is clicked. */
 export const LONG_REVIEW_LENGTH = 240;
 
 const messageOf = (error: unknown): string =>
-  error instanceof RatingsError ? error.message : 'Something went wrong. Please try again.';
+  error instanceof RatingsError || error instanceof ListsError ? error.message : 'Something went wrong. Please try again.';
 
 /**
  * Sorted copy (the list may be shared state): by date, or by score with the newest first among equals.
@@ -64,9 +77,12 @@ export class User {
   private readonly profiles = inject(ProfilesService);
   private readonly ratingsService = inject(RatingsService);
   private readonly trackRatings = inject(TrackRatingsService);
+  private readonly listsService = inject(ListsService);
+  private readonly router = inject(Router);
   private readonly coverArt = inject(CoverArtService);
   private readonly title = inject(Title);
   private readonly auth = inject(AuthService);
+  private readonly injector = inject(Injector);
 
   /** The username from /user/:username (route input binding). */
   readonly username = input.required<string>();
@@ -125,6 +141,22 @@ export class User {
     { initialValue: { status: 'idle' } as TracksState },
   );
 
+  /** Step 2c: their lists, also loaded at the same time. */
+  protected readonly listsState = toSignal(
+    toObservable(computed(() => ({ profile: this.profile(), reload: this.reloads() }))).pipe(
+      switchMap(({ profile }) =>
+        profile
+          ? defer(() => this.listsService.getUserLists(profile.id)).pipe(
+              map((lists): ListsState => ({ status: 'done', lists })),
+              catchError((error) => of<ListsState>({ status: 'error', message: messageOf(error) })),
+              startWith<ListsState>({ status: 'loading' }),
+            )
+          : of<ListsState>({ status: 'idle' }),
+      ),
+    ),
+    { initialValue: { status: 'idle' } as ListsState },
+  );
+
   protected readonly isMe = computed(() => {
     const profile = this.profile();
     return profile !== null && this.auth.user()?.id === profile.id;
@@ -143,10 +175,17 @@ export class User {
     return s.status === 'done' ? sortRatings(s.ratings, this.sort()) : [];
   });
 
-  /** The sort dropdown is only shown when the open tab has something to sort. */
-  protected readonly canSort = computed(() =>
-    this.tab() === 'albums' ? this.sortedRatings().length > 0 : this.sortedTracks().length > 0,
-  );
+  /** The sort dropdown is only shown when the open tab has something to sort (lists: always newest first). */
+  protected readonly canSort = computed(() => {
+    switch (this.tab()) {
+      case 'albums':
+        return this.sortedRatings().length > 0;
+      case 'tracks':
+        return this.sortedTracks().length > 0;
+      default:
+        return false;
+    }
+  });
 
   /** Number of ratings and average score given. */
   protected readonly summary = computed(() => {
@@ -156,6 +195,15 @@ export class User {
 
   protected readonly longReviewLength = LONG_REVIEW_LENGTH;
   protected readonly expanded = signal<ReadonlySet<string>>(new Set());
+
+  // "New list" on my own profile: a small form; saving opens the new list.
+  protected readonly maxListTitleLength = MAX_LIST_TITLE_LENGTH;
+  protected readonly maxListDescriptionLength = MAX_LIST_DESCRIPTION_LENGTH;
+  protected readonly newListOpen = signal(false);
+  protected readonly newListTitle = signal('');
+  protected readonly newListDescription = signal('');
+  protected readonly creatingList = signal(false);
+  protected readonly newListError = signal<string | null>(null);
 
   constructor() {
     effect(() => {
@@ -210,6 +258,38 @@ export class User {
 
   protected coverUrl(mbid: string): string {
     return this.coverArt.releaseGroupFront(mbid, 250);
+  }
+
+  protected openNewList(): void {
+    this.newListOpen.set(true);
+    this.newListError.set(null);
+    afterNextRender(() => document.getElementById('new-list-title')?.focus(), { injector: this.injector });
+  }
+
+  protected closeNewList(): void {
+    this.newListOpen.set(false);
+    afterNextRender(() => document.querySelector<HTMLElement>('.new-list-button')?.focus(), { injector: this.injector });
+  }
+
+  /** Creates the list, then opens its page (where albums are reordered and notes added). */
+  protected async createList(): Promise<void> {
+    this.creatingList.set(true);
+    this.newListError.set(null);
+    try {
+      const list = await this.listsService.createList({
+        title: this.newListTitle(),
+        description: this.newListDescription(),
+      });
+      await this.router.navigate(['/list', list.id]);
+    } catch (error) {
+      this.newListError.set(messageOf(error));
+    } finally {
+      this.creatingList.set(false);
+    }
+  }
+
+  protected valueOf(event: Event): string {
+    return (event.target as HTMLInputElement | HTMLTextAreaElement).value;
   }
 
   protected toggle(id: string): void {

@@ -1,0 +1,257 @@
+// List page. Only theme and context variables (src/styles/_theme.scss).
+
+// ---- Header window -------------------------------------------------------------------------------
+
+.list-header {
+  h1 {
+    margin: 0;
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+    overflow-wrap: anywhere;
+  }
+}
+
+.meta {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+// Keep the line breaks the owner typed.
+.description {
+  max-width: 60rem;
+  margin: var(--space-3) 0 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.edit-info {
+  margin-top: var(--space-3);
+}
+
+// A Windows "group box" (as the album page's rating form): a grooved frame around a form.
+.group-box,
+.note-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.group-box {
+  padding: var(--space-3);
+  border: var(--bevel-width) groove var(--color-win-highlight);
+}
+
+.form-heading {
+  margin: 0;
+  font-size: var(--font-size-title-small);
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-weight: 700;
+}
+
+input,
+textarea {
+  width: 100%;
+  font: inherit;
+  font-weight: 400;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--font-size-small);
+  color: var(--text-muted);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+// ---- Albums window ---------------------------------------------------------------------------------
+
+.items-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  margin-bottom: var(--space-2);
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.empty {
+  padding: var(--space-4) 0;
+  text-align: center;
+
+  p {
+    margin: var(--space-1) 0;
+  }
+}
+
+// Each row is a grid: rank (handle + number) | cover | title and artist, and below them the note
+// and the buttons. On phones those take the whole width (the first three columns leave too little
+// room); from 640px they sit under the title.
+.items > li {
+  display: grid;
+  grid-template-columns: auto var(--row-cover-size) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
+  // The row's own background, so the drag preview isn't see-through.
+  background-color: var(--color-win-face);
+}
+
+.item-extra {
+  grid-column: 1 / -1;
+  min-width: 0;
+
+  &:empty {
+    display: none; // a visitor's row without a note: no empty grid row
+  }
+
+  @media (min-width: 640px) {
+    grid-column: 3;
+  }
+}
+
+// From 640px the rank and cover take up both rows, so the note starts right under the artist.
+@media (min-width: 640px) {
+  .rank,
+  .items .row-cover {
+    grid-row: span 2;
+  }
+}
+
+.rank {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.drag-handle {
+  flex: 0 0 auto;
+  padding: 0 var(--space-1);
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--text-muted);
+  cursor: grab;
+  // Touch: the handle starts a drag instead of scrolling the page.
+  touch-action: none;
+  user-select: none;
+}
+
+.number {
+  flex: 0 0 auto;
+  min-width: 2.25rem;
+  padding-top: var(--space-1);
+  font-family: var(--font-pixel);
+  font-size: var(--font-size-pixel-large);
+  color: var(--text-score);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+// Keep the line breaks the owner typed.
+.note {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-small);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.note-form {
+  margin-top: var(--space-1);
+
+  label {
+    font-size: var(--font-size-small);
+  }
+}
+
+.item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+// ▲ / ▼: square buttons, big enough to hit on a phone.
+.icon-button {
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0;
+  line-height: 1;
+}
+
+.saving {
+  margin-top: var(--space-2);
+}
+
+.error-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+
+  .error {
+    margin: 0;
+  }
+}
+
+// ---- Drag and drop (classes added by the Angular CDK) -------------------------------------------------
+
+// The copy that follows the pointer: a small raised window.
+.cdk-drag-preview {
+  box-sizing: border-box;
+  padding: var(--space-2) var(--space-3);
+  list-style: none;
+  border: var(--bevel-width) solid;
+  border-color: var(--bevel-raised-light) var(--bevel-raised-dark) var(--bevel-raised-dark) var(--bevel-raised-light);
+  box-shadow: var(--shadow-window);
+}
+
+// Where the album will land: a sunken empty slot.
+.cdk-drag-placeholder {
+  background-color: var(--color-win-highlight);
+  box-shadow: var(--shadow-sunken);
+
+  > * {
+    visibility: hidden;
+  }
+}
+
+// The other rows slide out of the way; the dropped row slides into place. (Switched off with
+// every other animation under prefers-reduced-motion, in _base.scss.)
+.items.cdk-drop-list-dragging .item:not(.cdk-drag-placeholder),
+.cdk-drag-animating {
+  transition: transform var(--duration-reorder) ease-out;
+}
+
+.cdk-drop-list-dragging .drag-handle,
+.cdk-drag-preview .drag-handle {
+  cursor: grabbing;
+}
+
+// ---- Skeleton -------------------------------------------------------------------------------------
+
+.titlebar-skeleton {
+  width: 40%;
+  opacity: 0.5;
+}
+
+.skeleton-line.heading {
+  height: 2em; // like the h1
+  margin: 0 0 var(--space-3);
+}

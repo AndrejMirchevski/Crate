@@ -10,6 +10,7 @@ import { MusicBrainzService } from '../../core/musicbrainz.service';
 import { AuthService } from '../../core/auth.service';
 import { RatingsService } from '../../core/ratings.service';
 import { TrackRatingsService } from '../../core/track-ratings.service';
+import { ListsService } from '../../core/lists.service';
 
 const OK_COMPUTER = 'b1392450-e666-3926-a536-22c65f834433';
 const KID_A = 'b8048f24-c026-3398-b23a-b5e30716a5d5';
@@ -69,6 +70,8 @@ describe('Album page', () => {
         { provide: RatingsService, useValue: { getAlbumRatings } },
         // Same for the song ratings in the tracklist (tracklist.spec.ts).
         { provide: TrackRatingsService, useValue: { getForRecordings } },
+        // "Add to list" (add-to-list.spec.ts); logged out here, so it shows nothing.
+        { provide: ListsService, useValue: {} },
         { provide: AuthService, useValue: { user: signal(null), loading: signal(false), isLoggedIn: signal(false) } },
       ],
     });

@@ -9,6 +9,7 @@ import { MusicBrainzError } from '../../core/musicbrainz.errors';
 import { Release, ReleaseGroupDetails, ReleaseSummary } from '../../core/musicbrainz.models';
 import { MusicBrainzService } from '../../core/musicbrainz.service';
 import { isMbid, pickRelease } from '../../core/musicbrainz.utils';
+import { AddToList } from './add-to-list/add-to-list';
 import { AlbumRatings } from './album-ratings/album-ratings';
 import { Tracklist } from './tracklist/tracklist';
 import { Cover } from '../../shared/cover/cover';
@@ -31,7 +32,7 @@ const errorMessage = (error: unknown): string =>
   error instanceof MusicBrainzError ? error.message : 'Something went wrong. Please try again.';
 
 @Component({
-  imports: [RouterLink, NgTemplateOutlet, AlbumRatings, Tracklist, Cover, Win95Window],
+  imports: [RouterLink, NgTemplateOutlet, AddToList, AlbumRatings, Tracklist, Cover, Win95Window],
   selector: 'app-album',
   styleUrl: './album.scss',
   templateUrl: './album.html',

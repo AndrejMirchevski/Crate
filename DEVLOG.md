@@ -635,3 +635,77 @@
   Rating a song on a second album keeps the first album in the snapshot. The
   profile header's "N ratings" still counts album ratings only. Not yet tested
   against the real Supabase project (007 still has to be run).
+
+## 2026-12-07
+
+- Migration 007 was run on the real Supabase project; song ratings work and are committed.
+- User lists (the last feature from my proposal). Database
+  (`supabase/migrations/008_lists.sql`): `lists` (owner, title 1–100 characters, optional
+  description up to 1000, dates, `updated_at` trigger from 002) and `list_items` (list,
+  album, position, optional note up to 500, and a snapshot of title, artist and year so
+  the list page makes no MusicBrainz calls). Primary key (list, album), so an album is in
+  a list at most once. Deleting a user deletes their lists; deleting a list deletes its
+  items (cascades). RLS: everyone can read; only the owner can insert, update or delete.
+  Items have no user id of their own, so their policies check ownership through the list
+  (`exists (select 1 from lists where id = list_id and user_id = auth.uid())`). Grants as
+  before, by column: the client can't send a position, the dates, or move a list to
+  another user.
+- Positions: `unique (list_id, position)`, so the order is always well defined. It is
+  `deferrable initially immediate`, which makes Postgres check it at the end of each
+  statement instead of after each row; otherwise swapping two items in one UPDATE fails
+  halfway (both briefly have the same number). A new item gets max + 1 from a trigger
+  that first locks the list's row (`for update`), so two tabs adding at the same moment
+  wait for each other instead of picking the same number.
+- Reordering is one call: `reorder_list_items(list, ordered album ids)`, a Postgres
+  function. Why it's atomic: PostgREST runs each RPC call in one transaction, so if
+  anything fails the whole thing is rolled back and the list keeps its old order; the
+  positions are written by a single UPDATE (`unnest ... with ordinality` gives each album
+  its index); and the list row is locked first, so a second reorder or an add waits. It
+  first checks that the ids are exactly the list's albums (none missing, extra or twice);
+  if not, the page was out of date and it raises our own error code `CR409`. `security
+  invoker`, so RLS and the grants still apply: someone else's list can't be locked or
+  changed. The alternative, one UPDATE per item from the browser, could stop halfway.
+- `ListsService` (the only place that knows the two tables): get a list with its owner and
+  items, a user's lists (with count and first album, for the cover), my lists with "is
+  this album in it" (one query: the filter on `list_items.release_group_mbid` only filters
+  the embedded items, not the lists), create, edit, add album (`23505` = already there,
+  not an error), remove album, edit note, reorder. `ListsError` with a `kind` so the page
+  can tell "changed in another tab" apart.
+- List page `/list/:id`: title, owner link, count, date, description, and the numbered
+  albums (cover, title link, artist, year, note). The owner can edit the title and
+  description, add/edit notes, remove albums and reorder, by drag and drop (Angular CDK,
+  `@angular/cdk`, only the ⠿ handle starts a drag) or with ▲/▼ buttons for the keyboard.
+  A move shows at once (a `linkedSignal`) and is saved by an RxJS pipeline: `debounce`
+  (a drop saves at once, button clicks wait 600 ms, so five clicks are one save), then
+  `concatMap` (one save at a time, in order). Nothing is saved if the order is back to
+  what the server has. A failed save puts the confirmed order back; for `CR409` there's a
+  "Reload" button. Removing waits until a pending order is saved (that order still
+  contains the album). Leaving the page completes the Subject, so a last move is still
+  saved (same trick as the song ratings). Focus stays on the moved album's button after a
+  move, moves to the next Remove after a removal, and a hidden live region announces
+  "Moved X to position 2 of 5". Skeleton, not-found and error dialogs, empty state.
+- The route is lazy-loaded (`loadComponent`): the CDK made the initial bundle 813 kB, over
+  the 800 kB budget. Now drag and drop is only in the list page's chunk (84 kB) and the
+  initial bundle is 732 kB.
+- Profile: a third tab, "Lists" (the keyboard wrapping now goes through three tabs). On
+  my own profile, "New list" opens a small form; creating opens the new list's page. No
+  sort dropdown on this tab: lists are newest first.
+- Album page: "Add to list" (logged in only) opens a panel with my lists, loaded only when
+  opened: "Add" or "✓ In this list" for each, and "Create and add" for a new list. If the
+  list is created but adding fails, the list still appears so I can try "Add" again.
+- Layout at 375px, checked with screenshots of a temporary preview page (deleted
+  afterwards): the handle, number and cover left too little room, so each row is now a CSS
+  grid where the note and buttons get the full width on phones and sit under the title
+  from 640px.
+- Tests: the reorder helpers (`moveItem`, `inOrder`, `sameOrder`), the service (one RPC
+  call with the whole order, no position on insert, error kinds), the list page (owner vs
+  visitor, burst of clicks saved once, drop saved at once, saves in order, rollback,
+  Reload, save on leave, focus, remove, notes, title), the profile's Lists tab and "Add
+  to list". My test mistakes: a disabled "Move up" can't be clicked until the page has
+  re-rendered, and again Angular removing the whitespace between a link and the text
+  after it.
+- Known limits: not yet tested against the real Supabase project (008 still has to be
+  run). There is no "delete list" yet. A list's `updated_at` only changes with its title
+  or description, not with its items. Snapshots don't update if MusicBrainz changes an
+  album's title. Dragging works with mouse and touch; keyboard users use the buttons.
+  The profile's heading still says "Your ratings" above all three tabs.

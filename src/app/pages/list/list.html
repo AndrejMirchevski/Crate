@@ -1,0 +1,237 @@
+@let state = loadState();
+
+<!-- Screen readers hear what a move, removal or save did (the eye sees it happen). -->
+<p class="visually-hidden" role="status">{{ announcement() }}</p>
+
+@if (state.status === 'loading') {
+  <!-- Skeleton in the shape of the page: the list's header window, then its albums. -->
+  <div class="window-stack">
+    <div role="status">
+      <span class="visually-hidden">Loading list…</span>
+      <div class="win95-window" aria-hidden="true">
+        <div class="win95-titlebar"><span class="skeleton skeleton-line titlebar-skeleton"></span></div>
+        <div class="win95-window__body">
+          <span class="skeleton skeleton-line heading" style="width: 16rem; max-width: 80%"></span>
+          <span class="skeleton skeleton-line" style="width: 12rem; max-width: 60%"></span>
+          <span class="skeleton skeleton-line" style="width: 24rem; max-width: 100%"></span>
+        </div>
+      </div>
+    </div>
+    <app-window caption="ALBUMS.LST" aria-hidden="true">
+      <h2>Albums</h2>
+      <app-release-group-list-skeleton label="" />
+    </app-window>
+  </div>
+} @else if (state.status === 'not-found') {
+  <app-window class="dialog" caption="ERROR_404.SYS" controls="close">
+    <p class="dialog__icon" aria-hidden="true">📂</p>
+    <h1>List not found</h1>
+    <p>There is no list with this address. It may have been deleted.</p>
+    <p><a routerLink="/">Back to the home page</a></p>
+  </app-window>
+} @else if (state.status === 'error') {
+  <app-window class="dialog" caption="ERROR.SYS" controls="close">
+    <p class="dialog__icon" aria-hidden="true">⚠️</p>
+    <p class="error" role="alert">{{ state.message }}</p>
+    <div class="dialog__actions">
+      <button type="button" (click)="reload()">Try again</button>
+    </div>
+  </app-window>
+} @else {
+  @let list = state.list;
+  @let shown = info()!;
+
+  <div class="window-stack">
+    <app-window caption="LIST_INFO.TXT">
+      @if (!editingInfo()) {
+        <header class="list-header">
+          <h1>{{ shown.title }}</h1>
+          <p class="meta">
+            by
+            @if (list.username) {
+              <a [routerLink]="['/user', list.username]">{{ list.username }}</a>
+            } @else {
+              an unknown user
+            }
+            · {{ items().length }} {{ items().length === 1 ? 'album' : 'albums' }} · created
+            <time [attr.datetime]="list.createdAt">{{ list.createdAt | date: 'mediumDate' }}</time>
+          </p>
+          @if (shown.description) {
+            <!-- Interpolation escapes HTML, so a description can't inject markup. -->
+            <p class="description">{{ shown.description }}</p>
+          }
+          @if (isOwner()) {
+            <button type="button" class="edit-info" (click)="startEditInfo()">Edit title and description</button>
+          }
+        </header>
+      } @else {
+        <form class="group-box info-form" (submit)="$event.preventDefault(); saveInfo()">
+          <h1 class="form-heading">Edit list</h1>
+          <label>
+            Title
+            <input
+              id="list-title-input"
+              type="text"
+              required
+              [value]="titleDraft()"
+              [attr.maxlength]="maxTitleLength"
+              (input)="titleDraft.set(valueOf($event))"
+            />
+          </label>
+          <label>
+            Description (optional)
+            <textarea
+              rows="4"
+              [value]="descriptionDraft()"
+              [attr.maxlength]="maxDescriptionLength"
+              (input)="descriptionDraft.set(valueOf($event))"
+            ></textarea>
+          </label>
+          <p class="hint">{{ descriptionDraft().length }} / {{ maxDescriptionLength }}</p>
+          @if (infoError()) {
+            <p class="error" role="alert">{{ infoError() }}</p>
+          }
+          <div class="buttons">
+            <button type="submit" [disabled]="savingInfo() || titleDraft().trim() === ''">
+              {{ savingInfo() ? 'Saving…' : 'Save' }}
+            </button>
+            <button type="button" (click)="cancelEditInfo()" [disabled]="savingInfo()">Cancel</button>
+          </div>
+        </form>
+      }
+    </app-window>
+
+    <app-window class="items-window" caption="ALBUMS.LST">
+      <div class="items-header">
+        <!-- tabindex -1: focus lands here when the last album is removed. -->
+        <h2 id="items-heading" tabindex="-1">Albums</h2>
+        @if (isOwner() && items().length > 1) {
+          <p class="hint">Drag <span aria-hidden="true">⠿</span> or use the arrow buttons to change the order.</p>
+        }
+      </div>
+
+      @if (items().length === 0) {
+        <div class="empty">
+          <p class="dialog__icon" aria-hidden="true">💿</p>
+          @if (isOwner()) {
+            <p>This list is empty.</p>
+            <p class="muted">Open an album and use “Add to list”. <a routerLink="/">Search for an album</a></p>
+          } @else {
+            <p>This list is empty.</p>
+          }
+        </div>
+      } @else {
+        <!--
+          cdkDropList / cdkDrag: Angular CDK drag and drop. Only the handle (⠿) starts a drag, so
+          links and buttons in a row still work normally. (cdkDropListDropped) fires once, on drop.
+          The preview stays inside the list (cdkDragPreviewContainer="parent"), so it keeps the
+          window's colours instead of being moved to <body>.
+        -->
+        <ol
+          class="items row-list"
+          aria-labelledby="items-heading"
+          cdkDropList
+          cdkDropListLockAxis="y"
+          [cdkDropListDisabled]="!isOwner() || moveDisabled()"
+          (cdkDropListDropped)="drop($event)"
+        >
+          @for (item of items(); track item.releaseGroupMbid; let i = $index, first = $first, last = $last) {
+            <li class="item" cdkDrag cdkDragPreviewContainer="parent" [attr.data-mbid]="item.releaseGroupMbid">
+              <span class="rank">
+                @if (isOwner()) {
+                  <!-- Mouse and touch only; keyboard users have the buttons below. -->
+                  <span class="drag-handle" cdkDragHandle aria-hidden="true">⠿</span>
+                }
+                <span class="number">{{ i + 1 }}.</span>
+              </span>
+              <span class="row-cover">
+                <app-cover [src]="coverUrl(item.releaseGroupMbid)" [albumTitle]="item.title" />
+              </span>
+
+              <div class="row-details">
+                <a class="row-title album-title" [routerLink]="['/album', item.releaseGroupMbid]">{{ item.title }}</a>
+                <span class="row-meta">
+                  {{ item.artist }}@if (item.year) {
+                    · {{ item.year }}
+                  }
+                </span>
+              </div>
+
+              <!-- Note and buttons: under the title on wide screens, full width on phones. -->
+              <div class="item-extra">
+                @if (editingNote() === item.releaseGroupMbid) {
+                  <form class="note-form" (submit)="$event.preventDefault(); saveNote(item)">
+                    <label>
+                      Note on {{ item.title }}
+                      <textarea
+                        rows="3"
+                        [value]="noteDraft()"
+                        [attr.maxlength]="maxNoteLength"
+                        (input)="noteDraft.set(valueOf($event))"
+                      ></textarea>
+                    </label>
+                    <p class="hint">{{ noteDraft().length }} / {{ maxNoteLength }}</p>
+                    @if (noteError()) {
+                      <p class="error" role="alert">{{ noteError() }}</p>
+                    }
+                    <div class="buttons">
+                      <button type="submit" [disabled]="savingNote()">{{ savingNote() ? 'Saving…' : 'Save note' }}</button>
+                      <button type="button" (click)="cancelNote(item)" [disabled]="savingNote()">Cancel</button>
+                    </div>
+                  </form>
+                } @else if (item.note) {
+                  <p class="note win95-inset">{{ item.note }}</p>
+                }
+
+                @if (isOwner()) {
+                  <!-- The album's title in each button's name: "Move up: OK Computer". -->
+                  <div class="item-actions">
+                    <button
+                      type="button"
+                      class="move-up icon-button"
+                      [disabled]="first || moveDisabled()"
+                      (click)="moveBy(item, -1)"
+                    >
+                      <span aria-hidden="true">▲</span><span class="visually-hidden">Move up: {{ item.title }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="move-down icon-button"
+                      [disabled]="last || moveDisabled()"
+                      (click)="moveBy(item, 1)"
+                    >
+                      <span aria-hidden="true">▼</span><span class="visually-hidden">Move down: {{ item.title }}</span>
+                    </button>
+                    @if (editingNote() !== item.releaseGroupMbid) {
+                      <button type="button" class="edit-note" (click)="startNote(item)">
+                        {{ item.note ? 'Edit note' : 'Add note' }}<span class="visually-hidden">: {{ item.title }}</span>
+                      </button>
+                    }
+                    <button type="button" class="remove" [disabled]="removeDisabled()" (click)="remove(item)">
+                      {{ removing() === item.releaseGroupMbid ? 'Removing…' : 'Remove' }}<span class="visually-hidden">: {{ item.title }}</span>
+                    </button>
+                  </div>
+                }
+              </div>
+            </li>
+          }
+        </ol>
+      }
+
+      @if (orderPending()) {
+        <p class="hint saving">Saving order…</p>
+      }
+      @if (orderError(); as error) {
+        <div class="error-box" role="alert">
+          <p class="error">{{ error.message }}</p>
+          @if (error.changed) {
+            <button type="button" (click)="reload()">Reload</button>
+          }
+        </div>
+      }
+      @if (itemError()) {
+        <p class="error" role="alert">{{ itemError() }}</p>
+      }
+    </app-window>
+  </div>
+}

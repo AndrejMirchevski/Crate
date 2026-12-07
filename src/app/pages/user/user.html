@@ -88,6 +88,17 @@
         >
           Tracks
         </button>
+        <button
+          type="button"
+          role="tab"
+          id="tab-lists"
+          aria-controls="panel-lists"
+          [attr.aria-selected]="tab() === 'lists'"
+          [tabIndex]="tab() === 'lists' ? 0 : -1"
+          (click)="selectTab('lists')"
+        >
+          Lists
+        </button>
       </div>
 
       <!-- Both panels always exist (aria-controls points at them); only the open one has content. -->
@@ -174,6 +185,81 @@
                       <app-star-rating [value]="rating.score" readonly />
                       <time [attr.datetime]="rating.createdAt">{{ rating.createdAt | date: 'mediumDate' }}</time>
                     </div>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        }
+      </div>
+
+      <div class="tab-panel" role="tabpanel" id="panel-lists" aria-labelledby="tab-lists" [hidden]="tab() !== 'lists'">
+        @if (tab() === 'lists') {
+          @if (isMe()) {
+            @if (!newListOpen()) {
+              <button type="button" class="new-list-button" (click)="openNewList()">New list</button>
+            } @else {
+              <!-- A Windows group box, like the rating form on album pages. -->
+              <form class="new-list" (submit)="$event.preventDefault(); createList()">
+                <h3>New list</h3>
+                <label>
+                  Title
+                  <input
+                    id="new-list-title"
+                    type="text"
+                    required
+                    [value]="newListTitle()"
+                    [attr.maxlength]="maxListTitleLength"
+                    (input)="newListTitle.set(valueOf($event))"
+                  />
+                </label>
+                <label>
+                  Description (optional)
+                  <textarea
+                    rows="3"
+                    [value]="newListDescription()"
+                    [attr.maxlength]="maxListDescriptionLength"
+                    (input)="newListDescription.set(valueOf($event))"
+                  ></textarea>
+                </label>
+                @if (newListError()) {
+                  <p class="error" role="alert">{{ newListError() }}</p>
+                }
+                <div class="form-buttons">
+                  <button type="submit" [disabled]="creatingList() || newListTitle().trim() === ''">
+                    {{ creatingList() ? 'Creating…' : 'Create list' }}
+                  </button>
+                  <button type="button" (click)="closeNewList()" [disabled]="creatingList()">Cancel</button>
+                </div>
+              </form>
+            }
+          }
+
+          @let lists = listsState();
+          @if (lists.status === 'loading' || lists.status === 'idle') {
+            <app-release-group-list-skeleton label="Loading lists…" [rows]="3" />
+          } @else if (lists.status === 'error') {
+            <p class="error" role="alert">{{ lists.message }}</p>
+            <button type="button" (click)="reload()">Try again</button>
+          } @else if (lists.lists.length === 0) {
+            <p class="muted">No lists yet.</p>
+          } @else {
+            <ul class="list-list row-list">
+              @for (list of lists.lists; track list.id) {
+                <li>
+                  <!-- The first album's cover; an empty list gets a generated one with its title. -->
+                  <span class="row-cover">
+                    <app-cover [src]="list.firstAlbum ? coverUrl(list.firstAlbum.releaseGroupMbid) : null" [albumTitle]="list.title" />
+                  </span>
+                  <div class="details row-details">
+                    <a class="list-title row-title" [routerLink]="['/list', list.id]">{{ list.title }}</a>
+                    <span class="meta row-meta">
+                      {{ list.itemCount }} {{ list.itemCount === 1 ? 'album' : 'albums' }} · created
+                      <time [attr.datetime]="list.createdAt">{{ list.createdAt | date: 'mediumDate' }}</time>
+                    </span>
+                    @if (list.description) {
+                      <p class="list-description">{{ list.description }}</p>
+                    }
                   </div>
                 </li>
               }

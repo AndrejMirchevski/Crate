@@ -120,6 +120,62 @@
   }
 }
 
+// ---- Lists tab ------------------------------------------------------------------------------------
+
+.new-list-button {
+  margin-bottom: var(--space-3);
+}
+
+// A Windows "group box", like the rating form on album pages.
+.new-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  border: var(--bevel-width) groove var(--color-win-highlight);
+
+  h3 {
+    margin: 0;
+  }
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    font-weight: 700;
+  }
+
+  input,
+  textarea {
+    width: 100%;
+    font: inherit;
+    font-weight: 400;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+}
+
+.form-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+// A short preview of the description: two lines (the whole text is on the list's page).
+.list-description {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--font-size-small);
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+
 // ---- Skeleton -------------------------------------------------------------------------------------
 
 .titlebar-skeleton {

@@ -1,0 +1,81 @@
+// "Add to list" on the album page (inside the album window). Only theme and context variables.
+
+:host {
+  display: block;
+  margin-top: var(--space-3);
+}
+
+// A Windows "group box", like the rating form.
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  border: var(--bevel-width) groove var(--color-win-highlight);
+
+  h2 {
+    margin: 0;
+    font-size: var(--font-size-body);
+  }
+}
+
+.my-lists {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-1) 0;
+    border-bottom: 1px solid var(--border-subtle);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  a {
+    min-width: 0;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+}
+
+.in-list {
+  font-size: var(--font-size-small);
+  color: var(--text-muted);
+}
+
+.new-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+
+  label {
+    font-weight: 700;
+  }
+}
+
+.new-list__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+
+  input {
+    flex: 1 1 12rem;
+    min-width: 0;
+    font: inherit;
+  }
+}
+
+.status {
+  margin: 0;
+  font-size: var(--font-size-small);
+  color: var(--text-muted);
+  // Not hidden when empty: a live region that starts as display: none isn't always announced.
+}

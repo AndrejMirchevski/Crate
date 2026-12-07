@@ -1,0 +1,74 @@
+@if (auth.isLoggedIn()) {
+  <!-- A disclosure: the button says whether the panel is open (aria-expanded). -->
+  <button
+    type="button"
+    class="toggle"
+    [attr.aria-expanded]="open()"
+    aria-controls="add-to-list-panel"
+    (click)="toggle()"
+  >
+    <span aria-hidden="true">＋</span> Add to list
+  </button>
+
+  @if (open()) {
+    <section id="add-to-list-panel" class="panel" aria-labelledby="add-to-list-heading">
+      <h2 id="add-to-list-heading">Add to one of your lists</h2>
+
+      @let state = loadState();
+      @if (state.status === 'loading' || state.status === 'closed') {
+        <div role="status">
+          <span class="visually-hidden">Loading your lists…</span>
+          <div aria-hidden="true">
+            @for (width of ['60%', '45%', '52%']; track $index) {
+              <span class="skeleton skeleton-line" [style.width]="width"></span>
+            }
+          </div>
+        </div>
+      } @else if (state.status === 'error') {
+        <p class="error" role="alert">{{ state.message }}</p>
+        <button type="button" (click)="reload()">Try again</button>
+      } @else {
+        @if (myLists().length === 0) {
+          <p class="muted">You don't have any lists yet. Create one below.</p>
+        } @else {
+          <ul class="my-lists">
+            @for (list of myLists(); track list.id) {
+              <li>
+                <a [routerLink]="['/list', list.id]">{{ list.title }}</a>
+                @if (list.containsAlbum) {
+                  <span class="in-list"><span aria-hidden="true">✓</span> In this list</span>
+                } @else {
+                  <button type="button" (click)="add(list)" [disabled]="busy() !== null">
+                    {{ busy() === list.id ? 'Adding…' : 'Add' }}<span class="visually-hidden"> to {{ list.title }}</span>
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        }
+
+        <form class="new-list" (submit)="$event.preventDefault(); createAndAdd()">
+          <label for="add-to-new-list">New list</label>
+          <div class="new-list__row">
+            <input
+              id="add-to-new-list"
+              type="text"
+              placeholder="List title"
+              [value]="newTitle()"
+              [attr.maxlength]="maxTitleLength"
+              (input)="onTitleInput($event)"
+            />
+            <button type="submit" [disabled]="busy() !== null || newTitle().trim() === ''">
+              {{ busy() === 'new' ? 'Creating…' : 'Create and add' }}
+            </button>
+          </div>
+        </form>
+      }
+
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      <p class="status" role="status">{{ status() }}</p>
+    </section>
+  }
+}

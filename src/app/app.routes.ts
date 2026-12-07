@@ -16,6 +16,14 @@ export const routes: Routes = [
   { path: 'album/:mbid', component: Album, title: 'Album · Crate' },
   { path: 'artist/:mbid', component: Artist, title: 'Artist · Crate' },
   { path: 'user/:username', component: User, title: 'User · Crate' },
+  // Lazy-loaded: the list page is the only one that uses the CDK's drag and drop, so that code
+  // goes into its own chunk, downloaded when a list is first opened (keeps the initial bundle
+  // under its budget).
+  {
+    path: 'list/:id',
+    loadComponent: () => import('./pages/list/list').then((m) => m.ListPage),
+    title: 'List · Crate',
+  },
   { path: 'charts', component: Charts, title: 'Charts · Crate' },
   { path: 'new', component: NewReleases, title: 'New releases · Crate' },
   // Logged-in users only; others are sent to /login?returnUrl=/for-you.
