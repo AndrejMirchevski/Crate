@@ -932,3 +932,26 @@
   is stored, so if an album enters or leaves the top 20 during the day, the album of the day can
   change. The best song only counts songs rated on this album, not on a compilation that has the same
   recording. Ratings from before 006 have no release date, so they don't count as new releases.
+- Migration 011 was run on the real Supabase project; the home page and album of the day work and
+  are committed.
+- Album of the day is now a weighted pick (`supabase/migrations/012_album_of_the_day_weighted.sql`,
+  `create or replace`, so the grants stay and the app doesn't change). Same candidates and same
+  highest-rated song as 011; only the choice is different. Each candidate's weight is
+  `max(max(average - 2, 0)^2 * ln(1 + ratings), 0.1)`, and its chance is its weight divided by the
+  sum of the weights. Quality counts most (squared), more ratings help slowly (the logarithm), and
+  0.1 keeps every candidate possible. The `max(average - 2, 0)` fixes a flaw in the first idea,
+  `(average - 2)^2`: below 2 stars the square grows again, so a 0.5 album would have weighed more
+  than a 3.0 one.
+- The draw: the first 8 hex digits of `md5('YYYY-MM-DD')` (UTC date) divided by 2^32 give a number
+  r from 0 to 1, the same for everyone that day. The candidates are lined up by album id with a
+  running total of their weights (a window function), and the first whose running total passes
+  r * total wins. Weights are `numeric`, so the sums are exact.
+- Example: ROSEBUD 5.00 (2 ratings) weighs 9 * ln 3 = 9.89, Perfecth 3.00 (2 ratings) 1 * ln 3 =
+  1.10. If they are the only candidates: 90% and 10%, about 9 days out of 10 for ROSEBUD.
+- Trade-offs: days are independent draws, so an album can repeat on consecutive days (011 never
+  did while the top 20 stayed the same). And any rating added, changed or removed on a candidate
+  moves the boundaries, so today's album can change during the day; 011 only changed if an album
+  entered or left the top 20. Storing each day's pick would prevent that.
+- Tests: no change. The app's tests fake the database function and its columns are the same; the
+  weighting is only in SQL and has no automated test.
+- Migration 012 was run on the real Supabase project; the weighted album of the day works.

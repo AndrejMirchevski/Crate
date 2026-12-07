@@ -27,7 +27,7 @@ export interface AlbumOfTheDay {
   topSong: TopSong | null;
 }
 
-/** One row of album_of_the_day() (011_album_of_the_day.sql). */
+/** One row of album_of_the_day() (the columns are from 011_album_of_the_day.sql). */
 interface AlbumOfTheDayRow {
   day: string;
   release_group_mbid: string;
@@ -46,7 +46,7 @@ interface AlbumOfTheDayRow {
 
 /**
  * "Album of the day" for the home page. The picking happens in the database, in ONE function
- * (album_of_the_day, migration 011): this service only calls it. No MusicBrainz calls.
+ * (album_of_the_day, migrations 011 and 012): this service only calls it. No MusicBrainz calls.
  */
 @Injectable({ providedIn: 'root' })
 export class AlbumOfTheDayService {
