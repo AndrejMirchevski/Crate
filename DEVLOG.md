@@ -955,3 +955,58 @@
 - Tests: no change. The app's tests fake the database function and its columns are the same; the
   weighting is only in SQL and has no automated test.
 - Migration 012 was run on the real Supabase project; the weighted album of the day works.
+
+## 2026-12-08
+
+- A real home page, step 2 of 3: likes on reviews. Database (`supabase/migrations/013_review_likes.sql`):
+  `review_likes` (user, rating, created_at), primary key (user, rating) so one like per user per review.
+  Deleting a user or a rating deletes its likes (cascades). An index on `rating_id` for the counts (the
+  primary key starts with `user_id`, so it can't help there). RLS: everyone can read; insert and delete
+  only your own (`auth.uid() = user_id`); no update. Grants as before: `insert (user_id, rating_id)`, so
+  the date comes from the database.
+- "You can't like your own review" and "only reviews with text" depend on the RATING's row, which a
+  check constraint can't see (it only sees its own row), so a `before insert` trigger looks the rating up
+  and raises our own codes (`CR403`, `CR422`, `CR404` if it's gone). If an author clears their review
+  text, an `after update of review` trigger deletes its likes (a later review starts from 0). Both
+  triggers are `security definer`: the delete removes OTHER users' likes, which RLS wouldn't let the
+  author do, and the check reads the rating `for share`, which needs update rights on it. That lock
+  closes a race: a like and the author clearing the text at the same moment. The author's update waits
+  for the like to commit (then deletes it), or the like waits for the update (then sees no text and is
+  refused). Trigger functions can't be called directly, and each does one fixed thing.
+- Counts in the same query as the reviews: `like_count:review_likes(count)` (PostgREST counts embedded
+  rows), plus, when logged in, `my_like:review_likes(user_id)` filtered with `.eq('my_like.user_id', me)`.
+  That filter only narrows the embedded rows, so every review comes back with `[]` or my like. One request
+  for the whole album or profile, never one per review.
+- Gotcha: with `review_likes` linking `ratings` and `profiles`, PostgREST sees two ways from ratings to
+  profiles (the reviewer, and "the people who liked it"), so the plain `profiles(...)` embed would fail
+  as ambiguous. It now names the foreign key: `profiles!ratings_user_id_fkey(...)`.
+- `ReviewLikesService` (like, unlike; the only place that writes the table). Liking twice (`23505`, e.g.
+  in another tab) isn't an error.
+- `<app-like-button>` (`shared/like-button`), on album page reviews and profile reviews:
+  - Logged in, someone else's review: a real `<button>` with `aria-pressed` (so Enter and Space work and a
+    screen reader says "pressed"), and the count next to it. Its name stays "Like" in both states.
+    `aria-label` says whose review ("Like maria’s review", "Like review of OK Computer") and starts with
+    the visible "Like" (WCAG 2.5.3). Pressed looks sunken, like the search tabs, with a magenta heart
+    (theme variable `--like-heart`, 5.0:1 on the button grey, 6.8:1 pressed).
+  - My own review: only "♥ N likes", once there are any. Logged out: the count and "Log in to like" (back
+    to the same page), hidden while the session is being checked.
+  - A click shows at once (two `linkedSignal`s: shown and confirmed), and the count is the loaded count
+    with my like swapped. Saving is the tracklist's pipeline: `debounceTime(400)` (like-unlike-like is one
+    save; like-unlike is none), then `concatMap` (saves in order). A failed save goes back to the
+    confirmed state with an alert, unless I clicked again since. Leaving completes the Subject, so a last
+    click is still saved.
+- Whether I liked a review depends on who is looking, so the album and profile ratings now also reload
+  on log in and log out. To avoid loading once as "logged out" and again on every refresh, they wait
+  while the saved session is checked (`viewerId` in `auth.service.ts`: an id, null, or undefined = not
+  known yet).
+- Checked at 375px with a scratch page using the built global styles (pressed, not pressed, error, own
+  review, logged out): the row wraps and the error goes on its own line.
+- Tests: the service (insert/delete, 23505, error codes), `RatingsService` (the count and my like in the
+  same request, nothing about my like when logged out, the named foreign key), the button (pressed state,
+  instant count, one save per burst, none for a round trip, order, rollback, not undoing a newer click,
+  save on leave, own review, logged out) and both pages (where the button appears, waiting for the
+  session, reloading on log in/out). The SQL triggers have no automated test.
+- Known limits: not yet tested against the real Supabase project (013 has to be run; until then every
+  ratings query fails, because it asks for `review_likes`). To check after running it: liking my own
+  review should fail with CR403, and `select conname from pg_constraint where conrelid = 'public.ratings'::regclass;`
+  should list `ratings_user_id_fkey`. Editing a review's text keeps its likes. No list of who liked a review.

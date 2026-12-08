@@ -97,6 +97,13 @@
         </header>
         <!-- Interpolation escapes HTML, so a review can't inject markup or scripts. -->
         <p class="review-text">{{ rating.review }}</p>
+        <app-like-button
+          [ratingId]="rating.id"
+          [authorId]="rating.userId"
+          [count]="rating.likeCount"
+          [liked]="rating.likedByMe"
+          [label]="'Like ' + (rating.username ? rating.username + '’s review' : 'this review')"
+        />
       </article>
     } @empty {
       <p class="muted">No reviews yet.</p>

@@ -5,6 +5,8 @@ import { AlbumRatings, albumSnapshot } from './album-ratings';
 import { AuthService, AuthUser } from '../../../core/auth.service';
 import { ReleaseGroupDetails } from '../../../core/musicbrainz.models';
 import { Rating, RatingsError, RatingsService } from '../../../core/ratings.service';
+import { ReviewLikesService } from '../../../core/review-likes.service';
+import { LIKE_SAVE_DELAY_MS } from '../../../shared/like-button/like-button';
 
 const MBID = 'b1392450-e666-3926-a536-22c65f834433';
 const OTHER_MBID = 'b8048f24-c026-3398-b23a-b5e30716a5d5';
@@ -34,6 +36,8 @@ const rating = (extra: Partial<Rating>): Rating => ({
   review: null,
   createdAt: '2026-11-30T12:00:00Z',
   updatedAt: '2026-11-30T12:00:00Z',
+  likeCount: 0,
+  likedByMe: false,
   ...extra,
 });
 
@@ -49,6 +53,7 @@ describe('AlbumRatings', () => {
   let getAlbumRatings: ReturnType<typeof vi.fn>;
   let save: ReturnType<typeof vi.fn>;
   let deleteRating: ReturnType<typeof vi.fn>;
+  let like: ReturnType<typeof vi.fn>;
   const user = signal<AuthUser | null>(null);
   const loading = signal(false);
 
@@ -58,11 +63,14 @@ describe('AlbumRatings', () => {
     getAlbumRatings = vi.fn(async () => [] as Rating[]);
     save = vi.fn();
     deleteRating = vi.fn(async () => undefined);
+    like = vi.fn(async () => undefined);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: RatingsService, useValue: { getAlbumRatings, save, delete: deleteRating } },
         { provide: AuthService, useValue: { user, loading, isLoggedIn: computed(() => user() !== null) } },
+        { provide: ReviewLikesService, useValue: { like, unlike: vi.fn(async () => undefined) } },
+        { provide: LIKE_SAVE_DELAY_MS, useValue: 0 },
       ],
     });
   });
@@ -168,6 +176,75 @@ describe('AlbumRatings', () => {
       const { el } = await open();
       expect(el.querySelector('form')).toBeNull();
       expect(el.querySelector('.login-to-rate')).toBeNull();
+    });
+  });
+
+  describe('likes on reviews', () => {
+    const reviewsWithLikes = () => [
+      rating({ userId: 'maria', username: 'maria', review: 'Great.', likeCount: 2, likedByMe: true, createdAt: '2026-11-20T10:00:00Z' }),
+      rating({ userId: 'me', username: 'me', review: 'Mine.', likeCount: 1, createdAt: '2026-11-10T10:00:00Z' }),
+      rating({ userId: 'quiet', username: 'quiet', review: null, likeCount: 0 }),
+    ];
+    const likeBars = (el: HTMLElement) => [...el.querySelectorAll('.review app-like-button')];
+
+    it('logged in: a "Like" toggle on other people’s reviews, only the count on mine, nothing without a review', async () => {
+      user.set(ME);
+      getAlbumRatings.mockResolvedValue(reviewsWithLikes());
+      const { el } = await open();
+      const [marias, mine] = likeBars(el);
+      expect(likeBars(el).length).toBe(2); // the rating without a review has none
+
+      const button = marias.querySelector('button')!;
+      expect(button.getAttribute('aria-label')).toBe('Like maria’s review');
+      expect(button.getAttribute('aria-pressed')).toBe('true');
+      expect(marias.querySelector('.like-count')!.textContent!.trim()).toBe('2 likes');
+
+      expect(mine.querySelector('button')).toBeNull();
+      expect(mine.textContent!.replace(/\s+/g, ' ').trim()).toBe('♥ 1 like');
+    });
+
+    it('a click saves the like for that review', async () => {
+      user.set(ME);
+      getAlbumRatings.mockResolvedValue([rating({ id: 'r-maria', userId: 'maria', username: 'maria', review: 'Great.' })]);
+      const { el, settle } = await open();
+      el.querySelector<HTMLButtonElement>('.review app-like-button button')!.click();
+      await settle();
+      await settle();
+      expect(like).toHaveBeenCalledWith('r-maria');
+      expect(el.querySelector('.review .like-count')!.textContent!.trim()).toBe('1 like');
+    });
+
+    it('logged out: the count and "Log in to like"', async () => {
+      getAlbumRatings.mockResolvedValue(reviewsWithLikes());
+      const { el } = await open();
+      const [marias] = likeBars(el);
+      expect(marias.querySelector('button')).toBeNull();
+      expect(marias.textContent).toContain('2 likes');
+      expect(marias.querySelector('a')!.textContent!.trim()).toBe('Log in to like');
+    });
+
+    it('waits for the saved session before loading, so "did I like it" is right the first time', async () => {
+      loading.set(true);
+      const { settle } = await open();
+      expect(getAlbumRatings).not.toHaveBeenCalled();
+
+      user.set(ME); // the session was restored
+      await settle();
+      expect(getAlbumRatings).toHaveBeenCalledOnce();
+      loading.set(false); // the profile finished loading: same user, no second load
+      await settle();
+      expect(getAlbumRatings).toHaveBeenCalledOnce();
+    });
+
+    it('loads again on log in and log out, since "did I like it" depends on who is looking', async () => {
+      const { settle } = await open();
+      expect(getAlbumRatings).toHaveBeenCalledTimes(1);
+      user.set(ME);
+      await settle();
+      expect(getAlbumRatings).toHaveBeenCalledTimes(2);
+      user.set(null);
+      await settle();
+      expect(getAlbumRatings).toHaveBeenCalledTimes(3);
     });
   });
 

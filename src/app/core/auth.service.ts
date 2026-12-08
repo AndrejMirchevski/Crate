@@ -37,6 +37,18 @@ interface SupabaseUserLike {
   email?: string;
 }
 
+/**
+ * Who is looking at the page, for data that depends on it (e.g. "did I like this review"):
+ * the user's id, null when logged out, or undefined while the saved session is still being
+ * checked (on a page load), so a page doesn't load once as "logged out" and again a moment later.
+ * After a log in, the user is set before `loading` turns on again, so it doesn't go back to undefined.
+ */
+export function viewerId(auth: Pick<AuthService, 'user' | 'loading'>): string | null | undefined {
+  const user = auth.user();
+  if (user) return user.id;
+  return auth.loading() ? undefined : null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly supabase = inject(SupabaseService).client;

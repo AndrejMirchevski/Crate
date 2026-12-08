@@ -3,7 +3,7 @@ import { Component, computed, inject, input, linkedSignal, signal } from '@angul
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, defer, map, of, startWith, switchMap } from 'rxjs';
-import { AuthService } from '../../../core/auth.service';
+import { AuthService, viewerId } from '../../../core/auth.service';
 import { ReleaseGroupDetails } from '../../../core/musicbrainz.models';
 import {
   AlbumSnapshot,
@@ -14,6 +14,7 @@ import {
   summarize,
 } from '../../../core/ratings.service';
 import { Avatar } from '../../../shared/avatar/avatar';
+import { LikeButton } from '../../../shared/like-button/like-button';
 import { StarRating } from '../../../shared/star-rating/star-rating';
 
 type LoadState =
@@ -53,7 +54,7 @@ const messageOf = (error: unknown): string =>
  * Data comes from Supabase through RatingsService, not from MusicBrainz, so it doesn't use the queue.
  */
 @Component({
-  imports: [RouterLink, DatePipe, StarRating, Avatar],
+  imports: [RouterLink, DatePipe, StarRating, Avatar, LikeButton],
   selector: 'app-album-ratings',
   styleUrl: './album-ratings.scss',
   templateUrl: './album-ratings.html',
@@ -72,15 +73,25 @@ export class AlbumRatings {
   /** Bumped by "Try again" to load the ratings again. */
   private readonly reloads = signal(0);
 
+  /**
+   * Who is looking (an id, null, or undefined while the session is checked). The reviews come with
+   * "did I like it", so they load again when someone logs in or out. A computed of a string, so a
+   * new user object for the same user doesn't reload.
+   */
+  private readonly viewer = computed(() => viewerId(this.auth));
+
   /** Loading the album's ratings. switchMap: going to another album drops the old load. */
   protected readonly loadState = toSignal(
-    toObservable(computed(() => ({ mbid: this.mbid(), reload: this.reloads() }))).pipe(
-      switchMap(({ mbid }) =>
-        defer(() => this.ratingsService.getAlbumRatings(mbid)).pipe(
-          map((ratings): LoadState => ({ status: 'done', ratings })),
-          catchError((error) => of<LoadState>({ status: 'error', message: messageOf(error) })),
-          startWith<LoadState>({ status: 'loading' }),
-        ),
+    toObservable(computed(() => ({ mbid: this.mbid(), viewer: this.viewer(), reload: this.reloads() }))).pipe(
+      switchMap(({ mbid, viewer }) =>
+        // Not known yet who is looking: wait, rather than load once as logged out and again.
+        viewer === undefined
+          ? of<LoadState>({ status: 'loading' })
+          : defer(() => this.ratingsService.getAlbumRatings(mbid)).pipe(
+              map((ratings): LoadState => ({ status: 'done', ratings })),
+              catchError((error) => of<LoadState>({ status: 'error', message: messageOf(error) })),
+              startWith<LoadState>({ status: 'loading' }),
+            ),
       ),
     ),
     { initialValue: { status: 'loading' } as LoadState },

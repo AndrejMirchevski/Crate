@@ -170,6 +170,13 @@
                           {{ open ? 'Show less' : 'Show more' }}
                         </button>
                       }
+                      <app-like-button
+                        [ratingId]="rating.id"
+                        [authorId]="state.profile.id"
+                        [count]="rating.likeCount"
+                        [liked]="rating.likedByMe"
+                        [label]="'Like review of ' + rating.album.title"
+                      />
                     }
                   </div>
                 </li>

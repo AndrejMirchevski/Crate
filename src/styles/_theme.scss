@@ -97,6 +97,11 @@
   --score-on-dark: #ffc2e2; // light pink: 4.7:1 worst case on the dark background
   --score-on-window: #8a0f5c; // magenta on window grey: 5.0:1 (on white: 9.1:1)
 
+  // ---- Likes on reviews (src/app/shared/like-button) -------------------------------------------
+  // The heart on a pressed "Like" button. Buttons are always grey, so one value is enough:
+  // 6.8:1 on the pressed face (#dfdfdf), 5.0:1 on the normal one (#c0c0c0).
+  --like-heart: #8a0f5c;
+
   // ---- Lines and placeholders, per context ---------------------------------------------------
   --border-subtle-on-dark: rgb(221 211 250 / 25%);
   --border-subtle-on-window: #808080;

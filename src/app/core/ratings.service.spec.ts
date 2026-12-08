@@ -89,11 +89,12 @@ describe('RatingsService', () => {
 
   describe('getAlbumRatings', () => {
     it('asks for the album’s ratings with usernames and pictures (same join), newest first, and maps them', async () => {
-      fake.answer({ data: [row()], error: null });
+      fake.answer({ data: [row({ like_count: [{ count: 3 }], my_like: [{ user_id: 'user-1' }] })], error: null });
       const ratings = await service.getAlbumRatings(MBID);
 
       expect(fake.queries[0].table).toBe('ratings');
-      expect(String(fake.args(0, 'select')![0])).toContain('profiles(username, avatar_path)');
+      // The reviewer's foreign key is named: since 013 there is a second path to profiles (via review_likes).
+      expect(String(fake.args(0, 'select')![0])).toContain('profiles!ratings_user_id_fkey(username, avatar_path)');
       expect(fake.queries.length).toBe(1); // no extra request per reviewer for the pictures
       expect(fake.args(0, 'eq')).toEqual(['release_group_mbid', MBID]);
       expect(fake.args(0, 'order')).toEqual(['created_at', { ascending: false }]);
@@ -108,8 +109,42 @@ describe('RatingsService', () => {
           review: 'Great album',
           createdAt: '2026-12-01T10:00:00Z',
           updatedAt: '2026-12-01T10:00:00Z',
+          likeCount: 3,
+          likedByMe: true,
         },
       ]);
+    });
+
+    it('counts likes in the same request, and asks only for MY like (filtered on the embedded rows)', async () => {
+      fake.answer({ data: [row()], error: null });
+      await service.getAlbumRatings(MBID);
+
+      const select = String(fake.args(0, 'select')![0]);
+      expect(select).toContain('like_count:review_likes(count)');
+      expect(select).toContain('my_like:review_likes(user_id)');
+      const eqs = fake.queries[0].steps.filter(([m]) => m === 'eq').map(([, a]) => a);
+      expect(eqs).toContainEqual(['my_like.user_id', 'user-1']);
+      expect(fake.queries.length).toBe(1); // not one request per review
+    });
+
+    it('logged out: the counts, but no "my like" part', async () => {
+      user.set(null);
+      fake.answer({ data: [row({ like_count: [{ count: 2 }] })], error: null });
+      const [rating] = await service.getAlbumRatings(MBID);
+
+      const select = String(fake.args(0, 'select')![0]);
+      expect(select).toContain('like_count:review_likes(count)');
+      expect(select).not.toContain('my_like');
+      expect(fake.queries[0].steps.filter(([m]) => m === 'eq').length).toBe(1);
+      expect(rating.likeCount).toBe(2);
+      expect(rating.likedByMe).toBe(false);
+    });
+
+    it('a review nobody liked has 0 likes, not liked by me', async () => {
+      fake.answer({ data: [row({ like_count: [{ count: 0 }], my_like: [] })], error: null });
+      const [rating] = await service.getAlbumRatings(MBID);
+      expect(rating.likeCount).toBe(0);
+      expect(rating.likedByMe).toBe(false);
     });
 
     it('throws a RatingsError with a readable message', async () => {
@@ -135,6 +170,8 @@ describe('RatingsService', () => {
             album_year: 1997,
             album_type: 'Album',
             album_genres: ['alternative rock', 'art rock'],
+            like_count: [{ count: 4 }],
+            my_like: [],
           },
         ],
         error: null,
@@ -161,7 +198,15 @@ describe('RatingsService', () => {
             type: 'Album',
             genres: ['alternative rock', 'art rock'],
           },
+          likeCount: 4,
+          likedByMe: false,
         },
+      ]);
+      // The likes come in the same request; "my like" is filtered to the viewer (user-1), not the profile.
+      expect(String(fake.args(0, 'select')![0])).toContain('like_count:review_likes(count)');
+      expect(fake.queries[0].steps.filter(([m]) => m === 'eq').map(([, a]) => a)).toEqual([
+        ['user_id', 'user-9'],
+        ['my_like.user_id', 'user-1'],
       ]);
     });
 

@@ -8,6 +8,8 @@ import { ProfilesService } from '../../core/profiles.service';
 import { RatingsError, RatingsService, UserRating } from '../../core/ratings.service';
 import { TrackRatingsService, UserTrackRating } from '../../core/track-ratings.service';
 import { ListSummary, ListsError, ListsService } from '../../core/lists.service';
+import { ReviewLikesService } from '../../core/review-likes.service';
+import { LIKE_SAVE_DELAY_MS } from '../../shared/like-button/like-button';
 
 const ANDREJ: Profile = { id: 'u-andrej', username: 'andrej', created_at: '2026-03-15T10:00:00Z', bio: null, avatar_path: null };
 const MARIA: Profile = { id: 'u-maria', username: 'maria', created_at: '2026-06-01T10:00:00Z', bio: null, avatar_path: null };
@@ -19,6 +21,8 @@ const rating = (id: string, extra: Partial<UserRating> = {}): UserRating => ({
   review: null,
   createdAt: '2026-11-01T10:00:00Z',
   album: { title: `Album ${id}`, artist: 'Radiohead', year: 1997, type: 'Album', genres: [] },
+  likeCount: 0,
+  likedByMe: false,
   ...extra,
 });
 
@@ -58,9 +62,13 @@ describe('User page', () => {
   let createList: ReturnType<typeof vi.fn>;
   let updateMyProfile: ReturnType<typeof vi.fn>;
   const me = signal<AuthUser | null>(null);
+  const loading = signal(false);
+  let like: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     me.set(null);
+    loading.set(false);
+    like = vi.fn(async () => undefined);
     getByUsername = vi.fn(async (name: string) => ({ andrej: ANDREJ, maria: MARIA })[name.toLowerCase()] ?? null);
     getUserRatings = vi.fn(async () => [] as UserRating[]);
     getUserTrackRatings = vi.fn(async () => [] as UserTrackRating[]);
@@ -74,7 +82,9 @@ describe('User page', () => {
         { provide: RatingsService, useValue: { getUserRatings } },
         { provide: TrackRatingsService, useValue: { getUserTrackRatings } },
         { provide: ListsService, useValue: { getUserLists, createList } },
-        { provide: AuthService, useValue: { user: me, isLoggedIn: computed(() => me() !== null) } },
+        { provide: AuthService, useValue: { user: me, loading, isLoggedIn: computed(() => me() !== null) } },
+        { provide: ReviewLikesService, useValue: { like, unlike: vi.fn(async () => undefined) } },
+        { provide: LIKE_SAVE_DELAY_MS, useValue: 0 },
       ],
     });
   });
@@ -109,6 +119,62 @@ describe('User page', () => {
     };
     return { fixture, el, settle, text, titles, goTo, sortBy, songTitles, tab, openTab };
   };
+
+  describe('likes on reviews', () => {
+    const withReviews = () => [
+      rating('a', { review: 'Loved it.', likeCount: 3, likedByMe: true }),
+      rating('b', { review: null }),
+    ];
+
+    it("on someone else's profile: a Like toggle under each review (not under a bare score), named after the album", async () => {
+      me.set({ id: 'u-maria', email: 'm@b.c' });
+      getUserRatings.mockResolvedValue(withReviews());
+      const { el, settle } = await open('andrej');
+      const bars = el.querySelectorAll('.rating-list app-like-button');
+      expect(bars.length).toBe(1);
+
+      const button = bars[0].querySelector('button')!;
+      expect(button.getAttribute('aria-label')).toBe('Like review of Album a');
+      expect(button.getAttribute('aria-pressed')).toBe('true');
+      expect(bars[0].querySelector('.like-count')!.textContent!.trim()).toBe('3 likes');
+
+      button.click(); // unlike
+      await settle();
+      expect(button.getAttribute('aria-pressed')).toBe('false');
+      expect(bars[0].querySelector('.like-count')!.textContent!.trim()).toBe('2 likes');
+    });
+
+    it('on my own profile: only the count, no button', async () => {
+      me.set({ id: 'u-andrej', email: 'a@b.c' });
+      getUserRatings.mockResolvedValue(withReviews());
+      const { el } = await open('andrej');
+      const bar = el.querySelector('.rating-list app-like-button')!;
+      expect(bar.querySelector('button')).toBeNull();
+      expect(bar.textContent!.replace(/\s+/g, ' ').trim()).toBe('♥ 3 likes');
+    });
+
+    it('logged out: the count and "Log in to like"', async () => {
+      getUserRatings.mockResolvedValue(withReviews());
+      const { el } = await open('andrej');
+      const bar = el.querySelector('.rating-list app-like-button')!;
+      expect(bar.querySelector('button')).toBeNull();
+      expect(bar.querySelector('a')!.textContent!.trim()).toBe('Log in to like');
+    });
+
+    it('waits for the saved session before loading the ratings, and loads them again on log in', async () => {
+      loading.set(true);
+      const { settle } = await open('andrej');
+      expect(getUserRatings).not.toHaveBeenCalled();
+
+      loading.set(false); // no saved session: logged out
+      await settle();
+      expect(getUserRatings).toHaveBeenCalledTimes(1);
+
+      me.set({ id: 'u-maria', email: 'm@b.c' });
+      await settle();
+      expect(getUserRatings).toHaveBeenCalledTimes(2);
+    });
+  });
 
   describe('profile', () => {
     it('shows username, member since, number of ratings and average score given', async () => {

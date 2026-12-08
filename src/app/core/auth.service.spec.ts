@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { AuthService, Profile } from './auth.service';
+import { signal } from '@angular/core';
+import { AuthService, AuthUser, Profile, viewerId } from './auth.service';
 import { SupabaseService } from './supabase.service';
 
 type Listener = (event: string, session: { user: { id: string; email?: string } } | null) => void;
@@ -224,5 +225,23 @@ describe('AuthService', () => {
       expect(auth.profile()).toBeNull();
       expect(auth.isLoggedIn()).toBe(false);
     });
+  });
+});
+
+describe('viewerId', () => {
+  const viewer = (user: AuthUser | null, loading: boolean) => viewerId({ user: signal(user), loading: signal(loading) });
+
+  it('is undefined while the saved session is being checked (not known yet)', () => {
+    expect(viewer(null, true)).toBeUndefined();
+  });
+
+  it('is null when logged out', () => {
+    expect(viewer(null, false)).toBeNull();
+  });
+
+  it("is the user's id when logged in, also while their profile loads", () => {
+    const user = { id: 'u-1', email: null };
+    expect(viewer(user, false)).toBe('u-1');
+    expect(viewer(user, true)).toBe('u-1');
   });
 });

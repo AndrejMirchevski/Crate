@@ -18,6 +18,8 @@ const mine = (n: number, score: number, artist: string, genres: string[]): UserR
   review: null,
   createdAt: `2026-11-0${n}T10:00:00Z`,
   album: { title: `Rated ${n}`, artist, year: 2000, type: 'Album', genres },
+  likeCount: 0,
+  likedByMe: false,
 });
 
 const FIVE_RATINGS = [

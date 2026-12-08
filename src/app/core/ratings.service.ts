@@ -30,6 +30,10 @@ export interface Rating {
   review: string | null;
   createdAt: string;
   updatedAt: string;
+  /** How many people liked this review (013_review_likes.sql). */
+  likeCount: number;
+  /** Whether the logged-in user liked it (false when logged out). */
+  likedByMe: boolean;
 }
 
 /** One of a user's ratings, with the album snapshot saved with it (so no MusicBrainz call is needed). */
@@ -40,6 +44,9 @@ export interface UserRating {
   review: string | null;
   createdAt: string;
   album: { title: string; artist: string; year: number | null; type: string | null; genres: string[] };
+  /** Likes on the review, and whether the logged-in user is one of them. */
+  likeCount: number;
+  likedByMe: boolean;
 }
 
 /** An error with a message that can be shown to the user as it is. */
@@ -48,15 +55,45 @@ export class RatingsError extends Error {
 }
 
 /**
- * The columns we read, plus the username and picture through the user_id -> profiles foreign key
- * (one request for all reviews, not one per reviewer).
+ * The reviewer's username and picture, through the ratings.user_id -> profiles foreign key.
+ * Named explicitly (`!ratings_user_id_fkey`) since 013: review_likes links ratings and profiles
+ * too (it has a foreign key to each), so PostgREST also sees a second path, "the profiles that
+ * LIKED this rating", and without the name it refuses to guess (error PGRST201).
  */
-const COLUMNS = 'id, user_id, release_group_mbid, score, review, created_at, updated_at, profiles(username, avatar_path)';
+const REVIEWER = 'profiles!ratings_user_id_fkey(username, avatar_path)';
+
+/**
+ * The number of likes, counted by the database in the same request (PostgREST's `count` on an
+ * embedded table). Arrives as `like_count: [{ count: 3 }]`.
+ */
+const LIKE_COUNT = 'like_count:review_likes(count)';
+
+/**
+ * My own like, if any: the same table embedded a second time under another name, filtered to my
+ * user id with `.eq('my_like.user_id', ...)`. That filter only narrows the embedded rows, not the
+ * ratings, so it arrives as `my_like: []` or `my_like: [{ user_id }]` on every rating.
+ */
+const MY_LIKE = 'my_like:review_likes(user_id)';
+
+/** The columns we read: one request for all reviews with names, pictures and likes, not one per review. */
+const COLUMNS = `id, user_id, release_group_mbid, score, review, created_at, updated_at, ${REVIEWER}, ${LIKE_COUNT}`;
 
 const USER_COLUMNS =
-  'id, release_group_mbid, score, review, created_at, album_title, album_artist, album_year, album_type, album_genres';
+  'id, release_group_mbid, score, review, created_at, album_title, album_artist, album_year, album_type, album_genres, ' +
+  LIKE_COUNT;
 
-interface UserRatingRow {
+/** The like fields of a row (see LIKE_COUNT and MY_LIKE). */
+interface LikeColumns {
+  like_count?: { count: number }[] | null;
+  my_like?: { user_id: string }[] | null;
+}
+
+const likesOf = (row: LikeColumns) => ({
+  likeCount: row.like_count?.[0]?.count ?? 0,
+  likedByMe: (row.my_like?.length ?? 0) > 0,
+});
+
+interface UserRatingRow extends LikeColumns {
   id: string;
   release_group_mbid: string;
   score: number | string;
@@ -69,7 +106,7 @@ interface UserRatingRow {
   album_genres: string[] | null;
 }
 
-interface RatingRow {
+interface RatingRow extends LikeColumns {
   id: string;
   user_id: string;
   release_group_mbid: string;
@@ -97,6 +134,7 @@ function toRating(row: RatingRow): Rating {
     review: row.review,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    ...likesOf(row),
   };
 }
 
@@ -141,24 +179,28 @@ export class RatingsService {
   private readonly supabase = inject(SupabaseService).client;
   private readonly auth = inject(AuthService);
 
-  /** All ratings for an album, newest first, with usernames. */
+  /** All ratings for an album, newest first, with usernames, like counts and (logged in) my likes. */
   async getAlbumRatings(releaseGroupMbid: string): Promise<Rating[]> {
-    const { data, error } = await this.supabase
+    const userId = this.auth.user()?.id;
+    let query = this.supabase
       .from('ratings')
-      .select(COLUMNS)
-      .eq('release_group_mbid', releaseGroupMbid)
-      .order('created_at', { ascending: false });
+      .select(userId ? `${COLUMNS}, ${MY_LIKE}` : COLUMNS)
+      .eq('release_group_mbid', releaseGroupMbid);
+    if (userId) query = query.eq('my_like.user_id', userId);
+    const { data, error } = await query.order('created_at', { ascending: false });
     if (error) throw new RatingsError(ratingsErrorMessage(error));
     return (data as unknown as RatingRow[]).map(toRating);
   }
 
-  /** All ratings by one user, newest first, with the album snapshot. */
+  /** All ratings by one user, newest first, with the album snapshot, like counts and (logged in) my likes. */
   async getUserRatings(userId: string): Promise<UserRating[]> {
-    const { data, error } = await this.supabase
+    const viewer = this.auth.user()?.id;
+    let query = this.supabase
       .from('ratings')
-      .select(USER_COLUMNS)
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false });
+      .select(viewer ? `${USER_COLUMNS}, ${MY_LIKE}` : USER_COLUMNS)
+      .eq('user_id', userId);
+    if (viewer) query = query.eq('my_like.user_id', viewer);
+    const { data, error } = await query.order('created_at', { ascending: false });
     if (error) throw new RatingsError(ratingsErrorMessage(error));
     return (data as unknown as UserRatingRow[]).map((row) => ({
       id: row.id,
@@ -173,6 +215,7 @@ export class RatingsService {
         type: row.album_type,
         genres: row.album_genres ?? [],
       },
+      ...likesOf(row),
     }));
   }
 

@@ -1,0 +1,25 @@
+@if (isMine()) {
+  <!-- My own review: no button. The count only once someone liked it. -->
+  @if (shownCount() > 0) {
+    <span class="like-count"><span class="like-count__heart" aria-hidden="true">♥</span> {{ countText() }}</span>
+  }
+} @else if (auth.isLoggedIn()) {
+  <!--
+    A toggle button: aria-pressed says whether I like it, so its name stays "Like" in both states
+    (a screen reader says "Like andrej's review, toggle button, pressed"). The count is outside the
+    button, so the name doesn't change with every like.
+  -->
+  <button type="button" class="like-button" [attr.aria-pressed]="shownLiked()" [attr.aria-label]="label()" (click)="toggle()">
+    <span class="like-button__heart" aria-hidden="true">♥</span> Like
+  </button>
+  <span class="like-count">{{ countText() }}</span>
+} @else {
+  <span class="like-count"><span class="like-count__heart" aria-hidden="true">♥</span> {{ countText() }}</span>
+  <!-- Hidden while the saved session is being checked, so it doesn't flash for logged-in users. -->
+  @if (!auth.loading()) {
+    <a routerLink="/login" [queryParams]="{ returnUrl: returnUrl() }">Log in to like</a>
+  }
+}
+@if (error()) {
+  <p class="like-error error" role="alert">{{ error() }}</p>
+}

@@ -4,7 +4,7 @@ import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 import { catchError, defer, map, of, startWith, switchMap } from 'rxjs';
-import { AuthService, Profile } from '../../core/auth.service';
+import { AuthService, Profile, viewerId } from '../../core/auth.service';
 import { CoverArtService } from '../../core/cover-art.service';
 import {
   ListSummary,
@@ -17,6 +17,7 @@ import { ProfilesService } from '../../core/profiles.service';
 import { RatingsError, RatingsService, UserRating, summarize } from '../../core/ratings.service';
 import { TrackRatingsService, UserTrackRating } from '../../core/track-ratings.service';
 import { Avatar } from '../../shared/avatar/avatar';
+import { LikeButton } from '../../shared/like-button/like-button';
 import { Cover } from '../../shared/cover/cover';
 import { StarRating } from '../../shared/star-rating/star-rating';
 import { Win95Window } from '../../shared/window/window';
@@ -75,7 +76,7 @@ export function sortRatings<T extends { score: number; createdAt: string }>(rati
 }
 
 @Component({
-  imports: [RouterLink, DatePipe, StarRating, ReleaseGroupListSkeleton, Cover, Win95Window, Avatar, ProfileEditor],
+  imports: [RouterLink, DatePipe, StarRating, ReleaseGroupListSkeleton, Cover, Win95Window, Avatar, ProfileEditor, LikeButton],
   selector: 'app-user',
   styleUrl: './user.scss',
   templateUrl: './user.html',
@@ -121,18 +122,25 @@ export class User {
     return s.status === 'done' ? s.profile : null;
   });
 
+  /**
+   * Who is looking (an id, null, or undefined while the session is checked). The reviews come with
+   * "did I like it", so they load again when someone logs in or out.
+   */
+  private readonly viewer = computed(() => viewerId(this.auth));
+
   /** Step 2: their ratings (needs the profile's id). */
   protected readonly ratingsState = toSignal(
-    toObservable(computed(() => ({ profile: this.profile(), reload: this.reloads() }))).pipe(
-      switchMap(({ profile }) =>
-        profile
-          ? defer(() => this.ratingsService.getUserRatings(profile.id)).pipe(
-              map((ratings): RatingsState => ({ status: 'done', ratings })),
-              catchError((error) => of<RatingsState>({ status: 'error', message: messageOf(error) })),
-              startWith<RatingsState>({ status: 'loading' }),
-            )
-          : of<RatingsState>({ status: 'idle' }),
-      ),
+    toObservable(computed(() => ({ profile: this.profile(), viewer: this.viewer(), reload: this.reloads() }))).pipe(
+      switchMap(({ profile, viewer }) => {
+        if (!profile) return of<RatingsState>({ status: 'idle' });
+        // Not known yet who is looking: wait, rather than load once as logged out and again.
+        if (viewer === undefined) return of<RatingsState>({ status: 'loading' });
+        return defer(() => this.ratingsService.getUserRatings(profile.id)).pipe(
+          map((ratings): RatingsState => ({ status: 'done', ratings })),
+          catchError((error) => of<RatingsState>({ status: 'error', message: messageOf(error) })),
+          startWith<RatingsState>({ status: 'loading' }),
+        );
+      }),
     ),
     { initialValue: { status: 'idle' } as RatingsState },
   );

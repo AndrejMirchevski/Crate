@@ -1,0 +1,33 @@
+// "♥ Like" and the count. Only theme and context variables.
+
+// One row that wraps on narrow screens (the error goes on its own line).
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-2);
+}
+
+// Liked = pressed in, like the search tabs and the nav's current page: a sunken bevel and a
+// lighter face, so the state isn't told by colour alone. The heart also turns magenta.
+.like-button[aria-pressed='true'] {
+  border-color: var(--bevel-raised-dark) var(--bevel-raised-light) var(--bevel-raised-light) var(--bevel-raised-dark);
+  box-shadow: var(--shadow-sunken);
+  background-color: var(--color-win-highlight);
+
+  .like-button__heart {
+    color: var(--like-heart);
+  }
+}
+
+.like-count {
+  font-size: var(--font-size-small);
+  color: var(--text-muted);
+}
+
+.like-error {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--font-size-small);
+}
