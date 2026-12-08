@@ -9,6 +9,7 @@
 //   .row-title / .row-meta  the album title link and its grey/lavender details
 //   .score-box              "AVG RATING" style box: pixel label, big number, count
 //   .error / .muted         error and secondary text in the current context
+//   .link-button            a button that looks like a link ("Show more", "Read more")
 //   .filters-window/.filters  a window of labelled dropdowns (charts, new releases)
 
 // ---- Page header on the dark background --------------------------------------------------------
@@ -202,5 +203,29 @@
 
   select {
     width: 100%;
+  }
+}
+
+// ---- A button that looks like a link -------------------------------------------------------------
+// "Show more" / "Read more": looks like a link, is a button (it toggles, it doesn't navigate).
+// Used on profiles and the home page's featured reviews.
+
+.link-button {
+  align-self: flex-start;
+  padding: 0;
+  font-weight: 700;
+  color: var(--link);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  box-shadow: none;
+
+  &:hover {
+    color: var(--link-hover);
+  }
+
+  &:active:not(:disabled) {
+    transform: none;
+    box-shadow: none;
   }
 }

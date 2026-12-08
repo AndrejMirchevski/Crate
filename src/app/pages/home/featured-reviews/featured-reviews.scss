@@ -1,0 +1,97 @@
+// FEATURED_REVIEWS.TXT on the home page. Only theme and context variables.
+// Each review is a white inset card (like the album page's reviews); everything wraps, so a long
+// username, album title or a 375px screen never pushes anything out of the card.
+
+.featured-header {
+  margin-bottom: var(--space-3);
+
+  h2 {
+    margin: 0;
+  }
+
+  p {
+    margin: var(--space-1) 0 0;
+    font-size: var(--font-size-small);
+  }
+}
+
+.featured-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.featured {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+}
+
+// Avatar, username, "3 days ago".
+.featured__by {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+
+  time {
+    font-size: var(--font-size-small);
+    color: var(--text-muted);
+  }
+}
+
+.featured__user {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+// Cover | title, artist, stars. The shared .row-cover / .row-details / .row-title classes.
+.featured__album {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.featured__text {
+  margin: 0;
+  white-space: pre-line; // keep the reviewer's line breaks
+  overflow-wrap: anywhere;
+}
+
+// The like button brings its own top margin (for the album page); here the card's gap is enough.
+app-like-button {
+  margin-top: 0;
+}
+
+// ---- Empty state -------------------------------------------------------------------------------------
+
+.featured-empty {
+  padding: var(--space-4) 0;
+  text-align: center;
+
+  p {
+    margin: var(--space-2) 0 0;
+  }
+}
+
+.featured-empty__icon {
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+.featured-empty__title {
+  font-weight: 700;
+}
+
+// ---- Skeleton ------------------------------------------------------------------------------------------
+
+.featured__avatar-skeleton {
+  flex-shrink: 0;
+  width: var(--avatar-size-medium);
+  height: var(--avatar-size-medium);
+}

@@ -1,4 +1,4 @@
-// Home page: album of the day + featured reviews. Only theme variables.
+// Home page: album of the day (featured reviews have their own styles). Only theme variables.
 
 // ---- The album of the day panel -----------------------------------------------------------------
 // .win95-inset-dark (in the template) switches the context variables to the dark values; the
@@ -280,16 +280,4 @@
 .aotd__song-skeleton {
   width: 100%;
   height: 4.5rem;
-}
-
-// ---- Featured reviews (placeholder until step 3) ------------------------------------------------------
-
-.featured-reviews {
-  h2 {
-    margin: 0 0 var(--space-2);
-  }
-
-  p {
-    margin: 0;
-  }
 }

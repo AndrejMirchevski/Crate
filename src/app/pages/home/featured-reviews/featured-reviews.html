@@ -1,0 +1,100 @@
+<app-window caption="FEATURED_REVIEWS.TXT">
+  <section aria-labelledby="featured-reviews-heading">
+    <div class="featured-header">
+      <h2 id="featured-reviews-heading">Featured reviews</h2>
+      <p class="muted">The best reviews of the last 14 days, ranked by likes, length and how new they are.</p>
+    </div>
+
+    @let s = state();
+    @switch (s.status) {
+      @case ('loading') {
+        <div role="status">
+          <span class="visually-hidden">Loading featured reviews…</span>
+          <ul class="featured-list" aria-hidden="true">
+            @for (n of skeletons; track n) {
+              <li class="featured win95-inset">
+                <div class="featured__by">
+                  <span class="skeleton featured__avatar-skeleton"></span>
+                  <span class="skeleton skeleton-line" style="width: 8rem"></span>
+                </div>
+                <div class="featured__album">
+                  <span class="row-cover skeleton"></span>
+                  <div class="row-details">
+                    <span class="skeleton skeleton-line" style="width: 60%"></span>
+                    <span class="skeleton skeleton-line" style="width: 40%"></span>
+                  </div>
+                </div>
+                <span class="skeleton skeleton-line" style="width: 100%"></span>
+                <span class="skeleton skeleton-line" style="width: 85%"></span>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+      @case ('error') {
+        <p class="error" role="alert">{{ s.message }}</p>
+        <button type="button" (click)="reload()">Try again</button>
+      }
+      @case ('done') {
+        @if (s.reviews.length === 0) {
+          <div class="featured-empty">
+            <p class="featured-empty__icon" aria-hidden="true">✍️</p>
+            <p class="featured-empty__title">No featured reviews yet — <a routerLink="/search">write one!</a></p>
+            <p class="muted">Reviews of 150 characters or more from the last 14 days show up here.</p>
+          </div>
+        } @else {
+          <ol class="featured-list">
+            @for (r of s.reviews; track r.ratingId) {
+              @let open = expanded().has(r.ratingId);
+              <li class="featured win95-inset">
+                <div class="featured__by">
+                  <!-- Decorative: the username is right next to it. -->
+                  <app-avatar [path]="r.avatarPath" [username]="r.username" />
+                  <a class="featured__user" [routerLink]="['/user', r.username]">{{ r.username }}</a>
+                  <time [attr.datetime]="r.createdAt" [title]="r.createdAt | date: 'medium'">{{ r.ago }}</time>
+                </div>
+
+                <div class="featured__album">
+                  <span class="row-cover">
+                    <app-cover [src]="coverUrl(r)" [albumTitle]="r.albumTitle" />
+                  </span>
+                  <div class="row-details">
+                    <a class="row-title" [routerLink]="['/album', r.releaseGroupMbid]">{{ r.albumTitle }}</a>
+                    <span class="row-meta">{{ r.albumArtist }}</span>
+                    <app-star-rating [value]="r.score" readonly />
+                  </div>
+                </div>
+
+                <!--
+                  Interpolation escapes HTML, so a review can't inject markup. A long review shows an
+                  excerpt: the rest isn't in the page until "Read more", so a screen reader hears the
+                  same thing as what's shown.
+                -->
+                <p class="featured__text" [id]="'featured-review-' + r.ratingId">{{ r.excerpt && !open ? r.excerpt : r.review }}</p>
+                @if (r.excerpt) {
+                  <button
+                    type="button"
+                    class="link-button"
+                    [attr.aria-expanded]="open"
+                    [attr.aria-controls]="'featured-review-' + r.ratingId"
+                    (click)="toggle(r.ratingId)"
+                  >
+                    {{ open ? 'Show less' : 'Read more' }}<span class="visually-hidden"> of {{ r.username }}’s review</span>
+                  </button>
+                }
+
+                <app-like-button
+                  [ratingId]="r.ratingId"
+                  [authorId]="r.userId"
+                  [count]="r.likeCount"
+                  [liked]="r.likedByMe"
+                  [label]="'Like ' + r.username + '’s review'"
+                />
+              </li>
+            }
+          </ol>
+        }
+      }
+    }
+  </section>
+</app-window>

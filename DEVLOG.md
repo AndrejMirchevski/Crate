@@ -1010,3 +1010,59 @@
   ratings query fails, because it asks for `review_likes`). To check after running it: liking my own
   review should fail with CR403, and `select conname from pg_constraint where conrelid = 'public.ratings'::regclass;`
   should list `ratings_user_id_fkey`. Editing a review's text keeps its likes. No list of who liked a review.
+- Migration 013 was run on the real Supabase project; review likes work and are committed.
+- A real home page, step 3 of 3: featured reviews, replacing the placeholder window. Database
+  (`supabase/migrations/014_featured_reviews.sql`): a function `featured_reviews()` that returns the 5
+  best reviews from the last 14 days (by the rating's `created_at`, the date the app shows) with at least
+  150 characters. Score = `3 * ln(1 + likes) + least(length, 1000) / 1000 + (1 - age / 14 days)`. Likes
+  weigh the most: one like (2.08) is already more than length and recency can make up between two
+  reviews (at most 0.85 + 1), so a liked review always beats an unliked one, and length and recency
+  decide between reviews with the same likes. The logarithm makes each extra like count a bit less.
+  Length is capped at 1000 characters, so an essay doesn't win just by being long.
+- Example from the migration: A (2 likes, 400 chars, 3 days) 4.48, B (0 likes, 1800 chars, today) 2.00,
+  C (1 like, 160 chars, 13 days) 2.31, D (2 likes, 900 chars, 1 day, same user as A) 5.12. Ranking D, A,
+  C, B; A is skipped because D is by the same user, so D, C, B are featured.
+- One review per user and per album: a `plpgsql` loop goes down the ranking and takes a review only if
+  its user and album haven't been taken yet, until there are 5. A loop, because whether a review can be
+  taken depends on the ones taken before it. Two window-function filters in a row ("best per user",
+  then "best per album") would drop a user whose best review lost its album to someone else, even if
+  they had another good review. The function also returns the like count and whether the person asking
+  liked it (`auth.uid()`), so the home page makes ONE request. `security invoker`, executable by anon.
+  A partial index on `ratings (created_at desc) where review is not null` for "recent reviews".
+- Checked the SQL in a throwaway local Postgres 18 (initdb in a temp folder, a minimal stub of the
+  tables and `auth.uid()`, deleted afterwards): the example gives exactly 5.124, 2.311, 2.000 with A
+  skipped; when another user takes D's album, A comes back in D's place; with 15 eligible reviews only 5
+  come back; "liked by me" follows the viewer.
+- `FeaturedReviewsService` (one RPC) and `<app-featured-reviews>` (`pages/home/featured-reviews`), its
+  own component so its loading, error and empty states don't depend on the album of the day's. Each
+  review is a white inset card: avatar, username link, time ago (with the full date as a tooltip),
+  cover, album title link, artist, stars, the review, and the Like button from step 2. Loads like the
+  album page's reviews: `toObservable` of (viewer, reloads) + `switchMap`, waiting while the saved
+  session is checked and loading again on log in and log out. Skeleton cards, an error with "Try
+  again", and "No featured reviews yet — write one!" (linking to the search) when nothing qualifies.
+- "Read more" cuts by characters (`reviewExcerpt`: 280 characters, at the last space, with "…"), not
+  with CSS `line-clamp` like the profile. A line clamp can't tell whether it cut anything: at 1280px a
+  300-character review fits in 3 lines and "Read more" would open nothing. And with a clamp the whole
+  text is still in the page, so a screen reader reads it all anyway. Now the rest really isn't there
+  until "Read more", and `aria-expanded` is true. The button says which review it opens ("Read more" +
+  a visually hidden "of maria’s review"). `Array.from` counts characters, so an emoji isn't cut in half.
+- `timeAgo` (`core/time-ago.ts`): "just now", "5 minutes ago", "yesterday", "last week", "3 months
+  ago", with the browser's `Intl.RelativeTimeFormat` for the words and plurals. Rounds down; a date in the
+  future (device clock behind) is "just now". Worked out once per load, not on every render.
+- `.link-button` ("Show more" / "Read more") moved from the profile's styles to `_layout.scss`, since
+  two pages use it now. No visual change.
+- Checked with screenshots of the built app and temporary fake data in the service (removed
+  afterwards) at 375px (in a 375px iframe) and 1280px: a long username, a very long album title, line
+  breaks and a 160-character word all wrap inside the cards.
+- Tests: the service (one RPC, mapping, order, empty, errors), `timeAgo`, `reviewExcerpt`, the
+  component (every field and link, order, excerpt and Read more/Show less with ARIA, only that review
+  opens, Like/own review/logged out, waiting for the session, reloading on log in/out, empty, error +
+  Try again) and the home page (the window is always there, also when the album of the day fails). My
+  test mistake: the test's `review()` helper makes a new `createdAt` on every call, so comparing with a
+  second call failed by a few milliseconds; the test now builds the review once.
+- Initial bundle 775.6 kB (800 kB budget).
+- Known limits: not yet tested against the real Supabase project (014 has to be run; until then the
+  window shows the error). To check: `select username, album_title, like_count, featured_score from
+  featured_reviews();`. The excerpt counts characters, not lines, so a short review with many line
+  breaks is shown whole and can be tall. A review added later to an old rating counts from the
+  rating's date, so it may never be featured. The time ago doesn't update while the page stays open.

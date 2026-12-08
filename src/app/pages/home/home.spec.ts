@@ -1,7 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { computed, signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { Home } from './home';
 import { AlbumOfTheDay, AlbumOfTheDayService } from '../../core/album-of-the-day.service';
+import { AuthService } from '../../core/auth.service';
+import { FeaturedReviewsService } from '../../core/featured-reviews.service';
 import { RatingsError } from '../../core/ratings.service';
 
 const album: AlbumOfTheDay = {
@@ -19,14 +22,23 @@ const album: AlbumOfTheDay = {
 
 describe('Home (album of the day)', () => {
   let get: ReturnType<typeof vi.fn>;
+  let featuredGet: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     get = vi.fn(async () => album);
+    featuredGet = vi.fn(async () => []);
   });
 
   const setup = async () => {
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: AlbumOfTheDayService, useValue: { get } }],
+      providers: [
+        provideRouter([]),
+        { provide: AlbumOfTheDayService, useValue: { get } },
+        // The featured reviews window has its own tests (featured-reviews.spec.ts); here it only
+        // needs to exist, with nothing to show.
+        { provide: FeaturedReviewsService, useValue: { get: featuredGet } },
+        { provide: AuthService, useValue: { user: signal(null), loading: signal(false), isLoggedIn: computed(() => false) } },
+      ],
     });
     const fixture = TestBed.createComponent(Home);
     await settle(fixture);
@@ -175,12 +187,21 @@ describe('Home (album of the day)', () => {
     expect(text('.error')).toBe('Something went wrong. Please try again.');
   });
 
-  it('always shows the "Featured reviews" window (placeholder for now)', async () => {
+  it('always shows the "Featured reviews" window below, whatever the album of the day does', async () => {
     for (const answer of [album, null]) {
       TestBed.resetTestingModule();
       get.mockResolvedValue(answer);
-      const { text } = await setup();
+      const { el, text } = await setup();
+      expect(el.querySelector('app-featured-reviews')).not.toBeNull();
       expect(text('#featured-reviews-heading')).toBe('Featured reviews');
     }
+    expect(featuredGet).toHaveBeenCalledTimes(2);
+  });
+
+  it('an error in the album of the day leaves the featured reviews working', async () => {
+    get.mockRejectedValue(new Error('boom'));
+    const { el } = await setup();
+    expect(el.querySelector('.dialog .error')).not.toBeNull();
+    expect(el.querySelector('app-featured-reviews .featured-empty')).not.toBeNull();
   });
 });

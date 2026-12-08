@@ -8,6 +8,7 @@ import { RatingsError } from '../../core/ratings.service';
 import { Cover } from '../../shared/cover/cover';
 import { StarRating } from '../../shared/star-rating/star-rating';
 import { Win95Window } from '../../shared/window/window';
+import { FeaturedReviews } from './featured-reviews/featured-reviews';
 
 /** Everything the template needs about the album of the day. 'empty': nothing on Crate is rated yet. */
 type AlbumOfTheDayState =
@@ -20,13 +21,13 @@ const messageOf = (error: unknown): string =>
   error instanceof RatingsError ? error.message : 'Something went wrong. Please try again.';
 
 /**
- * The home page (/): "Album of the day", and room for more sections below it.
+ * The home page (/): "Album of the day", and below it "Featured reviews" (its own component).
  * Everything comes from our own database in ONE request (AlbumOfTheDayService, which calls the
  * album_of_the_day function): no MusicBrainz calls, so the page never waits in the queue.
  * Search moved to /search (old /?q= links are redirected there by redirectOldSearchLinks).
  */
 @Component({
-  imports: [RouterLink, Cover, StarRating, Win95Window],
+  imports: [RouterLink, Cover, FeaturedReviews, StarRating, Win95Window],
   selector: 'app-home',
   styleUrl: './home.scss',
   templateUrl: './home.html',

@@ -123,11 +123,7 @@
     }
   }
 
-  <!-- Step 3 fills this in. -->
-  <app-window class="featured-reviews" caption="FEATURED_REVIEWS.TXT">
-    <section aria-labelledby="featured-reviews-heading">
-      <h2 id="featured-reviews-heading">Featured reviews</h2>
-      <p class="muted">Coming soon: the best recent reviews from around Crate.</p>
-    </section>
-  </app-window>
+  <!-- Its own component, with its own loading, error and empty states: one window failing doesn't
+       hide the other. -->
+  <app-featured-reviews />
 </div>
