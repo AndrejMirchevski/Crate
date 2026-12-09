@@ -1066,3 +1066,11 @@
   featured_reviews();`. The excerpt counts characters, not lines, so a short review with many line
   breaks is shown whole and can be tall. A review added later to an old rating counts from the
   rating's date, so it may never be featured. The time ago doesn't update while the page stays open.
+
+## 2026-12-09
+
+- Migration 014 was run on the real Supabase project; featured reviews were tested and committed.
+- Cleared all test users and data before the first public deploy.
+- Pinned `NODE_VERSION = "24.16.0"` in `netlify.toml`, so Netlify builds with a known Node version.
+- The site is now at https://crate-albums.netlify.app.
+- Replaced the generated Angular CLI README with a project README.
