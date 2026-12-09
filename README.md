@@ -103,5 +103,16 @@ The tests don't cover the SQL (policies, triggers and functions).
 
 ## How it was built
 
-Crate was developed feature by feature with AI assistance (Claude Code), with each change reviewed and committed by the author.
-[CLAUDE.md](CLAUDE.md) shows how the AI was directed, and [DEVLOG.md](DEVLOG.md) has the full history, including mistakes.
+I built Crate using Claude Code as my AI coding assistant. I came up with
+the idea, decided every feature, and designed the Windows 95 / vaporwave
+look. I planned each feature, wrote the instructions for it, reviewed the
+code, and tested it against the real database on desktop and phone before
+committing it. When something didn't work or felt wrong, I found it and
+directed the fix: I measured why the site was slow, chose to keep two
+requests per album after testing a single-request version, replaced the
+evenly rotating album of the day with a weighted pick, and limited new
+releases to artists rated on Crate after seeing how noisy the raw data
+was. I set up and run the Supabase database and the Netlify deployment.
+
+[CLAUDE.md](CLAUDE.md) shows the rules I gave the AI, and
+[DEVLOG.md](DEVLOG.md) records the full history, including mistakes.
